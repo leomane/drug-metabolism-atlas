@@ -1,10 +1,9 @@
 /**
  * GlassScene: the imperative three.js layer, kept out of Solid's reactivity.
  *
- * Step 0 renders one slowly rotating glass sphere to prove three things:
- * the renderer starts (WebGPU, or WebGL 2 as the fallback), the canvas
- * follows its host's size, and dispose() releases every GPU resource.
- * Step 1 replaces the sphere with the glass body.
+ * It starts the renderer (WebGPU on a hardware adapter, WebGL 2 otherwise),
+ * loads the hero body, frames it, turns it slowly, follows its host's size,
+ * and dispose() releases every GPU resource.
  *
  * The glass look is a Fresnel term written in TSL (three.js's node shading
  * language), so the same material compiles to WGSL on WebGPU and GLSL on
@@ -12,21 +11,21 @@
  */
 
 import {
-  BufferGeometry,
+  type Box3,
   DirectionalLight,
-  Float32BufferAttribute,
   Group,
   HemisphereLight,
-  LineBasicNodeMaterial,
-  LineSegments,
+  type Material,
   Mesh,
   MeshPhysicalNodeMaterial,
+  type Object3D,
   PerspectiveCamera,
   Scene,
-  SphereGeometry,
+  Vector3,
   WebGPURenderer,
 } from 'three/webgpu';
-import { color, float, mix, normalView, positionView, positionViewDirection, uniform } from 'three/tsl';
+import { color, float, mix, normalView, positionViewDirection } from 'three/tsl';
+import { type HeroBody, loadHeroBody } from './heroBody';
 
 export type Backend = 'webgpu' | 'webgl2';
 
@@ -35,6 +34,8 @@ export interface GlassSceneOptions {
   forceWebGL?: boolean;
   /** Called if the GPU device or context is lost after start-up. */
   onLost?: (backend: Backend) => void;
+  /** Called as the hero body downloads, with the share loaded (0 to 1). */
+  onBodyProgress?: (share: number) => void;
 }
 
 /** The slice of the WebGPU API this file needs; TypeScript's DOM types don't include it yet. */
@@ -65,13 +66,11 @@ const TEAL = 0x2dd4bf;
 const GOLD = 0xf5c451;
 const LAVENDER = 0xb8a6ff;
 
-const RADIUS = 1;
 const FOV_DEG = 35;
-/** Sphere diameter as a share of the stage's shorter side, roughly 1 / FIT_MARGIN. */
-const FIT_MARGIN = 1.6;
+/** Room around the body: 1.1 leaves about 5% of the stage above and below it. */
+const FIT_MARGIN = 1.1;
 /** Radians per second: about one turn every 50 seconds. */
 const SPIN_SPEED = 0.125;
-const TILT = 0.38;
 
 export class GlassScene {
   readonly backend: Backend;
@@ -79,14 +78,18 @@ export class GlassScene {
   private readonly host: HTMLElement;
   private readonly renderer: WebGPURenderer;
   private readonly scene = new Scene();
-  private readonly camera = new PerspectiveCamera(FOV_DEG, 1, 0.1, 100);
-  private readonly globe = new Group();
-  /** Camera distance, fed to the graticule's depth fade. */
-  private readonly cameraDistance = uniform(4);
+  private readonly camera = new PerspectiveCamera(FOV_DEG, 1, 0.01, 50);
+  /** Turns about the vertical axis through the body's centre. */
+  private readonly turntable = new Group();
+  private readonly glass = glassMaterial();
   private readonly resizeObserver: ResizeObserver;
   private readonly motionQuery: MediaQueryList;
+  /** The body's size in metres; a standing adult until the file arrives. */
+  private readonly bodySize = new Vector3(0.67, 1.72, 0.3);
   private lastTime: number | null = null;
   private disposed = false;
+  /** Settles when the hero body is in the scene; rejects if it fails to load. */
+  readonly bodyLoaded: Promise<HeroBody>;
 
   /** Builds the scene and waits for the GPU backend. Rejects if neither WebGPU nor WebGL 2 is available. */
   static async create(host: HTMLElement, options: GlassSceneOptions = {}): Promise<GlassScene> {
@@ -98,7 +101,7 @@ export class GlassScene {
       void renderer.dispose();
       throw error;
     }
-    const scene = new GlassScene(host, renderer);
+    const scene = new GlassScene(host, renderer, options.onBodyProgress);
     renderer.onDeviceLost = (info) => {
       console.warn(`${info.api} device lost: ${info.message}`);
       options.onLost?.(scene.backend);
@@ -106,7 +109,7 @@ export class GlassScene {
     return scene;
   }
 
-  private constructor(host: HTMLElement, renderer: WebGPURenderer) {
+  private constructor(host: HTMLElement, renderer: WebGPURenderer, onBodyProgress?: (share: number) => void) {
     this.host = host;
     this.renderer = renderer;
     const backend = renderer.backend as { isWebGPUBackend?: boolean };
@@ -118,6 +121,7 @@ export class GlassScene {
     host.appendChild(renderer.domElement);
 
     this.buildScene();
+    this.bodyLoaded = this.loadBody(onBodyProgress);
 
     this.resizeObserver = new ResizeObserver(() => this.resize());
     this.resizeObserver.observe(host);
@@ -128,37 +132,7 @@ export class GlassScene {
   }
 
   private buildScene(): void {
-    // Glass shell: Fresnel opacity and a teal rim glow, with real specular
-    // highlights from the lights on a clear coat.
-    const facing = normalView.dot(positionViewDirection).clamp(0, 1);
-    const fresnel = float(1).sub(facing).pow(2.4);
-    const glass = new MeshPhysicalNodeMaterial({
-      color: 0x123a40,
-      roughness: 0.16,
-      metalness: 0,
-      clearcoat: 1,
-      clearcoatRoughness: 0.08,
-      transparent: true,
-      depthWrite: false,
-    });
-    glass.opacityNode = mix(float(0.1), float(0.92), fresnel);
-    glass.emissiveNode = color(TEAL).mul(fresnel.mul(0.85));
-    const sphere = new Mesh(new SphereGeometry(RADIUS, 96, 64), glass);
-    sphere.renderOrder = 1; // composite the glass over the graticule behind it
-
-    // Faint latitude and longitude lines, so the rotation is visible. Lines
-    // on the far side fade, which gives the glass its depth.
-    const lines = new LineBasicNodeMaterial({ transparent: true, depthWrite: false });
-    const depth = positionView.z.negate();
-    const nearness = this.cameraDistance.add(RADIUS).sub(depth).div(2 * RADIUS).clamp(0, 1);
-    lines.colorNode = color(LAVENDER);
-    lines.opacityNode = mix(float(0.05), float(0.42), nearness);
-    const graticule = new LineSegments(graticuleGeometry(RADIUS * 1.002), lines);
-
-    this.globe.add(graticule, sphere);
-    this.globe.rotation.z = TILT;
-    this.scene.add(this.globe);
-
+    this.scene.add(this.turntable);
     const sky = new HemisphereLight(LAVENDER, 0x0b0f14, 0.7);
     const key = new DirectionalLight(0xffffff, 2.4);
     key.position.set(3, 4, 5);
@@ -167,22 +141,45 @@ export class GlassScene {
     this.scene.add(sky, key, rim);
   }
 
+  private async loadBody(onProgress?: (share: number) => void): Promise<HeroBody> {
+    const body = await loadHeroBody(onProgress);
+    if (this.disposed) {
+      disposeTree(body.root);
+      throw new Error('scene disposed while the body loaded');
+    }
+    // Every mesh shares one glass material for now; Step 1 task 4 gives
+    // organs, vessels and shells their own looks.
+    body.root.traverse((object) => {
+      if (object instanceof Mesh) {
+        (object.material as Material).dispose(); // GLTFLoader's default material
+        object.material = this.glass;
+      }
+    });
+    centreOnOrigin(body.root, body.bounds);
+    body.bounds.getSize(this.bodySize);
+    this.turntable.add(body.root);
+    this.resize();
+    return body;
+  }
+
   private resize(): void {
     if (this.disposed) return;
     const width = Math.max(1, this.host.clientWidth);
     const height = Math.max(1, this.host.clientHeight);
     const aspect = width / height;
 
-    // Fit the sphere inside both the vertical and the horizontal field of view.
-    const halfV = (FOV_DEG * Math.PI) / 360;
-    const halfH = Math.atan(Math.tan(halfV) * aspect);
-    const distance = (RADIUS * FIT_MARGIN) / Math.sin(Math.min(halfV, halfH));
+    // Fit the body's height in the vertical field of view and its widest
+    // turn (the diagonal of its footprint) in the horizontal one.
+    const tanV = Math.tan((FOV_DEG * Math.PI) / 360);
+    const tanH = tanV * aspect;
+    const { x, y, z } = this.bodySize;
+    const halfWidth = Math.hypot(x, z) / 2;
+    const distance = FIT_MARGIN * Math.max(y / 2 / tanV, halfWidth / tanH) + halfWidth;
 
     this.camera.aspect = aspect;
     this.camera.position.set(0, 0, distance);
     this.camera.lookAt(0, 0, 0);
     this.camera.updateProjectionMatrix();
-    this.cameraDistance.value = distance;
 
     this.renderer.setSize(width, height, false); // false: leave the CSS size to the stage
   }
@@ -190,7 +187,7 @@ export class GlassScene {
   private frame(time: number): void {
     const dt = this.lastTime === null ? 0 : Math.min((time - this.lastTime) / 1000, 0.1);
     this.lastTime = time;
-    if (!this.motionQuery.matches) this.globe.rotation.y += SPIN_SPEED * dt;
+    if (!this.motionQuery.matches) this.turntable.rotation.y += SPIN_SPEED * dt;
     this.renderer.render(this.scene, this.camera);
   }
 
@@ -205,45 +202,45 @@ export class GlassScene {
     this.disposed = true;
     void this.renderer.setAnimationLoop(null);
     this.resizeObserver.disconnect();
-    this.scene.traverse((object) => {
-      if (object instanceof Mesh || object instanceof LineSegments) {
-        object.geometry.dispose();
-        const materials = Array.isArray(object.material) ? object.material : [object.material];
-        for (const material of materials) material.dispose();
-      }
-    });
+    disposeTree(this.scene);
+    this.glass.dispose();
     void this.renderer.dispose();
     this.renderer.domElement.remove();
   }
 }
 
-/** Line segments for 5 latitude circles and 12 meridians on a sphere. */
-function graticuleGeometry(radius: number): BufferGeometry {
-  const points: number[] = [];
-  const steps = 96;
-  const point = (lat: number, lon: number): [number, number, number] => [
-    radius * Math.cos(lat) * Math.sin(lon),
-    radius * Math.sin(lat),
-    radius * Math.cos(lat) * Math.cos(lon),
-  ];
-  const segment = (a: [number, number, number], b: [number, number, number]) => points.push(...a, ...b);
+/** Glass: Fresnel opacity and a teal rim glow, with specular highlights on a clear coat. */
+function glassMaterial(): MeshPhysicalNodeMaterial {
+  const facing = normalView.dot(positionViewDirection).clamp(0, 1);
+  const fresnel = float(1).sub(facing).pow(2.4);
+  const glass = new MeshPhysicalNodeMaterial({
+    color: 0x123a40,
+    roughness: 0.16,
+    metalness: 0,
+    clearcoat: 1,
+    clearcoatRoughness: 0.08,
+    transparent: true,
+    depthWrite: false,
+  });
+  glass.opacityNode = mix(float(0.04), float(0.6), fresnel);
+  glass.emissiveNode = color(TEAL).mul(fresnel.mul(0.85));
+  return glass;
+}
 
-  for (const latDeg of [-60, -30, 0, 30, 60]) {
-    const lat = (latDeg * Math.PI) / 180;
-    for (let i = 0; i < steps; i++) {
-      segment(point(lat, (i / steps) * 2 * Math.PI), point(lat, ((i + 1) / steps) * 2 * Math.PI));
-    }
-  }
-  for (let m = 0; m < 12; m++) {
-    const lon = (m / 12) * 2 * Math.PI;
-    for (let i = 0; i < steps / 2; i++) {
-      const a = -Math.PI / 2 + (i / (steps / 2)) * Math.PI;
-      const b = -Math.PI / 2 + ((i + 1) / (steps / 2)) * Math.PI;
-      segment(point(a, lon), point(b, lon));
-    }
-  }
+/** Move `root` so the centre of `bounds` sits at the origin. */
+function centreOnOrigin(root: Object3D, bounds: Box3): void {
+  const centre = bounds.getCenter(new Vector3());
+  root.position.sub(centre);
+  root.updateMatrixWorld(true);
+}
 
-  const geometry = new BufferGeometry();
-  geometry.setAttribute('position', new Float32BufferAttribute(points, 3));
-  return geometry;
+/** Free the geometries and materials of every mesh under `root`. */
+function disposeTree(root: Object3D): void {
+  root.traverse((object) => {
+    if (object instanceof Mesh) {
+      object.geometry.dispose();
+      const materials = Array.isArray(object.material) ? object.material : [object.material];
+      for (const material of materials) material.dispose();
+    }
+  });
 }

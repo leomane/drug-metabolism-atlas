@@ -1,5 +1,7 @@
 """Step 1, task 2: the hero body's GLB is cut correctly from the parts list."""
 
+import hashlib
+import json
 import struct
 
 import numpy as np
@@ -100,9 +102,29 @@ def test_write_glb_round_trip(tmp_path):
     assert path.read_bytes()[-len(binary) :] == binary
 
 
+def test_pointer_names_the_one_committed_glb_by_its_hash():
+    pointer = json.loads(ba.POINTER.read_text())
+    output = ba.current_output()
+    data = output.read_bytes()
+    assert pointer["sha256"] == hashlib.sha256(data).hexdigest()
+    assert output.name == f"hero-body.{pointer['sha256'][: ba.HASH_LENGTH]}.glb"
+    assert pointer["bytes"] == len(data)
+    assert sorted(ba.ANATOMY_DIR.glob("hero-body*.glb")) == [output]
+
+
+def test_publish_replaces_the_previous_file(tmp_path, monkeypatch):
+    monkeypatch.setattr(ba, "ANATOMY_DIR", tmp_path / "anatomy")
+    monkeypatch.setattr(ba, "POINTER", tmp_path / "hero-body.json")
+    first = ba.publish(b"first build")
+    second = ba.publish(b"second build")
+    assert not first.exists()
+    assert list((tmp_path / "anatomy").iterdir()) == [second]
+    assert json.loads((tmp_path / "hero-body.json").read_text())["url"] == f"/anatomy/{second.name}"
+
+
 def test_committed_glb_matches_the_parts_list():
     spec = anatomy_parts.load()
-    document = ba.read_glb_json(ba.OUTPUT)
+    document = ba.read_glb_json(ba.current_output())
     named = {n["name"]: n for n in document["nodes"] if "name" in n}
     assert set(named) == {g["id"] for g in spec["groups"]}
     for group in spec["groups"]:
@@ -114,5 +136,5 @@ def test_committed_glb_matches_the_parts_list():
 
 def test_committed_glb_fits_the_download_budget():
     # The plan's first-interaction budget is 5 MB; leave 1 MB for code and fonts.
-    assert ba.OUTPUT.stat().st_size < 4_000_000
+    assert ba.current_output().stat().st_size < 4_000_000
 

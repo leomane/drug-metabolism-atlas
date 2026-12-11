@@ -8,9 +8,12 @@
    organ reads as one surface instead of a stack of closed pieces.
 4. Write a plain GLB with one named node per group, its label and kind in
    the node's extras.
-5. Run gltfpack (meshoptimizer, MIT) to quantise and meshopt-compress it
-   into public/anatomy/hero-body.glb, then put the BodyParts3D credit back in
-   the file's asset.copyright (gltfpack drops it).
+5. Run gltfpack (meshoptimizer, MIT) to quantise and meshopt-compress it,
+   then put the BodyParts3D credit back in the file's asset.copyright
+   (gltfpack drops it).
+6. Save it as public/anatomy/hero-body.<hash>.glb, where <hash> starts the
+   file's SHA-256, so it can be cached for a year, and point the app at it
+   in src/scene/hero-body.json.
 
 Run from the repo root after `npm ci` (gltfpack comes from npm):
 
@@ -20,6 +23,7 @@ Run from the repo root after `npm ci` (gltfpack comes from npm):
 from __future__ import annotations
 
 import gzip
+import hashlib
 import json
 import shutil
 import struct
@@ -35,7 +39,10 @@ import anatomy_parts
 import human_atlas
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
-OUTPUT = REPO_ROOT / "public" / "anatomy" / "hero-body.glb"
+ANATOMY_DIR = REPO_ROOT / "public" / "anatomy"
+# The app imports this to find the current file: {"url", "bytes", "sha256"}.
+POINTER = REPO_ROOT / "src" / "scene" / "hero-body.json"
+HASH_LENGTH = 10
 # Walls this close (metres) and facing each other count as shared. Removal
 # settles at about 8,200 liver triangles for any value from 1.5 to 3 mm.
 SHARED_WALL_GAP = 0.002
@@ -295,16 +302,37 @@ def main() -> int:
     print(f"{'total':<26}{sum(len(g['parts']) for g in spec['groups']):>7}{sum(m.triangle_count for _, m in nodes):>11,}")
 
     extras = {"source": spec["source"]["repository"], "commit": spec["source"]["commit"], "parts": "pipeline/anatomy_parts.json"}
-    OUTPUT.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory() as tmp:
         plain = Path(tmp) / "hero-body.plain.glb"
+        packed = Path(tmp) / "hero-body.glb"
         write_glb(plain, nodes, extras)
         print(f"plain GLB: {plain.stat().st_size / 1e6:.2f} MB")
-        gltfpack(plain, OUTPUT)
-    set_copyright(OUTPUT, CREDIT)
-    print(f"{OUTPUT.relative_to(REPO_ROOT)}: {OUTPUT.stat().st_size / 1e6:.2f} MB, "
-          f"{len(gzip.compress(OUTPUT.read_bytes(), 9)) / 1e6:.2f} MB gzip -9")
+        gltfpack(plain, packed)
+        set_copyright(packed, CREDIT)
+        output = publish(packed.read_bytes())
+    print(f"{output.relative_to(REPO_ROOT)}: {output.stat().st_size / 1e6:.2f} MB, "
+          f"{len(gzip.compress(output.read_bytes(), 9)) / 1e6:.2f} MB gzip -9")
     return 0
+
+
+def publish(data: bytes) -> Path:
+    """Write the GLB under a content-hashed name, replace the previous build's file, and update the pointer."""
+    digest = hashlib.sha256(data).hexdigest()
+    output = ANATOMY_DIR / f"hero-body.{digest[:HASH_LENGTH]}.glb"
+    ANATOMY_DIR.mkdir(parents=True, exist_ok=True)
+    for previous in ANATOMY_DIR.glob("hero-body*.glb"):
+        if previous != output:
+            previous.unlink()
+    output.write_bytes(data)
+    pointer = {"url": f"/anatomy/{output.name}", "bytes": len(data), "sha256": digest}
+    POINTER.write_text(json.dumps(pointer, indent=2) + "\n", encoding="utf-8")
+    return output
+
+
+def current_output() -> Path:
+    """The GLB that src/scene/hero-body.json points at."""
+    pointer = json.loads(POINTER.read_text(encoding="utf-8"))
+    return REPO_ROOT / "public" / pointer["url"].lstrip("/")
 
 
 if __name__ == "__main__":

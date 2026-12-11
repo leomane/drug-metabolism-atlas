@@ -10,5 +10,7 @@ export default defineConfig({
   resolve: {
     // Solid's browser build, so components render in jsdom
     conditions: ['development', 'browser'],
+    // As in vite.config.ts: add-ons share the app's WebGPU build of three.js.
+    alias: [{ find: /^three$/, replacement: 'three/webgpu' }],
   },
 });

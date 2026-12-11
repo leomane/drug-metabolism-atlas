@@ -33,9 +33,30 @@ describe('app shell', () => {
     expect(stage?.getAttribute('data-renderer')).toBe('loading');
   });
 
+  it('shows download progress, then an error if the body fails to load', async () => {
+    const { GlassScene } = await import('./scene/GlassScene');
+    let fail!: (error: Error) => void;
+    vi.mocked(GlassScene.create).mockImplementationOnce(async (_host, options) => {
+      options?.onBodyProgress?.(0.42);
+      const bodyLoaded = new Promise<never>((_, reject) => (fail = reject));
+      return { backend: 'webgl2', bodyLoaded, dispose } as never;
+    });
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
+
+    const root = document.createElement('div');
+    document.body.append(root);
+    unmount = render(() => <App />, root);
+
+    await vi.waitFor(() => expect(root.querySelector('.stage-note')?.textContent).toBe('Loading anatomy… 42%'));
+    fail(new Error('404'));
+    await vi.waitFor(() => expect(root.querySelector('.stage')?.getAttribute('data-body')).toBe('failed'));
+    expect(root.querySelector('[role="alert"]')?.textContent).toContain("didn't load");
+    consoleError.mockRestore();
+  });
+
   it('disposes the 3D scene when the app unmounts', async () => {
     const { GlassScene } = await import('./scene/GlassScene');
-    vi.mocked(GlassScene.create).mockResolvedValueOnce({ backend: 'webgl2', dispose } as never);
+    vi.mocked(GlassScene.create).mockResolvedValueOnce({ backend: 'webgl2', bodyLoaded: Promise.resolve(), dispose } as never);
 
     const root = document.createElement('div');
     document.body.append(root);
@@ -43,6 +64,8 @@ describe('app shell', () => {
 
     await vi.waitFor(() => expect(root.querySelector('.stage')?.getAttribute('data-renderer')).toBe('webgl2'));
     expect(root.querySelector('.stage-tag')?.textContent).toBe('WebGL 2');
+    await vi.waitFor(() => expect(root.querySelector('.stage')?.getAttribute('data-body')).toBe('ready'));
+    expect(root.querySelector('.stage-note')).toBeNull();
 
     unmount();
     unmount = undefined;
