@@ -483,6 +483,22 @@
       "read": "2026-12-11",
       "read_via": "PubMed (abstract)",
       "supports": "Across patient-controlled analgesia studies with morphine and experimental pain studies with mu-opioids, analgesia was greater in women; the evidence for non-morphine opioids is weaker."
+    },
+    "clinpgx_usage_policy": {
+      "title": "ClinPGx Data Usage Policy",
+      "publisher": "ClinPGx (formerly PharmGKB), Stanford University, NIH/NHGRI U24HG015244",
+      "url": "https://www.clinpgx.org/page/dataUsagePolicy",
+      "read": "2026-12-11",
+      "page_last_modified": "2026-11-06",
+      "supports": "ClinPGx/PharmGKB data are licensed CC BY-SA 4.0, with attribution and share-alike, and the site's terms of use add that the data are for research purposes and not to be offered for sale as a commercial item. CPIC's own curated content is separate: it is released under CC0 1.0 and free of restriction, with attribution requested, citing CPIC, the URL and the date accessed."
+    },
+    "cpic_pairs": {
+      "title": "CPIC Genes-Drugs table",
+      "publisher": "Clinical Pharmacogenetics Implementation Consortium, via ClinPGx",
+      "url": "https://www.clinpgx.org/cpic/pairs",
+      "read": "2026-12-11",
+      "licence": "CC0 1.0",
+      "supports": "Codeine and CYP2D6 are a CPIC level A pair, with a ClinPGx level of evidence of 1A and 'Actionable PGx' on the FDA label."
     }
   },
   "todo": [
@@ -570,5 +586,18 @@
       "ncbi_codeine"
     ],
     "model_note": "The hero body is a single male-derived BodyParts3D model. Showing a female model is on the roadmap, not in v1."
+  },
+  "pharmacogenetics": {
+    "pair": "codeine-CYP2D6",
+    "cpic_level": "A",
+    "clinpgx_level_of_evidence": "1A",
+    "fda_label": "Actionable PGx",
+    "src": [
+      "cpic_pairs"
+    ],
+    "note": "CPIC level A means there is enough evidence for at least one prescribing action to be recommended.",
+    "note_src": [
+      "cpic_pairs"
+    ]
   }
 }
