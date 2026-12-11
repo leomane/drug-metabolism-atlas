@@ -10,6 +10,13 @@ const LIST_GROUPS = [
   { kind: 'organ', title: 'Organs' },
   { kind: 'vessel', title: 'Vessels' },
 ] as const;
+/** Where the on-screen anatomy credit links (CC BY 4.0 asks for the source, the licence and a note of changes). */
+const CREDIT_LINKS = {
+  source: 'https://dbarchive.biosciencedbc.jp/en/bodyparts3d/download.html',
+  licence: 'https://creativecommons.org/licenses/by/4.0/',
+  changes: '/anatomy/LICENSE',
+} as const;
+
 /** The hover label sits this far right of and below the pointer, in CSS pixels. */
 const TIP_OFFSET = 14;
 
@@ -191,6 +198,22 @@ export default function SceneView() {
             {label()}
           </div>
         )}
+      </Show>
+      <Show when={status() !== 'unavailable'}>
+        <p class="stage-credit">
+          Anatomy:{' '}
+          <a href={CREDIT_LINKS.source} target="_blank" rel="noopener">
+            BodyParts3D
+          </a>
+          , © <abbr title="The Database Center for Life Science">DBCLS</abbr>,{' '}
+          <a href={CREDIT_LINKS.licence} target="_blank" rel="noopener">
+            CC BY 4.0
+          </a>{' '}
+          ·{' '}
+          <a href={CREDIT_LINKS.changes} target="_blank" rel="noopener">
+            adapted
+          </a>
+        </p>
       </Show>
       <p class="sr-only" aria-live="polite">
         {announcement()}

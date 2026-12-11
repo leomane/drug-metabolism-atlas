@@ -178,4 +178,17 @@ describe('app shell', () => {
       window.history.replaceState(null, '', '/');
     }
   });
+
+  it('credits the anatomy under CC BY 4.0, with links to the source, licence and changes', async () => {
+    const { root } = await mountLoaded();
+    const credit = root.querySelector('.stage-credit');
+    expect(credit?.textContent).toBe('Anatomy: BodyParts3D, © DBCLS, CC BY 4.0 · adapted');
+    const links = [...(credit?.querySelectorAll('a') ?? [])].map((a) => [a.textContent, a.getAttribute('href')]);
+    expect(links).toEqual([
+      ['BodyParts3D', 'https://dbarchive.biosciencedbc.jp/en/bodyparts3d/download.html'],
+      ['CC BY 4.0', 'https://creativecommons.org/licenses/by/4.0/'],
+      ['adapted', '/anatomy/LICENSE'],
+    ]);
+    expect(credit?.querySelector('abbr')?.getAttribute('title')).toBe('The Database Center for Life Science');
+  });
 });

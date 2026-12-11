@@ -131,12 +131,40 @@ body {
 .stage-hint {
   position: absolute;
   left: 16px;
-  bottom: 14px;
+  bottom: 34px;
   font-family: var(--font-mono);
   font-size: 0.7rem;
   color: var(--ink-dim);
   opacity: 0.7;
   pointer-events: none;
+}
+
+/* The anatomy credit (CC BY 4.0) */
+.stage-credit {
+  position: absolute;
+  left: 16px;
+  bottom: 14px;
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  color: var(--ink-dim);
+  opacity: 0.7;
+}
+
+.stage-credit a {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: rgba(154, 165, 177, 0.4);
+  text-underline-offset: 2px;
+}
+
+.stage-credit a:hover,
+.stage-credit a:focus-visible {
+  color: var(--ink);
+  text-decoration-color: currentColor;
+}
+
+.stage-credit abbr {
+  text-decoration: none;
 }
 
 /* The name of the organ under the pointer */
@@ -262,8 +290,13 @@ body {
     white-space: nowrap;
   }
 
-  .stage-hint {
+  .stage-hint,
+  .stage-tag {
     display: none;
+  }
+
+  .stage-credit {
+    left: 8px;
   }
 }
 

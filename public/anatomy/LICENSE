@@ -20,12 +20,46 @@ Cite:
   doi:10.1093/nar/gkn613
 
 Source and changes:
-  The meshes will come from the browser-ready BodyParts3D 4.0 geometry
-  packaged by Human Atlas (https://github.com/ashemag/human-atlas), which
-  is itself an adaptation (unit and axis conversion, simplification,
-  quantisation). This folder is empty until Step 1. When meshes are added,
-  every further change made here (subsetting, re-encoding, recolouring)
-  will be listed in this section, as CC BY 4.0 requires.
+  File: hero-body.<hash>.glb, the hero body. <hash> starts the file's
+  SHA-256; src/scene/hero-body.json in the source repository names the
+  current file. Its asset.copyright field carries the credit above.
+
+  Source: BodyParts3D 4.0 geometry as packaged by Human Atlas
+  (https://github.com/ashemag/human-atlas, MIT code, CC BY 4.0 data) at
+  commit 1c38bf35c254a891200d3cedecfd57abebe83d8d: the manifest
+  public/models/atlas.json and the geometry chunks body-5 to body-14.
+  Human Atlas's own adaptations, as its ATTRIBUTION.md lists them: axes
+  and units converted from millimetres and Z up to metres and Y up;
+  translated to rest on its stage; simplified with meshoptimizer (0.2%
+  relative error per structure); normals quantised to signed 16-bit;
+  packed into binary chunks.
+
+  Changes made here, by pipeline/build_anatomy.py from the list in
+  pipeline/anatomy_parts.json (https://github.com/leomane/drug-metabolism-atlas):
+  - Subset: 648 of BodyParts3D's 2,234 meshes, chosen by FJ id, in 19
+    parts: brain, heart, lungs, liver, stomach, pancreas, spleen, small
+    intestine, large intestine, kidneys, and trachea with the main
+    bronchi; the hepatic portal, superior mesenteric and splenic veins,
+    the hepatic veins and the inferior vena cava; and the skin, the axial
+    skeleton with the limb girdles, and the bones of the free limbs.
+    pipeline/anatomy_parts.json lists every FJ id with its name.
+  - Left out: FJ3082 and FJ3201 (duplicates of FJ1853 and FJ2772),
+    FJ2629 (overlaps FJ1895, the pancreas), and FJ2041 and FJ2044 (lung
+    arteries that sit beside the right kidney, outside either lung).
+  - Merged: each part's meshes are joined into one mesh, and vertices no
+    triangle uses are dropped.
+  - Inner walls removed: in the liver, brain and heart, triangles where
+    two of the part's meshes lie against each other (facing, within
+    2 mm) are deleted, so each organ reads as one surface: 8,307
+    triangles from the liver, 18,210 from the brain and 1,911 from the
+    heart.
+  - Re-encoded: written as glTF 2.0 binary, then gltfpack 1.3
+    (meshoptimizer) reordered vertices and triangles for drawing,
+    quantised positions and normals (KHR_mesh_quantization) and
+    compressed them (EXT_meshopt_compression).
+  - Shown as tinted, see-through glass in placeholder colours. Colour and
+    transparency are applied by the app at run time; the file stores
+    neither.
 
 The app's code is MIT-licensed (see ../../LICENSE). That licence does not
 cover the files in this folder.

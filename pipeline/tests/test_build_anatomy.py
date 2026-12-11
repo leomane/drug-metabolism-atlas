@@ -138,3 +138,18 @@ def test_committed_glb_fits_the_download_budget():
     # The plan's first-interaction budget is 5 MB; leave 1 MB for code and fonts.
     assert ba.current_output().stat().st_size < 4_000_000
 
+
+
+def test_licence_notes_match_the_parts_list():
+    # CC BY 4.0 asks us to say what we changed; keep public/anatomy/LICENSE in step with the build.
+    spec = anatomy_parts.load()
+    text = (ba.ANATOMY_DIR / "LICENSE").read_text(encoding="utf-8").split("--------")[0]
+    notes = " ".join(text.split())  # ignore line wrapping
+    meshes = sum(len(g["parts"]) for g in spec["groups"])
+    assert spec["source"]["commit"] in notes
+    assert f"{meshes} of BodyParts3D's" in notes
+    assert f"in {len(spec['groups'])} parts" in notes
+    for excluded in spec["excluded"]:
+        assert excluded["fj"] in notes
+    walls = [g["id"] for g in spec["groups"] if g.get("drop_shared_walls")]
+    assert sorted(walls) == ["brain", "heart", "liver"]  # the three named in the notes
