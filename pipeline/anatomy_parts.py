@@ -22,6 +22,12 @@ FJ_ID = re.compile(r"^FJ\d+M?$")
 # Two meshes whose triangle count matches and whose bounds agree to 0.1 mm
 # are taken to be the same mesh twice (BodyParts3D has a few such pairs).
 SAME_BOUNDS_M = 1e-4
+# Meshes whose bounding boxes come within 1 cm of each other count as touching.
+# In an organ or vessel group, every cluster of touching meshes must hold at
+# least 10% of the group's meshes: a smaller cluster is a stray (BodyParts3D
+# tags two kidney-level arteries as right lung, for example). Two lungs are fine.
+CLUSTER_GAP_M = 0.01
+MIN_CLUSTER_SHARE = 0.1
 
 
 def load(path: Path = PARTS_FILE) -> dict:
@@ -36,6 +42,28 @@ def _same_mesh(a: dict, b: dict) -> bool:
         for corner_a, corner_b in zip(a["bounds"], b["bounds"])
         for x, y in zip(corner_a, corner_b)
     )
+
+
+def _clusters(boxes: list) -> list[list[int]]:
+    """Group box indices into clusters of boxes that come within CLUSTER_GAP_M of each other."""
+    parent = list(range(len(boxes)))
+
+    def root(i: int) -> int:
+        while parent[i] != i:
+            parent[i] = parent[parent[i]]
+            i = parent[i]
+        return i
+
+    for i, (lo_a, hi_a) in enumerate(boxes):
+        for j in range(i + 1, len(boxes)):
+            lo_b, hi_b = boxes[j]
+            gap = sum(max(0.0, lo_b[k] - hi_a[k], lo_a[k] - hi_b[k]) ** 2 for k in range(3)) ** 0.5
+            if gap < CLUSTER_GAP_M:
+                parent[root(i)] = root(j)
+    clusters: dict[int, list[int]] = {}
+    for i in range(len(boxes)):
+        clusters.setdefault(root(i), []).append(i)
+    return list(clusters.values())
 
 
 def validate(spec: dict, manifest: dict) -> list[str]:
@@ -64,6 +92,8 @@ def validate(spec: dict, manifest: dict) -> list[str]:
             errors.append(f"{gid}: empty label")
         if not group["parts"]:
             errors.append(f"{gid}: no parts")
+        if not isinstance(group.get("drop_shared_walls", False), bool):
+            errors.append(f"{gid}: drop_shared_walls must be true or false")
         for part in group["parts"]:
             fj = part["fj"]
             if not FJ_ID.match(fj):
@@ -78,6 +108,20 @@ def validate(spec: dict, manifest: dict) -> list[str]:
                 errors.append(f"{gid}: {fj} is already used by {used[fj]}")
             else:
                 used[fj] = gid
+
+    for group in spec["groups"]:
+        fjs = [p["fj"] for p in group["parts"] if p["fj"] in known]
+        if group["kind"] in ("organ", "vessel") and len(fjs) >= 3:
+            for cluster in _clusters([known[fj]["bounds"] for fj in fjs]):
+                if len(cluster) < MIN_CLUSTER_SHARE * len(fjs):
+                    strays = ", ".join(fjs[i] for i in cluster)
+                    errors.append(f"{group['id']}: {strays} lie apart from the rest of the group")
+
+    pinned = spec["source"].get("chunks_sha256", {})
+    for chunk_id in sorted({known[fj]["chunk"] for fj in used if fj in known}):
+        path = "public" + manifest["chunks"][chunk_id]["gzip"]
+        if path not in pinned:
+            errors.append(f"chunk {path} is used but has no pinned SHA-256")
 
     # Catch duplicates nobody has listed yet.
     chosen = sorted((fj for fj in used if fj in known), key=lambda fj: known[fj]["indexCount"])

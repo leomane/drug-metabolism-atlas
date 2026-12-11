@@ -98,6 +98,15 @@ def test_duplicate_nobody_listed_is_caught(spec, manifest):
     assert errors == ["FJ2772 (skeleton_axial) and FJ3201 (skeleton_axial) are the same mesh"]
 
 
+def test_mesh_far_from_its_organ_fails(spec, manifest):
+    # BodyParts3D tags two arteries beside the right kidney as right lung.
+    broken = with_part(spec, "lung", "FJ2041", "Right anterior segmental artery")
+    broken = with_part(broken, "lung", "FJ2044", "Right anterior segmental artery")
+    broken["excluded"] = [e for e in broken["excluded"] if e["fj"] not in ("FJ2041", "FJ2044")]
+    errors = anatomy_parts.validate(broken, manifest)
+    assert errors == ["lung: FJ2041, FJ2044 lie apart from the rest of the group"]
+
+
 def test_wrong_name_fails(spec, manifest):
     errors = anatomy_parts.validate(with_part(spec, "stomach", "FJ2561", "Stomach"), manifest)
     assert "stomach: FJ2561 is named 'Spleen', not 'Stomach'" in errors

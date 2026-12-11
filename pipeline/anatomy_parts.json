@@ -4,18 +4,33 @@
     "repository": "https://github.com/ashemag/human-atlas",
     "commit": "1c38bf35c254a891200d3cedecfd57abebe83d8d",
     "manifest": "public/models/atlas.json",
-    "manifest_sha256": "c359f4bcd2cba90b7411d66d5e9fc04dc81294d46cd5c1e8b212c824f2e5bbee"
+    "manifest_sha256": "c359f4bcd2cba90b7411d66d5e9fc04dc81294d46cd5c1e8b212c824f2e5bbee",
+    "chunks_sha256": {
+      "public/models/body-5.bin.gz": "a1810356e610ad38170c440e5c4fd4e99434152ab76c743616098e1f4ac71624",
+      "public/models/body-6.bin.gz": "d4ef94ced66b8b61cf640b5b3c206b63bf7cd6c8af9823f8674117d025d0f1bf",
+      "public/models/body-7.bin.gz": "5efdc3ed4d57335f2631a8563ca810d94e9aa70a9081ca55ce41c912be97c3d4",
+      "public/models/body-8.bin.gz": "4a8c163c3d4029125c551d9299d96aec511c8269ed33c3109f4461ae658c0622",
+      "public/models/body-9.bin.gz": "1babeeb1464594a4e6d4689d2d73338d3e3b38fecb8a2f406820308950935e37",
+      "public/models/body-10.bin.gz": "24d533fa1da7b52583fd6912722b47130ebff1f505449dee276df0b7107aa5aa",
+      "public/models/body-11.bin.gz": "be228aec4eaae7f9ad1b8eb461ed06d6c8e813e9fe64ff894ba48409f25ff878",
+      "public/models/body-12.bin.gz": "80eefe006f2372bc79d8ca2388b4f2785a14bff2621d99f4a7b422d63f9eb556",
+      "public/models/body-13.bin.gz": "37fd7a4cd62fb6031eb300a4b947c80c7b00d2751d78ff464147fb444e1a0307",
+      "public/models/body-14.bin.gz": "3968d6e0a1d14f8c39e5ffb1f618c72023f429c41592f6793f0030e60ab3d8b6"
+    }
   },
   "excluded": [
     {"fj": "FJ3082", "name": "Pre-hepatic portal vein", "reason": "Duplicate of FJ1853 (same triangles and bounds)."},
     {"fj": "FJ2629", "name": "Parenchyma of pancreas", "reason": "Same bounds as FJ1895 Pancreas, and overlaps it."},
-    {"fj": "FJ3201", "name": "Hyoid bone", "reason": "Duplicate of FJ2772 (same triangles and bounds)."}
+    {"fj": "FJ3201", "name": "Hyoid bone", "reason": "Duplicate of FJ2772 (same triangles and bounds)."},
+    {"fj": "FJ2041", "name": "Right anterior segmental artery", "reason": "Tagged as part of the right lung, but it sits beside the upper half of the right kidney, 7 cm below the lowest point of either lung's tree."},
+    {"fj": "FJ2044", "name": "Right anterior segmental artery", "reason": "Same as FJ2041, which it joins."}
   ],
   "groups": [
     {
       "id": "brain",
       "label": "Brain",
       "kind": "organ",
+      "drop_shared_walls": true,
       "note": "Outer surface only: the side and top of the frontal, parietal, temporal and occipital lobes, plus the cerebellum and brainstem. Deep, medial and underside parts are left out. The superior temporal gyrus meshes are added by id because this manifest does not list them under the brain concept (FMA50801).",
       "parts": [
         {"fj": "FJ1732", "name": "Left angular gyrus"},
@@ -58,6 +73,7 @@
       "id": "heart",
       "label": "Heart",
       "kind": "organ",
+      "drop_shared_walls": true,
       "note": "Walls only: no valves, papillary muscles or coronary vessels.",
       "parts": [
         {"fj": "FJ2438", "name": "Wall of left atrium"},
@@ -71,8 +87,6 @@
       "kind": "organ",
       "note": "Segmental bronchial trees and segmental pulmonary arteries and veins of both lungs. This BodyParts3D set has no lung surface or lobe mesh.",
       "parts": [
-        {"fj": "FJ2041", "name": "Right anterior segmental artery"},
-        {"fj": "FJ2044", "name": "Right anterior segmental artery"},
         {"fj": "FJ2449", "name": "Lateral segmental bronchial tree"},
         {"fj": "FJ2451", "name": "Medial segmental bronchial tree"},
         {"fj": "FJ2452", "name": "Right anterior basal segmental bronchial tree"},
@@ -357,6 +371,7 @@
       "id": "liver",
       "label": "Liver",
       "kind": "organ",
+      "drop_shared_walls": true,
       "note": "Caudate lobe (segment I), segments II to VIII (VIII is two meshes) and segment IX, the paracaval part of the caudate region, which is not one of the eight standard Couinaud segments.",
       "parts": [
         {"fj": "FJ2816", "name": "Caudate lobe of liver"},
