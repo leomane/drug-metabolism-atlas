@@ -1,3 +1,94 @@
+# Step 1 report
+
+Drug Metabolism Atlas, Step 1 (hero glass body). Branch
+`claude/project-thread-34v644`, 11 December 2026.
+
+Step 1 is done. The hero body is one 2.56 MB GLB, cut from BodyParts3D
+through Human Atlas: 19 named parts (11 organs, 5 veins, the skin and two
+skeleton shells), drawn as tinted glass. It opens on the torso, turns
+slowly, and lets you hover, click, zoom out to the whole body, or pick a
+part from a list. A first visit to the step1 preview transfers 2.19 MB of
+the 5 MB budget. Tony checked the preview on his laptop and reported
+"Everything looks great."
+
+## What was built
+
+| Task | What | Main files | Checked by | Commit |
+| --- | --- | --- | --- | --- |
+| 1. List the parts | 19 groups, 648 BodyParts3D meshes by FJ id, ids matching `data/codeine.json`. Five meshes left out: two duplicates, one overlapping pancreas, and two lung arteries that sit beside the right kidney. A validator checks ids, names, duplicates, unpinned chunks and stray meshes. Fable 5.2 checked the anatomy notes. | `pipeline/anatomy_parts.json`, `pipeline/anatomy_parts.py`, `pipeline/human_atlas.py` | 12 pytest; CI | `89486ea` |
+| 2. Cut the file | Downloads Human Atlas's manifest and chunks at commit `1c38bf3` (SHA-256 pinned), merges each part, removes inner walls in the liver, brain and heart, writes a GLB with one named node per part, then gltfpack quantises and meshopt-compresses it. Deterministic; about 13 s. | `pipeline/build_anatomy.py`, `public/anatomy/hero-body.<hash>.glb`, `src/scene/hero-body.json` | Same hash on rebuild; renders; 21 pytest | `c2f88b9` |
+| 3. Load it | GLTFLoader with the meshopt decoder, a download progress note and a failure note. `/anatomy/*.glb` is cached for a year (the name carries the hash), and the SPA rewrite now covers extension-less paths only, so a missing file is a 404. | `src/scene/heroBody.ts`, `src/scene/SceneView.tsx`, `firebase.json` | Hosting emulator, then the preview | `ece5cd0` |
+| 4. Make it glass | A Fresnel glass material per part, placeholder hues from lavender, gold and neutrals (coral and teal kept free), the skin and skeleton very faint, and a fixed draw order with depth writes off so nothing flickers. | `src/scene/bodyLook.ts` | Hue and draw-order tests; renders from four angles | `9113305` |
+| 5. Make it interactive | Orbit with damping and limits, home view on the torso, slow turn until the user acts, zoom-out that recentres on the whole body. Hover lights a part and names it; click eases the camera to frame it, draws it over the rest and fades the others; Esc, an empty click or Reset view goes home. An organ list mirrors it all for keyboard and screen-reader users, with a live announcement. Reduced motion holds the view still and cuts. | `src/scene/GlassScene.ts`, `src/scene/cameraMath.ts`, `src/scene/SceneView.tsx` | Camera maths and list tests; headless Chrome | `b6e6bd7` |
+| 6. Measure | `?stats` overlay (fps, worst frame, draw calls, triangles, first body frame) in any build. User Timing marks `atlas:body-loaded` and `atlas:first-body-frame`. `npm run e2e`: a Playwright check that a first visit stays under 5 MB, every organ and vessel loads, and the body draws. It runs in CI. | `src/scene/timing.ts`, `e2e/budget.spec.ts`, `playwright.config.ts` | CI job "Budget check (Playwright)" | `597a046`, `5953c32` |
+| 7. Credit | "Source and changes" in the anatomy licence lists every change to the meshes, kept in step with the parts list by a test. On screen: "Anatomy: BodyParts3D, © DBCLS, CC BY 4.0 · adapted", each part linked. `ATTRIBUTION.md` adds gltfpack, NumPy, Playwright and the three.js add-ons. | `public/anatomy/LICENSE`, `ATTRIBUTION.md` | pytest; screenshots | `98b9cf3` |
+| 8. Show it | Preview channel `step1`, deployed from Tony's PC. | none | Checks below | |
+
+**Preview.** https://drug-metabolism-atlas--step1-1lfgzdp1.web.app, from
+`98b9cf3`, expiring on 18 December 2026. On it: `/` and `/drug/codeine`
+return 200 HTML; the GLB comes back as `model/gltf-binary` with brotli and
+`public, max-age=31536000, immutable`; a missing `.glb` or `.js` is a 404;
+`/anatomy/LICENSE` is `text/plain`. The live site was not touched.
+
+## Measurements
+
+| What | Result |
+| --- | --- |
+| Hero body GLB | 2,564,012 bytes; 1,908,858 bytes on the wire with Firebase's brotli |
+| First visit, step1 preview | 2.19 MB in 8 requests (budget 5 MB) |
+| First visit, `vite preview` (GLB uncompressed) | 2.90 MB |
+| Triangles and draw calls | 560,424 triangles; 20 draw calls (19 parts plus the output pass) |
+| Inner walls removed | Liver 8,307, brain 18,210 and heart 1,911 triangles |
+| First frame with the body | 0.6 s in CI and 2.46 s headless on Tony's PC, both software-rendered. Frame rate and the 5 s laptop target are judged by eye with `?stats`. |
+| Scene code chunk | 1,029.81 kB minified, 283.74 kB gzip (three.js WebGPU build, GLTFLoader, meshopt decoder, OrbitControls) |
+| Tests | 29 Vitest, 24 pytest, 1 Playwright |
+
+## Decisions during Step 1
+
+- **Trachea and main bronchi** are in the body (Tony, on a card).
+- **The home view opens on the torso**, head to pelvis, and zooming out
+  still shows the whole body (Tony, on a card).
+- **Inner walls come out of the liver, brain and heart only.** On the
+  intestines and lungs the same removal opened holes where loops touch.
+- **The selected part draws over everything**, so a kidney or the portal
+  vein reads through the organs in front of it.
+- **The stats overlay works in any build** behind `?stats`, so frame rate
+  can be checked on a deployed preview. Users never see it otherwise.
+
+## Simplification pass
+
+At the end of Step 1: the overlay text styles (renderer tag, notes, hint,
+credit, stats) share one CSS rule; the Playwright files use the config
+files' tsconfig instead of a fourth one; the scene reads its download
+callback from its options; and two leftovers went (an unused bounds
+translation and an export only its own file used). All checks give the
+same results.
+
+## Known limits, carried forward
+
+- The lungs are airway and vessel trees, with no lung surface (Polish).
+- The liver shows thin crack seams between its segments (Polish: a smooth
+  hull if they distract).
+- Small gaps show close up: the hepatic veins stop 2 to 8 mm short of the
+  inferior vena cava, the vena cava 0.44 mm short of the right atrium, and
+  the trachea 0.2 to 0.3 mm short of the bronchi. BodyParts3D has no
+  sigmoid colon, so the large intestine has a gap above the rectum.
+- On phones, the organ row along the bottom overlaps the pelvis (Polish).
+- `firebase.json` sets no Content-Security-Policy or
+  Cross-Origin-Opener-Policy. Adding one needs Google Fonts and
+  `wasm-unsafe-eval` (the meshopt decoder) allowed.
+
+## Commands added in Step 1
+
+```sh
+uv run --directory pipeline python anatomy_parts.py   # check the parts list against Human Atlas's manifest
+uv run --directory pipeline python build_anatomy.py   # rebuild the hero body GLB (after npm ci, for gltfpack)
+npm run e2e                                           # build, serve and run the first-visit budget check
+ATLAS_URL=https://<preview URL> npm run e2e           # the same check against a deployed copy
+```
+
+Add `?stats` to the page URL for the frame-rate overlay.
+
 # Step 0 report
 
 Drug Metabolism Atlas, Step 0 (scaffold). Branch `step-0-scaffold`, 11 December 2026.
@@ -121,7 +212,7 @@ Sizes are the part buffers compressed with gzip -9.
 | Organ | Elements | Meshes | Triangles | gzip | Notes |
 | --- | --- | ---: | ---: | ---: | --- |
 | Liver | Hepatovenous segments II to IX and the caudate lobe: FJ2818–FJ2824, FJ2409, FJ1858, FJ2816 | 10 | 30,276 | 0.42 MB | The caudate lobe is segment I. Segment IX is a paracaval part of the caudate region, outside the standard eight. Segment VIII is two meshes. There is no single liver surface, so seams show between segments. The full FMA7197 concept with vessels and ducts is 60 meshes, 0.83 MB. |
-| Small intestine | FMA7200: duodenum FJ2573, 23 jejunum and 32 ileum meshes | 56 | 15,792 | 0.20 MB | |
+| Small intestine | FMA7200: duodenum FJ2573, 23 jejunum and 32 ileum meshes | 56 | 15,792 | 0.20 MB | The 56 include the ileocecal junction FJ2599, which sits under both the ileum and the cecum concepts and is counted again under the large intestine. Step 1 puts it in the large intestine only, leaving 55 here. |
 | Large intestine | Ascending FJ2566, transverse FJ2572, descending FJ2567, rectum FJ2571, 3 taeniae, ileocecal junction FJ2599, appendix FJ2565 | 9 | 23,368 | 0.40 MB | No sigmoid colon mesh, so a gap shows between the descending colon and the rectum. FJ2599 is the only mesh under the cecum concept (FMA14541); there is no separate cecum surface. |
 | Kidneys | Right FJ3147, left FJ3145 | 2 | 2,992 | 0.04 MB | |
 | Stomach | FJ2564 | 1 | 1,686 | 0.02 MB | |
@@ -243,11 +334,13 @@ Tony took every recommendation on 11 December 2026:
 - [ ] **ClinPGx terms.** clinpgx.org needs JavaScript, so the live terms
   were read second-hand (a 2018 PharmGKB post and an NCATS Translator
   issue). Confirm the research-use and no-resale terms before Step 4.
-- [ ] **WebGPU on real hardware.** Does the preview's corner label say
+- [x] **WebGPU on real hardware.** Does the preview's corner label say
   WEBGPU on your laptop? This container only has a software WebGPU adapter,
-  so the WebGPU path is untested here.
-- [ ] **Merging to main.** No pull request is open. Say the word and I'll
-  open one from `step-0-scaffold`.
+  so the WebGPU path is untested here. *Tony checked the step1 preview on
+  his laptop on 11 Dec 2026.*
+- [x] **Merging to main.** No pull request is open. Say the word and I'll
+  open one from `step-0-scaffold`. *Steps 0 and 1 go to main together,
+  11 Dec 2026.*
 - [ ] **Newer majors.** Solid 2, Vite 8 and TypeScript 7 are out. The repo
   stays on StereoGym's majors until StereoGym moves.
 

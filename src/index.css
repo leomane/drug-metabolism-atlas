@@ -91,34 +91,39 @@ body {
   mask-image: linear-gradient(to bottom, transparent, #000 40px);
 }
 
+/* Text over the stage: the renderer tag, notes, hint, credit and stats */
 .stage-tag,
-.stage-note {
+.stage-note,
+.stage-hint,
+.stage-credit,
+.stage-stats {
   position: absolute;
   font-family: var(--font-mono);
+  font-size: 0.7rem;
   color: var(--ink-dim);
 }
 
+.stage-tag,
+.stage-hint,
+.stage-credit {
+  bottom: 14px;
+  opacity: 0.7;
+}
+
 .stage-stats {
-  position: absolute;
   top: 12px;
   right: 16px;
   padding: 6px 8px;
   border-radius: 4px;
   background: rgba(11, 15, 20, 0.75);
-  font-family: var(--font-mono);
-  font-size: 0.7rem;
   line-height: 1.5;
-  color: var(--ink-dim);
   pointer-events: none;
 }
 
 .stage-tag {
   right: 16px;
-  bottom: 14px;
-  font-size: 0.7rem;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  opacity: 0.7;
 }
 
 .stage-note {
@@ -128,27 +133,17 @@ body {
   font-size: 0.9rem;
 }
 
-.stage-hint {
-  position: absolute;
+.stage-hint,
+.stage-credit {
   left: 16px;
-  bottom: 34px;
-  font-family: var(--font-mono);
-  font-size: 0.7rem;
-  color: var(--ink-dim);
-  opacity: 0.7;
+}
+
+.stage-hint {
+  bottom: 34px; /* above the credit */
   pointer-events: none;
 }
 
 /* The anatomy credit (CC BY 4.0) */
-.stage-credit {
-  position: absolute;
-  left: 16px;
-  bottom: 14px;
-  font-family: var(--font-mono);
-  font-size: 0.7rem;
-  color: var(--ink-dim);
-  opacity: 0.7;
-}
 
 .stage-credit a {
   color: inherit;

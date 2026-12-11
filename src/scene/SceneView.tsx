@@ -21,7 +21,7 @@ const CREDIT_LINKS = {
 const TIP_OFFSET = 14;
 
 /** The stats overlay's lines: frame rate and times, render counts, and when the body first drew. */
-export function statsLines(stats: FrameStats): string[] {
+function statsLines(stats: FrameStats): string[] {
   const first = stats.firstBodyFrameMs === null ? 'waiting' : `${(stats.firstBodyFrameMs / 1000).toFixed(2)} s`;
   return [
     `${Math.round(stats.fps)} fps  ${stats.frameMs.toFixed(1)} ms (worst ${stats.worstMs.toFixed(1)})`,

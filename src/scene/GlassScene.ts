@@ -226,7 +226,7 @@ export class GlassScene {
     this.controls = this.buildControls(canvas);
     this.buildLights();
     this.listen(canvas);
-    this.bodyLoaded = this.loadBody(options.onBodyProgress);
+    this.bodyLoaded = this.loadBody();
 
     this.resizeObserver = new ResizeObserver(() => this.resize());
     this.resizeObserver.observe(host);
@@ -355,8 +355,8 @@ export class GlassScene {
     );
   }
 
-  private async loadBody(onProgress?: (share: number) => void): Promise<PartSummary[]> {
-    const body = await loadHeroBody(onProgress);
+  private async loadBody(): Promise<PartSummary[]> {
+    const body = await loadHeroBody(this.options.onBodyProgress);
     if (this.disposed) {
       disposeTree(body.root);
       throw new Error('scene disposed while the body loaded');
@@ -585,7 +585,6 @@ function centreOnOrigin(root: Object3D, bounds: Box3): void {
   const centre = bounds.getCenter(new Vector3());
   root.position.sub(centre);
   root.updateMatrixWorld(true);
-  bounds.translate(centre.negate());
 }
 
 /** Free the geometries and materials of every mesh under `root`. */
