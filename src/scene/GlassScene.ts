@@ -114,7 +114,7 @@ export class GlassScene {
 
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.setClearColor(0x000000, 0);
-    renderer.domElement.style.display = 'block';
+    Object.assign(renderer.domElement.style, { display: 'block', width: '100%', height: '100%' });
     host.appendChild(renderer.domElement);
 
     this.buildScene();
@@ -184,9 +184,7 @@ export class GlassScene {
     this.camera.updateProjectionMatrix();
     this.cameraDistance.value = distance;
 
-    this.renderer.setSize(width, height, false);
-    this.renderer.domElement.style.width = '100%';
-    this.renderer.domElement.style.height = '100%';
+    this.renderer.setSize(width, height, false); // false: leave the CSS size to the stage
   }
 
   private frame(time: number): void {
