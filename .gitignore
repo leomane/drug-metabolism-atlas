@@ -10,3 +10,5 @@ __pycache__/
 firebase-debug.log*
 *-debug.log
 .cache/
+test-results/
+playwright-report/

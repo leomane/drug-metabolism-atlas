@@ -10,7 +10,9 @@
  * dispose() releases every GPU resource and listener.
  *
  * Each part's glass look and draw order come from bodyLook.ts; the camera
- * arithmetic is in cameraMath.ts.
+ * arithmetic is in cameraMath.ts. With onStats set, it reports frame rate,
+ * draw calls and triangles twice a second, and it always sets the User
+ * Timing marks in timing.ts.
  */
 
 import {
@@ -32,6 +34,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { DRAW_ORDER, FADED, type Glass, HIGHLIGHT, HUES, drawOrder, glassMaterial } from './bodyLook';
 import { type Orbit, approach, easeInOutCubic, fitDistance, lerpOrbit, listOrder } from './cameraMath';
 import { type PartKind, loadHeroBody } from './heroBody';
+import { FrameMeter, type FrameWindow, MARKS } from './timing';
 
 export type Backend = 'webgpu' | 'webgl2';
 
@@ -42,6 +45,14 @@ export interface PartSummary {
   kind: PartKind;
   /** The part's glass hue as CSS hex, for the list's swatch. */
   hue: string;
+}
+
+/** What the stats overlay shows. */
+export interface FrameStats extends FrameWindow {
+  drawCalls: number;
+  triangles: number;
+  /** When the first frame with the body in it was drawn, in ms after navigation start; null until then. */
+  firstBodyFrameMs: number | null;
 }
 
 export interface GlassSceneOptions {
@@ -55,6 +66,8 @@ export interface GlassSceneOptions {
   onHover?: (id: string | null) => void;
   /** Called when a part is selected (its id) or the view returns home (null). */
   onSelect?: (id: string | null) => void;
+  /** Called twice a second with frame rate and render counts (for the ?stats overlay). */
+  onStats?: (stats: FrameStats) => void;
 }
 
 /** The slice of the WebGPU API this file needs; TypeScript's DOM types don't include it yet. */
@@ -174,6 +187,9 @@ export class GlassScene {
 
   private lastTime: number | null = null;
   private disposed = false;
+  private bodyInScene = false;
+  private firstBodyFrameMs: number | null = null;
+  private readonly meter = new FrameMeter();
 
   /** Builds the scene and waits for the GPU backend. Rejects if neither WebGPU nor WebGL 2 is available. */
   static async create(host: HTMLElement, options: GlassSceneOptions = {}): Promise<GlassScene> {
@@ -365,6 +381,8 @@ export class GlassScene {
     }
     this.torso.expandByVector(new Vector3(0, TORSO_PAD, 0));
     this.scene.add(body.root);
+    this.bodyInScene = true;
+    performance.mark(MARKS.bodyLoaded);
     this.resize();
     if (this.atHome && !this.tween) this.goHome(true);
 
@@ -542,6 +560,18 @@ export class GlassScene {
     this.updateHover(time);
     this.updateLooks(dt);
     this.renderer.render(this.scene, this.camera);
+    this.measure(time);
+  }
+
+  private measure(time: number): void {
+    if (this.bodyInScene && this.firstBodyFrameMs === null) {
+      this.firstBodyFrameMs = performance.mark(MARKS.firstBodyFrame).startTime;
+    }
+    const { onStats } = this.options;
+    const frames = onStats && this.meter.tick(time);
+    if (!frames) return;
+    const { drawCalls, triangles } = this.renderer.info.render; // this frame's counts
+    onStats({ ...frames, drawCalls, triangles, firstBodyFrameMs: this.firstBodyFrameMs });
   }
 }
 

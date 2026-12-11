@@ -1,5 +1,5 @@
 import { createSignal, For, onCleanup, onMount, Show } from 'solid-js';
-import type { Backend, GlassScene, PartSummary } from './GlassScene';
+import type { Backend, FrameStats, GlassScene, PartSummary } from './GlassScene';
 
 type Status = 'loading' | Backend | 'unavailable';
 /** The hero body: a download share from 0 to 1 while it loads, then ready or failed. */
@@ -13,6 +13,16 @@ const LIST_GROUPS = [
 /** The hover label sits this far right of and below the pointer, in CSS pixels. */
 const TIP_OFFSET = 14;
 
+/** The stats overlay's lines: frame rate and times, render counts, and when the body first drew. */
+export function statsLines(stats: FrameStats): string[] {
+  const first = stats.firstBodyFrameMs === null ? 'waiting' : `${(stats.firstBodyFrameMs / 1000).toFixed(2)} s`;
+  return [
+    `${Math.round(stats.fps)} fps  ${stats.frameMs.toFixed(1)} ms (worst ${stats.worstMs.toFixed(1)})`,
+    `${stats.drawCalls} draw calls  ${Math.round(stats.triangles / 1000)}k triangles`,
+    `first body frame ${first}`,
+  ];
+}
+
 /**
  * Solid wrapper for the three.js scene. three.js is loaded lazily, so the
  * title paints before the 3D bundle arrives; the hero body then downloads
@@ -22,6 +32,9 @@ const TIP_OFFSET = 14;
  * Once the body is in, a list of its organs and vessels sits beside the
  * canvas and mirrors the selection, so keyboard and screen-reader users can
  * do everything the pointer can. Escape returns to the home view.
+ *
+ * Add ?stats to the URL for an overlay with frame rate, draw calls and
+ * triangles (in any build, so it works on a deployed preview too).
  */
 export default function SceneView() {
   let stage!: HTMLDivElement;
@@ -35,6 +48,8 @@ export default function SceneView() {
   const [hovered, setHovered] = createSignal<string | null>(null);
   const [tip, setTip] = createSignal({ x: 0, y: 0 });
   const [announcement, setAnnouncement] = createSignal('');
+  const [stats, setStats] = createSignal<FrameStats | null>(null);
+  const params = new URLSearchParams(window.location.search);
 
   const labelOf = (id: string | null) => parts().find((part) => part.id === id)?.label;
 
@@ -46,6 +61,7 @@ export default function SceneView() {
         forceWebGL,
         onBodyProgress: (share) => setBody((state) => (typeof state === 'number' ? share : state)),
         onHover: setHovered,
+        onStats: params.has('stats') ? setStats : undefined,
         onSelect: (id) => {
           setSelected(id);
           const label = labelOf(id);
@@ -96,7 +112,7 @@ export default function SceneView() {
 
   onMount(() => {
     window.addEventListener('keydown', onKeyDown);
-    void start(new URLSearchParams(window.location.search).get('renderer') === 'webgl2');
+    void start(params.get('renderer') === 'webgl2');
   });
 
   onCleanup(() => {
@@ -142,6 +158,7 @@ export default function SceneView() {
                       <li>
                         <button
                           type="button"
+                          data-part={part.id}
                           aria-pressed={selected() === part.id}
                           classList={{ 'is-hovered': hovered() === part.id }}
                           onClick={() => scene?.select(selected() === part.id ? null : part.id)}
@@ -180,6 +197,13 @@ export default function SceneView() {
       </p>
       <Show when={status() === 'webgpu' || status() === 'webgl2'}>
         <span class="stage-tag">{BACKEND_LABEL[status() as Backend]}</span>
+      </Show>
+      <Show when={stats()}>
+        {(current) => (
+          <pre class="stage-stats" aria-hidden="true">
+            {statsLines(current()).join('\n')}
+          </pre>
+        )}
       </Show>
     </div>
   );

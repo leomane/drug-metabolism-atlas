@@ -156,4 +156,26 @@ describe('app shell', () => {
     options.onHover?.(null);
     await vi.waitFor(() => expect(root.querySelector('.stage-tip')).toBeNull());
   });
+
+  it('shows frame stats only when the URL asks for them', async () => {
+    const plain = await mountLoaded();
+    expect(plain.options.onStats).toBeUndefined();
+    unmount?.();
+    document.body.innerHTML = '';
+
+    window.history.replaceState(null, '', '/?stats');
+    try {
+      const { root, options } = await mountLoaded();
+      expect(root.querySelector('.stage-stats')).toBeNull();
+      options.onStats?.({ fps: 59.6, frameMs: 16.78, worstMs: 21.04, drawCalls: 19, triangles: 560_424, firstBodyFrameMs: 1423 });
+      await vi.waitFor(() =>
+        expect(root.querySelector('.stage-stats')?.textContent).toBe(
+          '60 fps  16.8 ms (worst 21.0)\n19 draw calls  560k triangles\nfirst body frame 1.42 s',
+        ),
+      );
+      expect(root.querySelector('.parts [data-part="liver"]')?.textContent).toBe('Liver');
+    } finally {
+      window.history.replaceState(null, '', '/');
+    }
+  });
 });

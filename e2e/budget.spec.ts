@@ -1,0 +1,79 @@
+/**
+ * Step 1's measurable promises, checked in a real browser against the
+ * production build:
+ *
+ * - a first visit transfers under 5 MB, everything included, until the
+ *   hero body is on screen and the network is idle;
+ * - a named node loads for every organ and vessel in the parts list;
+ * - when the first frame with the body is drawn (reported; CI draws in
+ *   software, so it only fails on a hang).
+ *
+ * Results are printed and attached to the test as budget.json.
+ */
+
+import { readFileSync } from 'node:fs';
+import { expect, test } from '@playwright/test';
+import { MARKS } from '../src/scene/timing';
+
+/** The first-interaction budget from the plan, in bytes. */
+const BUDGET_BYTES = 5_000_000;
+/** Generous: software rendering is slow. The 5 s laptop target is checked by hand with ?stats. */
+const FIRST_FRAME_LIMIT_MS = 30_000;
+
+interface Group {
+  id: string;
+  kind: 'organ' | 'vessel' | 'shell';
+}
+
+const groups = (
+  JSON.parse(readFileSync(new URL('../pipeline/anatomy_parts.json', import.meta.url), 'utf8')) as { groups: Group[] }
+).groups;
+
+test('a first visit fits the budget and loads every organ and vessel', async ({ page }, testInfo) => {
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  page.on('console', (message) => {
+    if (message.type() === 'error') errors.push(message.text());
+  });
+
+  const transfers: Promise<{ url: string; bytes: number }>[] = [];
+  page.on('requestfinished', (request) => {
+    transfers.push(
+      request.sizes().then((sizes) => ({ url: request.url(), bytes: sizes.responseHeadersSize + sizes.responseBodySize })),
+    );
+  });
+
+  await page.goto('/');
+  await expect(page.locator('.stage')).toHaveAttribute('data-body', 'ready', { timeout: 60_000 });
+  await page.waitForLoadState('networkidle');
+
+  const files = (await Promise.all(transfers)).sort((a, b) => b.bytes - a.bytes);
+  const total = files.reduce((sum, file) => sum + file.bytes, 0);
+
+  const listed = await page.locator('.parts [data-part]').evaluateAll((buttons) => buttons.map((b) => b.getAttribute('data-part')));
+  const timing = await page.evaluate(
+    (marks) => ({
+      bodyLoadedMs: performance.getEntriesByName(marks.bodyLoaded)[0]?.startTime ?? null,
+      firstBodyFrameMs: performance.getEntriesByName(marks.firstBodyFrame)[0]?.startTime ?? null,
+    }),
+    MARKS,
+  );
+
+  const report = { total, budget: BUDGET_BYTES, ...timing, files };
+  await testInfo.attach('budget.json', { body: JSON.stringify(report, null, 2), contentType: 'application/json' });
+  const mb = (bytes: number) => `${(bytes / 1e6).toFixed(2)} MB`;
+  console.log(
+    [
+      `Transferred ${mb(total)} of the ${mb(BUDGET_BYTES)} budget in ${files.length} requests:`,
+      ...files.slice(0, 5).map((file) => `  ${mb(file.bytes)}  ${new URL(file.url).pathname}`),
+      `Body decoded at ${timing.bodyLoadedMs?.toFixed(0)} ms; first frame with it at ${timing.firstBodyFrameMs?.toFixed(0)} ms`,
+    ].join('\n'),
+  );
+
+  expect(total, 'bytes transferred').toBeLessThan(BUDGET_BYTES);
+  const expected = groups.filter((group) => group.kind !== 'shell').map((group) => group.id);
+  expect(listed.sort()).toEqual(expected.sort());
+  expect(timing.firstBodyFrameMs, 'first frame with the body').not.toBeNull();
+  expect(timing.firstBodyFrameMs!).toBeLessThan(FIRST_FRAME_LIMIT_MS);
+  expect(errors).toEqual([]);
+});
