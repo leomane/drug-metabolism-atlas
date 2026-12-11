@@ -1,12 +1,13 @@
 import { createSignal, For, Show } from 'solid-js';
 import { CODEINE } from '../journey/journey';
-import { AVERAGE_NOTE, HATCH_NOTE, forkBands } from '../journey/fork';
+import { AVERAGE_NOTE, HATCH_NOTE, forkBands, heroChange, structureUrl } from '../journey/fork';
 import { ACCENT_CSS } from './accents';
 
 const BANDS = forkBands();
 const VARIATION = CODEINE.variation;
 const NOTE = CODEINE.fork.note;
 const AFTER = CODEINE.fork.after;
+const CHANGE = heroChange();
 
 /** The bar in one sentence, for anyone who cannot see it. */
 const BAR_LABEL = `What one oral dose of codeine becomes in the liver, drawn to scale: ${BANDS.map(
@@ -26,6 +27,11 @@ const BAR_LABEL = `What one oral dose of codeine becomes in the liver, drawn to 
  *   one hatched, so "5 to 10%" never passes for 10%.
  * - The dose the sources do not account for gets a band with no number on
  *   it, because the alternative is to invent one.
+ *
+ * Above the bar, the same dose is drawn as a molecule: codeine and morphine
+ * in one orientation, with the one group that changes marked in both. The
+ * drawings are made at build time and checked against ChEBI's own InChIKey,
+ * so a mistyped structure stops the build rather than reaching the page.
  *
  * The CYP2D6 aside sits under the bar, as the data file asks: a person's
  * genotype moves the morphine band, but it is not a branch of its own. The
@@ -65,6 +71,36 @@ export default function ForkView() {
         <p class="fork-legend">
           {AVERAGE_NOTE} {HATCH_NOTE}
         </p>
+        <div class="fork-change">
+          <For each={[CHANGE.before, CHANGE.after]}>
+            {(molecule, at) => (
+              <>
+                <Show when={at() > 0}>
+                  <p class="fork-arrow" aria-hidden="true">
+                    →
+                  </p>
+                </Show>
+                <figure>
+                  {/* Drawn at build time, checked against ChEBI's InChIKey: see pipeline/structures.py. */}
+                  <img
+                    src={structureUrl(molecule)}
+                    width="280"
+                    height="190"
+                    loading="lazy"
+                    alt={`${molecule.name}, ${molecule.formula}. The group that changes is marked.`}
+                  />
+                  <figcaption>
+                    {molecule.name} <span class="fork-formula">{molecule.formula}</span>
+                  </figcaption>
+                </figure>
+              </>
+            )}
+          </For>
+        </div>
+        <p class="fork-reaction">
+          {CHANGE.reaction.enzyme} · {CHANGE.reaction.name}
+        </p>
+        <p class="fork-change-words">{CHANGE.reaction.change_in_words}</p>
         <ul class="fork-keys">
           <For each={BANDS}>
             {(band) => (

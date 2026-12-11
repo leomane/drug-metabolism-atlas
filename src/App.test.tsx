@@ -277,7 +277,7 @@ describe('the fork, on screen', () => {
     expect(rest.querySelector('.fork-product')?.textContent).toBe('Other routes, not accounted for');
     expect(rest.querySelector('.fork-share')?.textContent).not.toMatch(/\d/);
     expect(rest.querySelector('.fork-enzyme')).toBeNull();
-    expect(root.querySelector('.fork figcaption')?.textContent).toContain('do not sum to 100%');
+    expect(root.querySelector('.fork-figure > figcaption')?.textContent).toContain('do not sum to 100%');
     // And it says what it is not, so it cannot be read as codeine that was never touched.
     expect(rest.textContent).toContain('not unchanged codeine');
     // The hatching means one thing, and the panel says what.
@@ -303,6 +303,29 @@ describe('the fork, on screen', () => {
     const after = root.querySelector('.fork-after')?.textContent ?? '';
     expect(after).toContain('morphine-6-glucuronide');
     expect(after).toContain('morphine-3-glucuronide');
+  });
+
+  it('draws codeine and morphine side by side, in that order', async () => {
+    const root = await atStep(5);
+    const shots = [...root.querySelectorAll<HTMLImageElement>('.fork-change img')];
+    expect(shots.map((image) => new URL(image.src).pathname)).toEqual([
+      '/structures/codeine.svg',
+      '/structures/morphine.svg',
+    ]);
+    // The alt text carries the molecule and its formula, for anyone who can't see the drawing.
+    expect(shots[0].alt).toContain('Codeine');
+    expect(shots[0].alt).toContain('C18H21NO3');
+    expect(shots[1].alt).toContain('C17H19NO3');
+    for (const image of shots) expect(image.alt).toContain('marked');
+    // Between them an arrow, and under them what makes the change and what it is called.
+    expect(root.querySelector('.fork-arrow')?.getAttribute('aria-hidden')).toBe('true');
+    const reaction = root.querySelector('.fork-reaction')?.textContent ?? '';
+    expect(reaction).toContain('CYP2D6');
+    expect(reaction).toContain('O-demethylation');
+    expect(root.querySelector('.fork-change-words')?.textContent).toContain('methyl group');
+    // And the structures are credited to where they came from.
+    const links = [...root.querySelectorAll<HTMLAnchorElement>('.journey-sources a')];
+    expect(links.map((link) => link.textContent).join(' ')).toContain('ChEBI');
   });
 
   it('keeps CYP2D6 as an aside beside the bar, not a branch of it', async () => {

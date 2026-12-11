@@ -14,7 +14,7 @@
  *   the only arithmetic is the width of the band nobody has accounted for.
  */
 
-import { CODEINE, type ForkBranch, type Journey, type Source, shareRange } from './journey';
+import { CODEINE, type ForkBranch, type Journey, type Molecule, type Reaction, type Source, shareRange } from './journey';
 
 /** One band of the fork bar, as a share of the dose in percent. */
 export interface ForkBand {
@@ -98,6 +98,35 @@ export function forkBands(journey: Journey = CODEINE): ForkBand[] {
   });
 }
 
+/** Where the build put a molecule's drawing. */
+export function structureUrl(molecule: Molecule): string {
+  return `/structures/${molecule.id}.svg`;
+}
+
+/** The one reaction the app draws, with the molecule on each side of it. */
+export interface Change {
+  reaction: Reaction;
+  before: Molecule;
+  after: Molecule;
+}
+
+/**
+ * The before and after of the fork. The drawings themselves are made at build
+ * time by pipeline/structures.py, which checks each structure against ChEBI's
+ * own InChIKey first; this only says which two to show.
+ */
+export function heroChange(journey: Journey = CODEINE): Change {
+  const heroes = journey.reactions.filter((reaction) => reaction.is_hero_reaction);
+  if (heroes.length !== 1) throw new Error(`the drug has ${heroes.length} hero reactions, and needs one`);
+  const [reaction] = heroes;
+  const molecule = (id: string): Molecule => {
+    const found = journey.molecules.find((candidate) => candidate.id === id);
+    if (!found) throw new Error(`the hero reaction names "${id}", which has no structure`);
+    return found;
+  };
+  return { reaction, before: molecule(reaction.from), after: molecule(reaction.to) };
+}
+
 /** What a source is called on screen: its short name, else its publisher, else its title. */
 export function sourceName(source: Source): string {
   return source.short ?? source.publisher ?? source.title;
@@ -116,7 +145,11 @@ export interface Citation {
  * because the panel shows one row of links.
  */
 export function forkCitations(journey: Journey = CODEINE): Citation[] {
+  const change = heroChange(journey);
   const keys = [
+    change.before.src,
+    change.after.src,
+    ...(Array.isArray(change.reaction.src) ? change.reaction.src : [change.reaction.src]),
     ...journey.fork.branches.flatMap((branch) => [branch.share_src, branch.enzyme_src, ...branch.why_src]),
     ...journey.fork.after_src,
     ...journey.variation.src,

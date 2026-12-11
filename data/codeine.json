@@ -297,6 +297,29 @@
       ]
     }
   ],
+  "molecules": [
+    {
+      "id": "codeine",
+      "name": "Codeine",
+      "chebi": "CHEBI:16714",
+      "smiles": "[H][C@@]12C=C[C@H](O)[C@@H]3Oc4c(OC)ccc5c4[C@@]31CCN(C)[C@@H]2C5",
+      "formula": "C18H21NO3",
+      "mass": 299.37,
+      "inchikey": "OROGSEYTTFOCAN-DNJOTXNNSA-N",
+      "src": "chebi_codeine"
+    },
+    {
+      "id": "morphine",
+      "name": "Morphine",
+      "chebi": "CHEBI:17303",
+      "smiles": "[H][C@@]12C=C[C@H](O)[C@@H]3Oc4c(O)ccc5c4[C@@]31CCN(C)[C@@H]2C5",
+      "formula": "C17H19NO3",
+      "mass": 285.343,
+      "inchikey": "BQJCRHHNABKAKU-KBQPJGBKSA-N",
+      "src": "chebi_morphine"
+    }
+  ],
+  "molecules_note": "A SMILES that is mistyped usually still parses, and would be drawn confidently and wrongly. pipeline/structures.py therefore checks each one against the formula, the mass and above all the InChIKey of the same ChEBI entry before it draws anything.",
   "reactions": [
     {
       "id": "codeine_to_morphine",
@@ -307,8 +330,11 @@
       "name": "O-demethylation",
       "change_in_words": "The methyl group on the aromatic oxygen is removed, leaving a free phenol. That one change is the difference between a weak opioid and morphine.",
       "highlight_atoms": null,
-      "highlight_todo": "Atom indices for the changed group must be computed from the resolved SMILES in Step 2, not hand-written.",
-      "src": "wikipathways_wp1604",
+      "highlight_note": "Not recorded here on purpose. pipeline/structures.py finds the changed group at build time, as the atoms outside the maximum common substructure of the two molecules above, and draws it into public/structures/*.svg. Nobody types an atom index.",
+      "src": [
+        "wikipathways_wp1604",
+        "ncbi_codeine"
+      ],
       "is_hero_reaction": true
     }
   ],
@@ -398,6 +424,26 @@
       "supports": "Codeine is metabolised in the liver; share of the dose going to morphine (5-10%), codeine-6-glucuronide (~60%) and norcodeine (5-10%); about 80% becomes inactive metabolites; morphine binds the mu-opioid receptor about 200 times more strongly than codeine and acts on receptors in the central nervous system; morphine-6-glucuronide is analgesic and morphine-3-glucuronide is not. CYP2D6 poor metabolisers convert little codeine to morphine and get little pain relief, while ultrarapid metabolisers make much more.",
       "authors": "Dean L, Kane M",
       "updated": "2026-07-06"
+    },
+    "chebi_codeine": {
+      "title": "codeine (CHEBI:16714)",
+      "publisher": "ChEBI, EMBL-EBI",
+      "short": "ChEBI codeine",
+      "url": "https://www.ebi.ac.uk/chebi/CHEBI:16714",
+      "read": "2026-12-11",
+      "supports": "Structure of codeine: SMILES, molecular formula C18H21NO3, average mass 299.370 and InChIKey OROGSEYTTFOCAN-DNJOTXNNSA-N.",
+      "licence": "CC BY 4.0",
+      "cite_as": "Malik A, et al. ChEBI: re-engineered for a sustainable future. Nucleic Acids Research (2025)."
+    },
+    "chebi_morphine": {
+      "title": "morphine (CHEBI:17303)",
+      "publisher": "ChEBI, EMBL-EBI",
+      "short": "ChEBI morphine",
+      "url": "https://www.ebi.ac.uk/chebi/CHEBI:17303",
+      "read": "2026-12-11",
+      "supports": "Structure of morphine: SMILES, molecular formula C17H19NO3, average mass 285.343 and InChIKey BQJCRHHNABKAKU-KBQPJGBKSA-N.",
+      "licence": "CC BY 4.0",
+      "cite_as": "Malik A, et al. ChEBI: re-engineered for a sustainable future. Nucleic Acids Research (2025)."
     },
     "court_2003_codeine_ugt": {
       "title": "Evaluation of 3'-azido-3'-deoxythymidine, morphine, and codeine as probe substrates for UDP-glucuronosyltransferase 2B7 (UGT2B7) in human liver microsomes: specificity and influence of the UGT2B7*2 polymorphism",
@@ -554,9 +600,6 @@
     }
   },
   "todo": [
-    "Resolve the PubChem CID and isomeric SMILES for codeine and morphine (Step 2 task 6); PubChem is not reachable from the cloud container.",
-    "Compute the O-demethylation highlight atoms from those structures with RDKit (Step 2 task 6), never by hand.",
-    "Add the oesophagus and the arteries that carry blood to the brain and the kidneys (Step 2 task 2), then put them in the route's parts.",
     "Give M3G and M6G shares a source in Step 4, or leave that step unquantified.",
     "Fill the CYP2D6 expression layer and add Uberon ids in Step 4.",
     "Fable 5.2 check on the sex_differences block before any of it is shown."

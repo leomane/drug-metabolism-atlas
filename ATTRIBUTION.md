@@ -28,13 +28,16 @@ Cite: Mitsuhashi N, Fujieda K, Tamura T, Kawamoto S, Takagi T, Okubo K. BodyPart
 | [Human Protein Atlas](https://www.proteinatlas.org) | [CC BY 4.0](https://www.proteinatlas.org/about/licence) for its own data | Tissue RNA expression of the CYP enzymes (Step 4); CYP2D6 tissue class in `data/codeine.json` |
 | [CPIC](https://www.clinpgx.org/cpic/pairs) Genes-Drugs table, via ClinPGx | [CC0 1.0](https://www.clinpgx.org/page/dataUsagePolicy), attribution requested | Gene–drug pairs and CPIC levels: codeine–CYP2D6 in `data/codeine.json`, the rest in Step 4 |
 | [ClinPGx](https://www.clinpgx.org) (formerly PharmGKB) annotations | CC BY-SA 4.0, plus site terms: research use, and the data not to be offered for sale as a commercial item | Not used so far. Prefer CPIC's CC0 content where it covers the same ground. |
-| [PubChem](https://pubchem.ncbi.nlm.nih.gov), NCBI | [No NCBI restrictions](https://www.ncbi.nlm.nih.gov/home/about/policies/); some depositor records carry their own rights | Compound IDs and SMILES |
+| [ChEBI](https://www.ebi.ac.uk/chebi), EMBL-EBI: [codeine CHEBI:16714](https://www.ebi.ac.uk/chebi/CHEBI:16714), [morphine CHEBI:17303](https://www.ebi.ac.uk/chebi/CHEBI:17303) | [CC BY 4.0](https://www.ebi.ac.uk/chebi/about) | The SMILES, formula, mass and InChIKey of codeine and morphine in `data/codeine.json`, from which `public/structures/*.svg` are drawn |
+| [PubChem](https://pubchem.ncbi.nlm.nih.gov), NCBI | [No NCBI restrictions](https://www.ncbi.nlm.nih.gov/home/about/policies/); some depositor records carry their own rights | Not used. PubChem is unreachable from the build container, so structures come from ChEBI. |
 | [RCSB PDB](https://www.rcsb.org) / wwPDB | [CC0 1.0](https://www.wwpdb.org/about/usage-policies) | Enzyme structures for the Mol* close-ups: 3TBG now; 5TE8 and 1OG5 in Step 5 |
 | [WikiPathways WP1604](https://wikipathways.org/pathways/WP1604), Codeine and morphine metabolism | [CC0](https://classic.wikipathways.org/index.php/WikiPathways:Copyrights) | Enzyme for each codeine branch in `data/codeine.json` |
 | [Medical Genetics Summaries: Codeine Therapy and CYP2D6 Genotype](https://www.ncbi.nlm.nih.gov/books/NBK100662/), NCBI Bookshelf | [CC BY 4.0](https://www.ncbi.nlm.nih.gov/books/n/gtrbook/mgs_policy/) | Shares of the codeine dose, morphine's target and the CYP2D6 phenotypes in `data/codeine.json` |
 | [Codeine Sulfate Oral Solution prescribing information](https://www.accessdata.fda.gov/drugsatfda_docs/label/2019/202245s008lbl.pdf) (West-Ward, October 2019), Drugs@FDA | US government work, no copyright | Absorption, time to peak and renal excretion in `data/codeine.json` |
 | Vaja R, Rana M. [Drugs and the liver](https://pmc.ncbi.nlm.nih.gov/articles/PMC7508170/). *Anaesth Intensive Care Med.* 2020;21(10):517–523 | © Elsevier; cited only, nothing reproduced | First-pass metabolism and the liver's blood supply in `data/codeine.json` |
 | [SEER Training Modules](https://training.seer.cancer.gov/anatomy/), U.S. National Institutes of Health, National Cancer Institute: [Pharynx & Esophagus](https://training.seer.cancer.gov/anatomy/digestive/regions/pharynx.html), [Small & Large Intestine](https://training.seer.cancer.gov/anatomy/digestive/regions/intestine.html), [Circulatory Pathways](https://training.seer.cancer.gov/anatomy/cardiovascular/blood/pathways.html) | Work of the US government, no copyright | The route's anatomy in `data/codeine.json`: the swallow, the small intestine, the pulmonary circuit, and the arteries to the brain and kidneys |
+| Court MH, et al. [Evaluation of AZT, morphine, and codeine as probe substrates for UGT2B7](https://pubmed.ncbi.nlm.nih.gov/12920168/). *Drug Metab Dispos.* 2003;31(9):1125–1133 | © ASPET; cited only, nothing reproduced | That codeine is glucuronidated by both UGT2B4 and UGT2B7, in `data/codeine.json` |
+| Caraco Y, et al. [Microsomal codeine N-demethylation: cosegregation with cytochrome P4503A4 activity](https://pubmed.ncbi.nlm.nih.gov/8818573/). *Drug Metab Dispos.* 1996;24(7):761–764 | © ASPET; cited only, nothing reproduced | That CYP3A4 makes norcodeine, and that blocking it sends more of the dose to CYP2D6, in `data/codeine.json` |
 | Four journal articles on variation between people, read as abstracts through PubMed (cited only, nothing reproduced): Park 2021 [doi:10.1111/jcpt.13507](https://doi.org/10.1111/jcpt.13507), Liu 2021 [doi:10.1080/00498254.2020.1867929](https://doi.org/10.1080/00498254.2020.1867929), Trenaman 2021 [doi:10.1002/prp2.775](https://doi.org/10.1002/prp2.775), Niesters 2010 [doi:10.1016/j.pain.2010.06.012](https://doi.org/10.1016/j.pain.2010.06.012) | © their publishers | The draft `sex_differences` block in `data/codeine.json` |
 
 Licence notes:
@@ -63,10 +66,11 @@ Cite:
 | [SolidJS](https://www.solidjs.com) | MIT | App UI |
 | [Mol*](https://molstar.org) (`molstar`) | MIT | Enzyme close-up panel (Step 3) |
 | [MolViewSpec](https://molstar.org/mol-view-spec/) | MIT | Scene descriptions for the Mol* close-ups (Step 3) |
-| [RDKit](https://www.rdkit.org) (RDKit.js) | BSD-3-Clause | 2D before-and-after structures (Step 2) |
+| [RDKit](https://www.rdkit.org) 2026.9.3 (Python, build time only) | BSD-3-Clause | Draws the 2D before-and-after structures into `public/structures/` (`pipeline/structures.py`). Nothing of RDKit ships to the browser. |
 
 Cite:
 
+- Malik A, Hastings J, Muthukrishnan V, et al. ChEBI: re-engineered for a sustainable future. *Nucleic Acids Res.* 2025. (ChEBI asks to be cited; the entries used are CHEBI:16714 and CHEBI:17303.)
 - Sehnal D, Bittrich S, Deshpande M, et al. Mol* Viewer: modern web app for 3D visualization and analysis of large biomolecular structures. *Nucleic Acids Res.* 2021;49(W1):W431–W437. [doi:10.1093/nar/gkab314](https://doi.org/10.1093/nar/gkab314)
 - Midlik A, Bittrich S, Fleming JR, et al. MolViewSpec: a Mol* extension for describing and sharing molecular visualizations. *Nucleic Acids Res.* 2025;53(W1):W408–W414. [doi:10.1093/nar/gkaf370](https://doi.org/10.1093/nar/gkaf370)
 

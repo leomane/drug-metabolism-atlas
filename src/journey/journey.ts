@@ -112,6 +112,33 @@ export interface Variation {
   src: SourceKey[];
 }
 
+/** A molecule the app draws, as ChEBI publishes it. */
+export interface Molecule {
+  id: string;
+  name: string;
+  chebi: string;
+  smiles: string;
+  formula: string;
+  /** Average mass, as ChEBI gives it. */
+  mass: number;
+  inchikey: string;
+  src: SourceKey;
+}
+
+/** One molecule becoming another: what changes, and what does it. */
+export interface Reaction {
+  id: string;
+  from: string;
+  to: string;
+  enzyme: string;
+  organ: string;
+  name: string;
+  change_in_words: string;
+  src: SourceKey | SourceKey[];
+  /** The one reaction the app draws before and after. */
+  is_hero_reaction?: boolean;
+}
+
 export interface Journey {
   drug: { id: string; name: string; class: string; role: string; role_src: SourceKey[] };
   thesis: { headline: string; src: SourceKey };
@@ -127,6 +154,8 @@ export interface Journey {
   site_of_clearance: ClearanceSite[];
   /** Metabolism changes the molecule; excretion removes it. Both are clearance. */
   clearance_note: string;
+  molecules: Molecule[];
+  reactions: Reaction[];
   fork: {
     organ: string;
     parent: string;

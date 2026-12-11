@@ -1,6 +1,7 @@
+import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { CODEINE, type ForkBranch, type Journey } from './journey';
-import { forkBands, forkCitations, shareWords } from './fork';
+import { forkBands, forkCitations, heroChange, shareWords, structureUrl } from './fork';
 
 /** A copy of the journey with its fork branches swapped, for the error cases. */
 function withBranches(branches: ForkBranch[]): Journey {
@@ -123,5 +124,35 @@ describe('the words and sources on the fork', () => {
       .filter((band) => band.display !== 'grey_unaccounted')
       .reduce((sum, band) => sum + (band.to - band.from), 0);
     expect(claimed).toBeLessThan(100);
+  });
+});
+
+describe('the before and after of the fork', () => {
+  const change = heroChange();
+
+  it('turns the drug into the branch that matters', () => {
+    expect(change.before.id).toBe(CODEINE.drug.id);
+    expect(change.after.id).toBe('morphine');
+    expect(forkBands().find((band) => band.display === 'highlight')?.id).toBe(change.after.id);
+    expect(change.reaction.enzyme).toBe('CYP2D6');
+  });
+
+  it('has a drawing on disk for each side, made by the pipeline', () => {
+    for (const molecule of [change.before, change.after]) {
+      const path = `public${structureUrl(molecule)}`;
+      expect(existsSync(path), path).toBe(true);
+      const svg = readFileSync(path, 'utf8');
+      // The drawing says which ChEBI entry it came from, and marks the group that changes.
+      expect(svg, path).toContain(molecule.chebi);
+      expect(svg, path).toContain('#FF7A6B');
+      expect(svg, path).toContain(`<title>${molecule.name}</title>`);
+    }
+  });
+
+  it('refuses a reaction whose molecules have no structure', () => {
+    const journey = { ...CODEINE, molecules: CODEINE.molecules.filter((m) => m.id !== 'morphine') };
+    expect(() => heroChange(journey)).toThrow(/no structure/);
+    const two = { ...CODEINE, reactions: [...CODEINE.reactions, CODEINE.reactions[0]] };
+    expect(() => heroChange(two)).toThrow(/2 hero reactions/);
   });
 });
