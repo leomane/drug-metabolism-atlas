@@ -14,7 +14,7 @@
  *   the only arithmetic is the width of the band nobody has accounted for.
  */
 
-import { CODEINE, type ForkBranch, type Journey, shareRange } from './journey';
+import { CODEINE, type ForkBranch, type Journey, type Source, shareRange } from './journey';
 
 /** One band of the fork bar, as a share of the dose in percent. */
 export interface ForkBand {
@@ -98,6 +98,11 @@ export function forkBands(journey: Journey = CODEINE): ForkBand[] {
   });
 }
 
+/** What a source is called on screen: its short name, else its publisher, else its title. */
+export function sourceName(source: Source): string {
+  return source.short ?? source.publisher ?? source.title;
+}
+
 /** A cited source, ready to put on screen. */
 export interface Citation {
   key: string;
@@ -113,6 +118,7 @@ export interface Citation {
 export function forkCitations(journey: Journey = CODEINE): Citation[] {
   const keys = [
     ...journey.fork.branches.flatMap((branch) => [branch.share_src, branch.enzyme_src, ...branch.why_src]),
+    ...journey.fork.after_src,
     ...journey.variation.src,
   ];
   const seen: string[] = [];
@@ -120,6 +126,6 @@ export function forkCitations(journey: Journey = CODEINE): Citation[] {
   return seen.map((key) => {
     const source = journey.sources[key];
     if (!source) throw new Error(`the fork cites "${key}", which is not in the sources`);
-    return { key, title: source.publisher ?? source.title, url: source.url };
+    return { key, title: sourceName(source), url: source.url };
   });
 }

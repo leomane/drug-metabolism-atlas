@@ -287,7 +287,22 @@ describe('the fork, on screen', () => {
   it('names the enzyme behind each sourced branch', async () => {
     const root = await atStep(5);
     const enzymes = [...root.querySelectorAll('.fork-keys .fork-enzyme')].map((span) => span.textContent);
-    expect(enzymes).toEqual(['CYP2D6 · O-demethylation', 'UGT2B7 · Glucuronidation', 'CYP3A4 · N-demethylation']);
+    expect(enzymes).toEqual([
+      'CYP2D6 · O-demethylation',
+      // Codeine is glucuronidated about equally well by both, so both are named.
+      'UGT2B7 and UGT2B4 · Glucuronidation',
+      'CYP3A4 · N-demethylation',
+    ]);
+    // The N-demethylation branch is the one drug interactions act on, and says so.
+    const norcodeine = [...root.querySelectorAll('.fork-keys li')][2];
+    expect(norcodeine.querySelector('.fork-why')?.textContent).toContain('blocking CYP3A4');
+  });
+
+  it('says the branches are metabolised further, so the fork is not the end', async () => {
+    const root = await atStep(5);
+    const after = root.querySelector('.fork-after')?.textContent ?? '';
+    expect(after).toContain('morphine-6-glucuronide');
+    expect(after).toContain('morphine-3-glucuronide');
   });
 
   it('keeps CYP2D6 as an aside beside the bar, not a branch of it', async () => {

@@ -534,6 +534,13 @@ body {
   margin-top: 2px;
 }
 
+.fork-after {
+  margin-top: 10px;
+  color: var(--ink);
+  font-size: 0.7rem;
+  line-height: 1.55;
+}
+
 /* The CYP2D6 aside: it moves the morphine band, but it is not a branch. */
 .fork-variation {
   margin-top: 12px;

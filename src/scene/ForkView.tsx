@@ -6,6 +6,7 @@ import { ACCENT_CSS } from './accents';
 const BANDS = forkBands();
 const VARIATION = CODEINE.variation;
 const NOTE = CODEINE.fork.note;
+const AFTER = CODEINE.fork.after;
 
 /** The bar in one sentence, for anyone who cannot see it. */
 const BAR_LABEL = `What one oral dose of codeine becomes in the liver, drawn to scale: ${BANDS.map(
@@ -91,6 +92,7 @@ export default function ForkView() {
             )}
           </For>
         </ul>
+        <p class="fork-after">{AFTER}</p>
         <figcaption class="journey-note">{NOTE}</figcaption>
       </figure>
       <aside class="fork-variation" aria-label={`${VARIATION.gene} and how much morphine a person makes`}>

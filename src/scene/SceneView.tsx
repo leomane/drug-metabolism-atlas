@@ -2,7 +2,7 @@ import { createMemo, createSignal, For, onCleanup, onMount, Show } from 'solid-j
 import type { Backend, FrameStats, GlassScene, JourneyState, PartSummary } from './GlassScene';
 import { AGENT_LABEL, PACE_NOTE, journeySteps } from '../journey/steps';
 import ForkView from './ForkView';
-import { forkCitations } from '../journey/fork';
+import { forkCitations, sourceName } from '../journey/fork';
 import { ACCENT_CSS } from './accents';
 
 const STEPS = journeySteps();
@@ -82,7 +82,7 @@ export default function SceneView() {
   const sources = createMemo(() => {
     const current = step();
     if (!current) return [];
-    const shown = current.sources.map((source) => ({ title: source.publisher ?? source.title, url: source.url }));
+    const shown = current.sources.map((source) => ({ title: sourceName(source), url: source.url }));
     if (current.fork) {
       for (const cited of FORK_SOURCES) {
         if (!shown.some((seen) => seen.url === cited.url)) shown.push({ title: cited.title, url: cited.url });

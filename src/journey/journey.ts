@@ -19,6 +19,8 @@ export interface Source {
   /** Date the source was read, YYYY-MM-DD. */
   read: string;
   publisher?: string;
+  /** What to call it on screen, where the publisher is a journal and volume. */
+  short?: string;
   authors?: string;
   /** What this source supports, in our words. */
   supports: string;
@@ -125,7 +127,15 @@ export interface Journey {
   site_of_clearance: ClearanceSite[];
   /** Metabolism changes the molecule; excretion removes it. Both are clearance. */
   clearance_note: string;
-  fork: { organ: string; parent: string; note: string; branches: ForkBranch[] };
+  fork: {
+    organ: string;
+    parent: string;
+    note: string;
+    /** What happens to the branches after the fork, so the figure doesn't read as the end. */
+    after: string;
+    after_src: SourceKey[];
+    branches: ForkBranch[];
+  };
   variation: Variation;
   sex_differences?: SexDifferences;
   sources: Record<SourceKey, Source>;

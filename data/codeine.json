@@ -198,6 +198,11 @@
     "organ": "liver",
     "parent": "codeine",
     "note": "The three sourced branches do not sum to 100%. The rest is shown as a grey wedge with no number, rather than inventing a figure.",
+    "after": "None of these is the end: each is metabolised further. Morphine is glucuronidated in turn, to morphine-6-glucuronide, which relieves pain, and morphine-3-glucuronide, which does not.",
+    "after_src": [
+      "ncbi_codeine",
+      "wikipathways_wp1604"
+    ],
     "branches": [
       {
         "id": "morphine",
@@ -221,7 +226,7 @@
       {
         "id": "codeine_6_glucuronide",
         "product": "Codeine-6-glucuronide",
-        "enzyme": "UGT2B7",
+        "enzyme": "UGT2B7 and UGT2B4",
         "reaction": "Glucuronidation",
         "share_pct": 60,
         "share_qualifier": "approximately",
@@ -229,7 +234,7 @@
         "matters": false,
         "why": "The largest branch, and mostly inactive. It is what makes the morphine branch look small.",
         "share_src": "ncbi_codeine",
-        "enzyme_src": "wikipathways_wp1604",
+        "enzyme_src": "court_2003_codeine_ugt",
         "display": "grey",
         "why_src": [
           "ncbi_codeine"
@@ -246,12 +251,13 @@
         ],
         "active": false,
         "matters": false,
-        "why": "Mostly inactive.",
+        "why": "Mostly inactive, and the branch drug interactions act on: blocking CYP3A4 sends more of the dose down the CYP2D6 branch instead, and makes more morphine.",
         "share_src": "ncbi_codeine",
         "enzyme_src": "wikipathways_wp1604",
         "display": "grey",
         "why_src": [
-          "ncbi_codeine"
+          "ncbi_codeine",
+          "caraco_1996_n_demethylation"
         ]
       },
       {
@@ -393,6 +399,27 @@
       "authors": "Dean L, Kane M",
       "updated": "2026-07-06"
     },
+    "court_2003_codeine_ugt": {
+      "title": "Evaluation of 3'-azido-3'-deoxythymidine, morphine, and codeine as probe substrates for UDP-glucuronosyltransferase 2B7 (UGT2B7) in human liver microsomes: specificity and influence of the UGT2B7*2 polymorphism",
+      "authors": "Court MH, Krishnaswamy S, Hao Q, Duan SX, Patten CJ, Von Moltke LL, Greenblatt DJ",
+      "publisher": "Drug Metabolism and Disposition 31(9):1125-1133 (2003)",
+      "short": "Court 2003",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/12920168/",
+      "doi": "10.1124/dmd.31.9.1125",
+      "read": "2026-12-11",
+      "read_via": "PubMed (abstract)",
+      "supports": "Codeine is glucuronidated equally well by UGT2B4 and UGT2B7, so the glucuronide branch is not UGT2B7 alone. Of 13 recombinant UGTs screened by Raungrut et al. (2010), only those two showed codeine glucuronidation activity."
+    },
+    "caraco_1996_n_demethylation": {
+      "title": "Microsomal codeine N-demethylation: cosegregation with cytochrome P4503A4 activity",
+      "authors": "Caraco Y, Tateishi T, Guengerich FP, Wood AJ",
+      "publisher": "Drug Metabolism and Disposition 24(7):761-764 (1996)",
+      "short": "Caraco 1996",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/8818573/",
+      "read": "2026-12-11",
+      "read_via": "PubMed (abstract)",
+      "supports": "Codeine N-demethylation tracks CYP3A4 activity; antibodies to CYP3A4 inhibited norcodeine formation by 96%, and CYP3A4 inhibitors cut it by 35-75%. The authors note that inhibiting CYP3A4 may shunt codeine down the CYP2D6 pathway and raise morphine production."
+    },
     "wikipathways_wp1604": {
       "title": "Codeine and morphine metabolism (WP1604)",
       "publisher": "WikiPathways",
@@ -425,6 +452,7 @@
     "fda_codeine_solution": {
       "title": "Codeine Sulfate Oral Solution, prescribing information (West-Ward, October 2019)",
       "publisher": "U.S. Food and Drug Administration (Drugs@FDA)",
+      "short": "FDA label",
       "url": "https://www.accessdata.fda.gov/drugsatfda_docs/label/2019/202245s008lbl.pdf",
       "read": "2026-12-11",
       "supports": "Codeine is absorbed from the gastrointestinal tract, with peak plasma concentration about 60 minutes after a dose; about 90% of the dose is excreted through the kidneys, about 10% of it as unchanged codeine.",
@@ -434,6 +462,7 @@
       "title": "Drugs and the liver",
       "authors": "Vaja R, Rana M",
       "publisher": "Anaesthesia and Intensive Care Medicine 21(10):517-523 (2020)",
+      "short": "Vaja 2020",
       "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7508170/",
       "doi": "10.1016/j.mpaic.2020.07.001",
       "read": "2026-12-11",
@@ -443,6 +472,7 @@
       "title": "Expression of cytochrome P450 isozyme transcripts and activities in human livers",
       "authors": "Liu J, Lu YF, Corton JC, Klaassen CD",
       "publisher": "Xenobiotica 51(3):279-286 (2021)",
+      "short": "Liu 2021",
       "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8215780/",
       "doi": "10.1080/00498254.2020.1867929",
       "read": "2026-12-11",
@@ -453,6 +483,7 @@
       "title": "The role of sex, age and genetic polymorphisms of CYP enzymes on the pharmacokinetics of anticholinergic drugs",
       "authors": "Trenaman SC, Bowles SK, Andrew MK, Goralski K",
       "publisher": "Pharmacology Research & Perspectives 9(3):e00775 (2021)",
+      "short": "Trenaman 2021",
       "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8130657/",
       "doi": "10.1002/prp2.775",
       "read": "2026-12-11",
@@ -463,6 +494,7 @@
       "title": "Effects of age and gender on the cytochrome P450 2D6 activity in a Korean population",
       "authors": "Park PW, Seo YH, Ahn JY, Kim KA, Park JY",
       "publisher": "Journal of Clinical Pharmacy and Therapeutics 46(6):1659-1664 (2021)",
+      "short": "Park 2021",
       "url": "https://pubmed.ncbi.nlm.nih.gov/34355409/",
       "doi": "10.1111/jcpt.13507",
       "read": "2026-12-11",
@@ -473,6 +505,7 @@
       "title": "Do sex differences exist in opioid analgesia? A systematic review and meta-analysis of human experimental and clinical studies",
       "authors": "Niesters M, Dahan A, Kest B, Zacny J, Stijnen T, Aarts L, Sarton E",
       "publisher": "Pain 151(1):61-68 (2010)",
+      "short": "Niesters 2010",
       "url": "https://pubmed.ncbi.nlm.nih.gov/20692097/",
       "doi": "10.1016/j.pain.2010.06.012",
       "read": "2026-12-11",

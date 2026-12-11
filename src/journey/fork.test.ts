@@ -101,6 +101,8 @@ describe('the words and sources on the fork', () => {
     for (const source of sources) {
       expect(source.url).toMatch(/^https:\/\//);
       expect(source.title).toMatch(/\S/);
+      // A journal and volume is no name for a link, so those sources carry a short one.
+      expect(source.title.length, source.key).toBeLessThan(30);
     }
     // The shares, the enzymes and the CYP2D6 aside are all accounted for.
     expect(sources.map((source) => source.key)).toContain('ncbi_codeine');
