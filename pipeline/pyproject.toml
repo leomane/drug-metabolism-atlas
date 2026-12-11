@@ -9,3 +9,12 @@ dependencies = []
 [tool.uv]
 # A script folder, not an installable package.
 package = false
+
+[dependency-groups]
+dev = [
+    "pytest>=8",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
