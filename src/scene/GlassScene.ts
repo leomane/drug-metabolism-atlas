@@ -2,7 +2,8 @@
  * GlassScene: the imperative three.js layer, kept out of Solid's reactivity.
  *
  * It starts the renderer (WebGPU on a hardware adapter, WebGL 2 otherwise),
- * loads the hero body and opens on the torso, turning slowly. Drag turns
+ * loads the hero body, draws the dose's route through it (routeLine.ts) and
+ * opens on the torso, turning slowly. Drag turns
  * the view, the wheel or a pinch zooms, and a right-drag pans. Hovering an
  * organ or vessel lights it; clicking selects it and eases the camera to
  * frame it. Clicking empty space, or select(null), returns home. Under
@@ -34,6 +35,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { DRAW_ORDER, FADED, type Glass, HIGHLIGHT, HUES, drawOrder, glassMaterial } from './bodyLook';
 import { type Orbit, approach, easeInOutCubic, fitDistance, lerpOrbit, listOrder } from './cameraMath';
 import { type PartKind, loadHeroBody } from './heroBody';
+import { type RouteLine, buildRouteLine } from './routeLine';
 import { FrameMeter, type FrameWindow, MARKS } from './timing';
 
 export type Backend = 'webgpu' | 'webgl2';
@@ -158,6 +160,8 @@ export class GlassScene {
   private readonly raycaster = new Raycaster();
 
   private readonly parts = new Map<string, Part>();
+  /** The dose's path through the body, added once the body is in the scene. */
+  private route: RouteLine | null = null;
   /** The organ and vessel nodes a ray can pick, and the part each mesh belongs to. */
   private readonly pickable: Object3D[] = [];
   private readonly partOfMesh = new Map<Object3D, Part>();
@@ -272,6 +276,8 @@ export class GlassScene {
     this.resizeObserver.disconnect();
     this.listeners.abort();
     this.controls.dispose();
+    this.route?.dispose();
+    this.route = null;
     disposeTree(this.scene);
     void this.renderer.dispose();
     this.renderer.domElement.remove();
@@ -380,6 +386,8 @@ export class GlassScene {
       if (kind === 'organ') this.torso.union(part.bounds);
     }
     this.torso.expandByVector(new Vector3(0, TORSO_PAD, 0));
+    this.route = buildRouteLine();
+    body.root.add(this.route.object); // the path is in the body's own coordinates
     this.scene.add(body.root);
     this.bodyInScene = true;
     performance.mark(MARKS.bodyLoaded);

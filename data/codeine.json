@@ -101,7 +101,7 @@
     {
       "step": 6,
       "id": "outflow",
-      "title": "Back into the blood",
+      "title": "Into the general circulation",
       "agent": "morphine",
       "parts": [
         "hepatic_vein",

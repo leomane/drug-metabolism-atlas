@@ -1,0 +1,274 @@
+{
+  "schema": "route-path-0.1",
+  "built_by": "pipeline/route_path.py",
+  "built_from": "pipeline/route_path.json",
+  "frame": "The hero body's own coordinates: metres, Y up, the same frame as hero-body.glb.",
+  "drug": "codeine",
+  "source": {
+    "repository": "https://github.com/ashemag/human-atlas",
+    "commit": "1c38bf35c254a891200d3cedecfd57abebe83d8d"
+  },
+  "paths": [
+    {
+      "id": "trunk",
+      "label": "Swallowed, through the gut and liver, back to the heart",
+      "points": [
+        [-0.0003, 1.4661, -0.0063],
+        [0.0, 1.4397, -0.0062],
+        [-0.0025, 1.4193, -0.0125],
+        [0.0019, 1.4095, -0.0168],
+        [0.0035, 1.3916, -0.0209],
+        [-0.0001, 1.3708, -0.0257],
+        [0.0004, 1.354, -0.0283],
+        [0.0036, 1.3373, -0.0321],
+        [0.0004, 1.3241, -0.0277],
+        [0.0005, 1.3017, -0.0269],
+        [0.0024, 1.2857, -0.024],
+        [0.0008, 1.2721, -0.0197],
+        [0.0064, 1.2505, -0.0117],
+        [0.0048, 1.2386, -0.0078],
+        [0.0081, 1.2197, 0.0062],
+        [0.0167, 1.2011, 0.0171],
+        [0.0492, 1.1752, 0.0426],
+        [-0.0283, 1.1068, 0.0294],
+        [0.0052, 1.0032, 0.0512],
+        [-0.0495, 0.9924, 0.0134],
+        [-0.0518, 1.0039, 0.0185],
+        [-0.0474, 1.0136, 0.0212],
+        [-0.0186, 1.0225, 0.0292],
+        [-0.0144, 1.0331, 0.0316],
+        [-0.0124, 1.0417, 0.0327],
+        [-0.0125, 1.0516, 0.0352],
+        [-0.0125, 1.0648, 0.0391],
+        [-0.0143, 1.0723, 0.0433],
+        [-0.0129, 1.0816, 0.0462],
+        [-0.0118, 1.0912, 0.0459],
+        [-0.0108, 1.0991, 0.0431],
+        [-0.008, 1.1119, 0.0317],
+        [-0.0082, 1.1207, 0.0268],
+        [-0.0089, 1.1302, 0.022],
+        [-0.0103, 1.1427, 0.024],
+        [-0.0106, 1.1437, 0.0271],
+        [-0.0125, 1.1543, 0.0292],
+        [-0.0138, 1.1658, 0.0343],
+        [-0.0153, 1.1741, 0.0374],
+        [-0.0182, 1.1871, 0.0411],
+        [-0.0472, 1.1956, 0.0251],
+        [-0.1039, 1.2097, 0.0031],
+        [-0.0916, 1.2217, 0.0314],
+        [-0.0851, 1.1939, 0.0354],
+        [-0.0733, 1.1955, 0.0052],
+        [-0.0651, 1.1982, 0.0088],
+        [-0.0547, 1.2123, -0.0082],
+        [-0.046, 1.2246, -0.0071],
+        [-0.0348, 1.2274, 0.0019],
+        [-0.0246, 1.2282, 0.0101],
+        [-0.0184, 1.2288, 0.0111],
+        [-0.0142, 1.2476, 0.0245],
+        [-0.016, 1.2674, 0.0139],
+        [-0.0158, 1.3115, 0.0217],
+        [0.01, 1.305, 0.0333],
+        [0.0194, 1.3189, -0.0032],
+        [0.0449, 1.3101, 0.0343],
+        [0.0226, 1.3259, 0.0248]
+      ],
+      "legs": [
+        {
+          "step": 1,
+          "id": "swallow",
+          "first": 0,
+          "last": 15
+        },
+        {
+          "step": 2,
+          "id": "stomach",
+          "first": 16,
+          "last": 16
+        },
+        {
+          "step": 3,
+          "id": "absorb",
+          "first": 17,
+          "last": 18
+        },
+        {
+          "step": 4,
+          "id": "portal",
+          "first": 19,
+          "last": 39
+        },
+        {
+          "step": 5,
+          "id": "fork",
+          "first": 40,
+          "last": 40
+        },
+        {
+          "step": 6,
+          "id": "outflow",
+          "first": 41,
+          "last": 52
+        },
+        {
+          "step": 7,
+          "id": "heart_lungs",
+          "first": 53,
+          "last": 57
+        }
+      ],
+      "bridged_after": [
+        54
+      ]
+    },
+    {
+      "id": "to_brain",
+      "label": "Out of the heart to the brain",
+      "points": [
+        [0.0226, 1.3259, 0.0248],
+        [0.0173, 1.317, 0.0186],
+        [0.0198, 1.3257, 0.0166],
+        [0.0057, 1.3358, 0.0266],
+        [0.0042, 1.3462, 0.0277],
+        [0.0049, 1.3588, 0.0244],
+        [0.0035, 1.3659, 0.033],
+        [0.0066, 1.3727, 0.0224],
+        [0.0112, 1.3769, 0.0134],
+        [0.0165, 1.3843, 0.0047],
+        [0.0119, 1.3841, 0.0112],
+        [0.0068, 1.3971, 0.0138],
+        [-0.0045, 1.4063, 0.0129],
+        [-0.0146, 1.4169, 0.01],
+        [-0.0124, 1.4109, 0.0092],
+        [-0.0169, 1.4232, 0.0138],
+        [-0.0171, 1.4336, 0.0109],
+        [-0.0167, 1.4496, 0.0115],
+        [-0.0352, 1.5155, 0.0055],
+        [-0.034, 1.5291, 0.0056],
+        [-0.028, 1.5516, 0.0047],
+        [-0.0263, 1.5584, 0.0047],
+        [-0.0229, 1.5673, 0.003],
+        [-0.0153, 1.5811, -0.0035],
+        [-0.0135, 1.5898, -0.0035],
+        [-0.0136, 1.6008, 0.0083],
+        [-0.0131, 1.6121, 0.0106],
+        [-0.0007, 1.646, -0.0312]
+      ],
+      "legs": [
+        {
+          "step": 8,
+          "id": "action",
+          "first": 0,
+          "last": 27
+        }
+      ],
+      "bridged_after": [
+        17
+      ],
+      "branches_from": "trunk"
+    },
+    {
+      "id": "to_kidney",
+      "label": "Out of the heart to the kidneys",
+      "points": [
+        [0.0226, 1.3259, 0.0248],
+        [0.0173, 1.317, 0.0186],
+        [0.0198, 1.3257, 0.0166],
+        [0.0057, 1.3358, 0.0266],
+        [0.0042, 1.3462, 0.0277],
+        [0.0049, 1.3588, 0.0244],
+        [0.0035, 1.3659, 0.033],
+        [0.0066, 1.3727, 0.0224],
+        [0.0112, 1.3769, 0.0134],
+        [0.0165, 1.3843, 0.0047],
+        [0.0213, 1.3867, -0.0056],
+        [0.023, 1.3833, -0.0164],
+        [0.0239, 1.3774, -0.0258],
+        [0.025, 1.3718, -0.036],
+        [0.0238, 1.3634, -0.0466],
+        [0.0218, 1.3747, -0.0307],
+        [0.0193, 1.3634, -0.0324],
+        [0.0186, 1.3525, -0.0364],
+        [0.0199, 1.3411, -0.0401],
+        [0.019, 1.3302, -0.0383],
+        [0.0184, 1.3202, -0.0357],
+        [0.0196, 1.3083, -0.037],
+        [0.0219, 1.2991, -0.0356],
+        [0.0167, 1.2882, -0.0252],
+        [0.0163, 1.2789, -0.0304],
+        [0.0153, 1.2651, -0.0268],
+        [0.0171, 1.2532, -0.0208],
+        [0.0221, 1.2493, -0.0221],
+        [0.009, 1.2351, -0.0119],
+        [0.0119, 1.222, -0.0176],
+        [0.0124, 1.2107, -0.0081],
+        [0.0104, 1.1937, -0.0051],
+        [0.0102, 1.1837, 0.0058],
+        [0.0118, 1.1736, 0.0037],
+        [0.0093, 1.1585, 0.0113],
+        [0.0092, 1.1544, 0.0028],
+        [0.0081, 1.1388, 0.0126],
+        [0.0111, 1.1291, 0.0175],
+        [0.0093, 1.1214, 0.016],
+        [0.0005, 1.1189, 0.0152],
+        [-0.0106, 1.1154, 0.0075],
+        [-0.0214, 1.1123, 0.0044],
+        [-0.0302, 1.1097, 0.0052],
+        [-0.04, 1.1071, -0.0005],
+        [-0.0581, 1.0966, -0.0114]
+      ],
+      "legs": [
+        {
+          "step": 9,
+          "id": "excretion",
+          "first": 0,
+          "last": 44
+        }
+      ],
+      "bridged_after": [
+        37
+      ],
+      "branches_from": "trunk",
+      "shares_start_with": {
+        "path": "to_brain",
+        "points": 10
+      }
+    }
+  ],
+  "bridges": [
+    {
+      "path": "trunk",
+      "step": 7,
+      "from": "Wall of ventricle",
+      "to": "Wall of left atrium",
+      "jump_mm": 40.2,
+      "why": "The lap through the lungs is not drawn: BodyParts3D has no pulmonary arteries or veins, and this body's lung meshes are the airway tree, which carries air, not blood. Every drop leaving the right ventricle goes through the lungs before it reaches the left atrium; there is no direct connection, and this line stands in for that lap.",
+      "after_point": 54
+    },
+    {
+      "path": "to_brain",
+      "step": 8,
+      "from": "Right common carotid artery",
+      "to": "Right internal carotid artery",
+      "jump_mm": 68.7,
+      "gap_mm": 63.4,
+      "why": "BodyParts3D has no mesh for the carotid through the middle of the neck, so the common and internal carotid arteries do not meet. The missing stretch contains the carotid bifurcation, where the common carotid divides into the internal and external carotid arteries.",
+      "after_point": 17
+    },
+    {
+      "path": "to_kidney",
+      "step": 9,
+      "from": "Abdominal aorta",
+      "to": "Right renal artery",
+      "jump_mm": 8.0,
+      "gap_mm": 5.4,
+      "why": "The right renal artery's mesh starts a few millimetres off the aorta it branches from.",
+      "after_point": 37
+    }
+  ],
+  "one_side_only": "The body is symmetrical and the dose is not: where a structure is paired, the path takes the right-hand one (the right common and internal carotid arteries, the right renal artery and the right kidney). Both sides are lit by the step; only one is travelled. The two sides are not mirror images at the top: only the right common carotid comes off the brachiocephalic trunk, while the left leaves the arch of the aorta directly.",
+  "not_travelled": [
+    "The vertebral arteries are lit by the site-of-action step but not travelled. They are not a spare route: they supply the brainstem, which is where codeine suppresses cough and depresses breathing, and where part of its pain relief is set.",
+    "The splenic vein joins the superior mesenteric vein to form the portal vein. It drains the spleen, the pancreas and part of the stomach, not the small intestine, so a dose absorbed from the gut does not travel it.",
+    "This is one lap. Blood leaving the brain and the kidneys returns to the right side of the heart and goes round again, over and over, for as long as the drug is in the body. The path stops at the brain and the kidneys because the model has no veins to bring it back."
+  ]
+}
