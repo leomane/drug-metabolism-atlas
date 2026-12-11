@@ -1,5 +1,5 @@
 /**
- * The codeine journey: the hand-written data in data/codeine.json (CC BY-SA
+ * The codeine journey: the hand-written data in data/codeine.json (CC BY
  * 4.0), typed for the app.
  *
  * The rule from the file itself holds here too: the app shows a claim only

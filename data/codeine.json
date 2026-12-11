@@ -35,7 +35,7 @@
       "parts": [],
       "caption": "A dose of codeine is swallowed and goes down the oesophagus to the stomach.",
       "src": [
-        "openstax_ap2e_23_1"
+        "seer_pharynx_esophagus"
       ]
     },
     {
@@ -48,7 +48,8 @@
       ],
       "caption": "It passes through the stomach into the small intestine.",
       "src": [
-        "openstax_ap2e_23_1"
+        "seer_pharynx_esophagus",
+        "seer_intestine"
       ]
     },
     {
@@ -61,7 +62,8 @@
       ],
       "caption": "Codeine is absorbed from the gastrointestinal tract. Blood levels peak about an hour after a dose.",
       "src": [
-        "fda_codeine_solution"
+        "fda_codeine_solution",
+        "seer_intestine"
       ],
       "part_note": "The small intestine is lit because that is where most oral absorption happens. The source says only 'the gastrointestinal tract', so the caption does not claim more."
     },
@@ -76,8 +78,7 @@
       ],
       "caption": "Blood from the gut drains into the portal vein, which carries it to the liver before it reaches the rest of the body.",
       "src": [
-        "vaja_2020_drugs_liver",
-        "openstax_ap2e_20_5"
+        "vaja_2020_drugs_liver"
       ]
     },
     {
@@ -107,7 +108,6 @@
       "caption": "Some of the morphine formed leaves the liver in the hepatic veins and enters the inferior vena cava. The rest is conjugated here first.",
       "src": [
         "vaja_2020_drugs_liver",
-        "openstax_ap2e_20_5",
         "wikipathways_wp1604"
       ]
     },
@@ -122,7 +122,7 @@
       ],
       "caption": "The vena cava returns blood to the right side of the heart, which pumps it through the lungs and back to the left side.",
       "src": [
-        "openstax_ap2e_20_5"
+        "seer_circulatory_pathways"
       ]
     },
     {
@@ -428,22 +428,6 @@
       "read": "2026-12-11",
       "supports": "The portal veins take blood from the gut straight to the liver, which allows first-pass metabolism before drugs reach the systemic circulation; blood leaves the liver by the hepatic veins and returns to the heart through the inferior vena cava; codeine becomes morphine in the liver by CYP2D6; morphine-6- and morphine-3-glucuronide are excreted by the kidneys. Morphine-6-glucuronide has potent analgesic properties while morphine-3-glucuronide has none but has adverse effects such as confusion; both accumulate in renal failure."
     },
-    "openstax_ap2e_20_5": {
-      "title": "Anatomy and Physiology 2e, section 20.5: Circulatory Pathways",
-      "authors": "Betts JG, Young KA, Wise JA, et al.",
-      "publisher": "OpenStax (2022)",
-      "url": "https://openstax.org/books/anatomy-and-physiology-2e/pages/20-5-circulatory-pathways",
-      "read": "2026-12-11",
-      "supports": "The superior mesenteric and splenic veins join to form the hepatic portal vein, which carries blood from the stomach and intestines to the liver; the hepatic veins drain into the inferior vena cava, which empties into the right atrium; the right ventricle pumps blood through the pulmonary arteries to the lungs, and the pulmonary veins return it to the left atrium."
-    },
-    "openstax_ap2e_23_1": {
-      "title": "Anatomy and Physiology 2e, section 23.1: Overview of the Digestive System",
-      "authors": "Betts JG, Young KA, Wise JA, et al.",
-      "publisher": "OpenStax (2022)",
-      "url": "https://openstax.org/books/anatomy-and-physiology-2e/pages/23-1-overview-of-the-digestive-system",
-      "read": "2026-12-11",
-      "supports": "The alimentary canal runs from the mouth through the pharynx, oesophagus and stomach to the small intestine; most absorption happens in the small intestine, and blood from it drains into the hepatic portal system and on to the liver."
-    },
     "liu_2021_cyp_livers": {
       "title": "Expression of cytochrome P450 isozyme transcripts and activities in human livers",
       "authors": "Liu J, Lu YF, Corton JC, Klaassen CD",
@@ -499,6 +483,30 @@
       "read": "2026-12-11",
       "licence": "CC0 1.0",
       "supports": "Codeine and CYP2D6 are a CPIC level A pair, with a ClinPGx level of evidence of 1A and 'Actionable PGx' on the FDA label."
+    },
+    "seer_pharynx_esophagus": {
+      "title": "SEER Training Modules: Pharynx & Esophagus",
+      "publisher": "U.S. National Institutes of Health, National Cancer Institute",
+      "url": "https://training.seer.cancer.gov/anatomy/digestive/regions/pharynx.html",
+      "read": "2026-12-11",
+      "licence": "Work of the US government; no copyright notice on the page",
+      "supports": "The oesophagus is a collapsible muscular tube between the pharynx and the stomach; a swallowing reflex directs food into it, and it passes through the diaphragm and empties into the stomach."
+    },
+    "seer_intestine": {
+      "title": "SEER Training Modules: Small & Large Intestine",
+      "publisher": "U.S. National Institutes of Health, National Cancer Institute",
+      "url": "https://training.seer.cancer.gov/anatomy/digestive/regions/intestine.html",
+      "read": "2026-12-11",
+      "licence": "Work of the US government; no copyright notice on the page",
+      "supports": "The small intestine runs from the pyloric sphincter of the stomach to the ileocecal valve, is divided into duodenum, jejunum and ileum, and finishes digestion and absorbs the nutrients."
+    },
+    "seer_circulatory_pathways": {
+      "title": "SEER Training Modules: Circulatory Pathways",
+      "publisher": "U.S. National Institutes of Health, National Cancer Institute",
+      "url": "https://training.seer.cancer.gov/anatomy/cardiovascular/blood/pathways.html",
+      "read": "2026-12-11",
+      "licence": "Work of the US government; no copyright notice on the page",
+      "supports": "Pulmonary circulation carries oxygen-poor blood from the right ventricle to the lungs and returns it to the left atrium; venous blood returns through the superior or inferior vena cava to the right atrium; the aorta ascends from the left ventricle; the internal carotid and vertebral arteries supply the brain, and the renal arteries branch from the abdominal aorta."
     }
   },
   "todo": [
