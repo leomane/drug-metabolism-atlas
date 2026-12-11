@@ -1,0 +1,80 @@
+/* Drug Metabolism Atlas: design tokens (dark editorial, matches tonyleo.bio) */
+
+:root {
+  --bg: #0b0f14;
+  --ink: #e8ecf1;
+  --ink-dim: #9aa5b1;
+
+  /* Accents */
+  --teal: #2dd4bf;
+  --gold: #f5c451;
+  --coral: #ff7a6b;
+  --lavender: #b8a6ff;
+
+  --font-head: 'Space Grotesk', system-ui, sans-serif;
+  --font-mono: 'Space Mono', ui-monospace, monospace;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-head);
+  -webkit-font-smoothing: antialiased;
+}
+
+.shell {
+  position: relative;
+  min-height: 100%;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+}
+
+.masthead {
+  position: relative;
+  z-index: 1;
+  text-align: center;
+  padding: 0 clamp(16px, 5vw, 64px);
+}
+
+.masthead h1 {
+  font-family: var(--font-head);
+  font-weight: 600;
+  font-size: clamp(2rem, 5vw, 3.75rem);
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+}
+
+.masthead p {
+  margin-top: 0.9rem;
+  font-family: var(--font-mono);
+  font-size: clamp(0.8rem, 1.4vw, 1rem);
+  color: var(--ink-dim);
+}
+
+.swatches {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 1.6rem;
+}
+
+.swatches span {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
