@@ -269,14 +269,14 @@
       "url": "https://wikipathways.org/pathways/WP1604",
       "read": "2026-12-11",
       "supports": "Enzyme for each branch: CYP2D6 O-demethylation to morphine, UGT2B7 glucuronidation to codeine-6-glucuronide, CYP3A4 N-demethylation to norcodeine; UGT2B7 onward to M3G and M6G.",
-      "licence_check_needed": true
+      "licence": "CC0 1.0"
     },
     "hpa_cyp2d6": {
       "title": "Human Protein Atlas: CYP2D6 tissue expression",
       "url": "https://www.proteinatlas.org/ENSG00000100197-CYP2D6/tissue",
       "read": "2026-12-11",
       "supports": "CYP2D6 is classed Tissue enriched (Liver).",
-      "licence": "CC BY-SA 4.0"
+      "licence": "CC BY 4.0"
     },
     "pdb_3tbg": {
       "title": "RCSB PDB 3TBG: human cytochrome P450 2D6 with thioridazine",
@@ -297,7 +297,6 @@
     "Resolve the PubChem CID and isomeric SMILES for codeine and morphine; PubChem was not reachable when this file was drafted.",
     "Map each organ slug to its BodyParts3D mesh and Uberon id in Step 1.",
     "Confirm every claim marked `basis` against ClinPGx or the FDA tables in Step 4, or stop displaying it.",
-    "Name morphine's target explicitly once sourced; the route currently says only that morphine acts in the brain.",
-    "Check WikiPathways' licence before shipping; swap to ClinPGx as the cited source for the enzyme assignments if it is not compatible with CC BY-SA 4.0."
+    "Name morphine's target explicitly once sourced; the route currently says only that morphine acts in the brain."
   ]
 }

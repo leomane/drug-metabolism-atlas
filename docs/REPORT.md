@@ -216,36 +216,36 @@ for Step 1 to handle:
   and intestines. The hero view needs a camera angle or opacity that shows
   it.
 
+## Decisions
+
+Tony took every recommendation on 11 December 2026:
+
+- **caniuse-lite** stays. It is CC BY 4.0, outside the MIT, Apache, BSD
+  and ISC list, but it comes in at build time only (through
+  `vite-plugin-solid` → `@babel/core` → `browserslist`), never ships to the
+  browser, and is credited in `ATTRIBUTION.md`.
+- **Stale licence fields** are fixed. In `data/codeine.json` the Human
+  Protein Atlas source is now CC BY 4.0, and WikiPathways WP1604 is CC0 1.0
+  in place of `licence_check_needed` (its "check the licence" todo is gone
+  with it). The plan doc's Step 0 prompt and licence notes say the same.
+- **Lungs:** keep the airway and vessel trees for Step 1, and revisit in
+  Polish. The other options were HuBMAP v1.2's lungs (CC BY 4.0, in a
+  different coordinate frame) or a generated shell around the trees.
+- **Brain:** load the outer surface only.
+- **Skeleton:** the full skeleton, very faint, if the real meshopt file
+  stays under budget; the axial skeleton with girdles if not.
+- **Heart:** walls only.
+- **Liver outflow:** add the hepatic veins and the inferior vena cava
+  (under 0.1 MB), so the drug can be followed out of the liver.
+
 ## Open questions
 
-- [ ] **caniuse-lite.** It is CC BY 4.0, which is outside the MIT, Apache,
-  BSD and ISC list. It comes in at build time only, through
-  `vite-plugin-solid` → `@babel/core` → `browserslist`, and never ships to
-  the browser. It is credited in `ATTRIBUTION.md`. OK to keep?
-- [ ] **Stale licence fields.** `data/codeine.json` gives the Human Protein
-  Atlas as CC BY-SA 4.0 (`hpa_cyp2d6.licence`); it is CC BY 4.0 now.
-  WikiPathways WP1604 is marked `licence_check_needed`; it is CC0. The plan
-  doc's Step 0 prompt also calls HPA CC BY-SA 4.0. Fix all three?
 - [ ] **ClinPGx terms.** clinpgx.org needs JavaScript, so the live terms
   were read second-hand (a 2018 PharmGKB post and an NCATS Translator
   issue). Confirm the research-use and no-resale terms before Step 4.
 - [ ] **WebGPU on real hardware.** Does the preview's corner label say
   WEBGPU on your laptop? This container only has a software WebGPU adapter,
   so the WebGPU path is untested here.
-- [ ] **Lungs.** Keep the airway and vessel trees, use HuBMAP v1.2's lungs
-  (CC BY 4.0, but a different coordinate frame to align), or generate a
-  smooth shell around the trees? Recommendation: keep the trees for Step 1
-  and revisit in Polish.
-- [ ] **Brain.** Load the outer surface only (saves 0.75 MB gzip)?
-  Recommendation: yes.
-- [ ] **Skeleton.** Full, axial with girdles, or none? Recommendation:
-  full and very faint, if the real meshopt file stays under budget; axial
-  with girdles if not.
-- [ ] **Liver outflow.** Add the hepatic veins and the inferior vena cava
-  (under 0.1 MB) so the drug can be followed out of the liver?
-  Recommendation: yes.
-- [ ] **Heart.** Walls only, or the full heart with valves and coronary
-  vessels? Recommendation: walls only.
 - [ ] **Merging to main.** No pull request is open. Say the word and I'll
   open one from `step-0-scaffold`.
 - [ ] **Newer majors.** Solid 2, Vite 8 and TypeScript 7 are out. The repo
@@ -257,8 +257,9 @@ The plan's Step 1: load only the 10 organs, the portal vein and a faint
 skin and skeleton shell as a glass body, with orbit, hover and
 click-to-select, in fixed placeholder colours. It is done when the body
 loads in under 5 seconds on a laptop, runs at 60 fps, and a 10-second screen
-capture looks portfolio-ready. The open questions on lungs, brain, skeleton,
-heart and liver outflow decide what goes in the parts list.
+capture looks portfolio-ready. The parts list follows the decisions above:
+lung trees, outer brain, faint full skeleton, heart walls, and the liver's
+outflow veins.
 
 1. **List the parts.** `pipeline/anatomy_parts.json`, in git: one entry per
    organ (id, label, FJ ids), from the tables above. A test fails on an
