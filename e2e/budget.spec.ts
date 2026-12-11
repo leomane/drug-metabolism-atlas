@@ -45,6 +45,10 @@ test('a first visit fits the budget and loads every organ and vessel', async ({ 
 
   await page.goto('/');
   await expect(page.locator('.stage')).toHaveAttribute('data-body', 'ready', { timeout: 60_000 });
+  // The body is ready a frame before it is first drawn: wait for that frame's mark.
+  await page.waitForFunction((name) => performance.getEntriesByName(name).length > 0, MARKS.firstBodyFrame, {
+    timeout: FIRST_FRAME_LIMIT_MS,
+  });
   await page.waitForLoadState('networkidle');
 
   const files = (await Promise.all(transfers)).sort((a, b) => b.bytes - a.bytes);
