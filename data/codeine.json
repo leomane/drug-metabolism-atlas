@@ -1,0 +1,303 @@
+{
+  "schema_version": "0.1-draft",
+  "drafted": "2026-12-11",
+  "drafted_by": "Claude Fable 5.2, for Drug Metabolism Atlas Step 2",
+  "how_to_read_this_file": {
+    "src": "Key into `sources`. Every claim the app displays must carry one.",
+    "basis": "Used in place of `src` when the claim is standard pharmacology that no source in this file states outright. The app must not display a value whose basis is unresolved; resolve it in Step 4.",
+    "share_pct": "Approximate percentage of an oral codeine dose. [low, high] when the source gives a range, a single number when it gives one, null when unknown.",
+    "rule": "If a value is not in this file with a source, the app does not show it."
+  },
+  "drug": {
+    "id": "codeine",
+    "name": "Codeine",
+    "class": "Opioid analgesic",
+    "role": "Prodrug. Codeine itself has little analgesic activity; the effect comes from the morphine made in the liver.",
+    "role_src": "ncbi_codeine",
+    "pubchem_cid": null,
+    "smiles": null,
+    "structure_todo": "Resolve the PubChem CID and isomeric SMILES by name at build time. PubChem was unreachable from the session that drafted this file, so no identifier is asserted here."
+  },
+  "thesis": {
+    "headline": "Only 5 to 10% of a codeine dose becomes morphine, and that thin branch is the whole drug.",
+    "src": "ncbi_codeine"
+  },
+  "route": [
+    {
+      "step": 1,
+      "organ": "mouth",
+      "event": "Swallowed",
+      "basis": "oral dosing"
+    },
+    {
+      "step": 2,
+      "organ": "stomach",
+      "event": "Passes through",
+      "basis": "general pharmacology, confirm in Step 4"
+    },
+    {
+      "step": 3,
+      "organ": "small_intestine",
+      "event": "Absorbed across the gut wall",
+      "basis": "general pharmacology, confirm in Step 4"
+    },
+    {
+      "step": 4,
+      "organ": "hepatic_portal_vein",
+      "event": "Carried to the liver",
+      "basis": "general pharmacology, confirm in Step 4"
+    },
+    {
+      "step": 5,
+      "organ": "liver",
+      "event": "THE FORK: the dose splits between four routes",
+      "src": "ncbi_codeine",
+      "fork": true
+    },
+    {
+      "step": 6,
+      "organ": "blood",
+      "event": "Morphine leaves the liver in the circulation",
+      "basis": "general pharmacology, confirm in Step 4"
+    },
+    {
+      "step": 7,
+      "organ": "brain",
+      "event": "Morphine acts here",
+      "basis": "general pharmacology; confirm the target against ClinPGx in Step 4",
+      "site_of_action": true
+    },
+    {
+      "step": 8,
+      "organ": "kidney",
+      "event": "Metabolites are excreted",
+      "basis": "general pharmacology, confirm in Step 4"
+    }
+  ],
+  "organ_todo": "Organ ids here are plain slugs. Step 1 maps each to its BodyParts3D mesh and Uberon id; no Uberon id is asserted in this file because none was verified.",
+  "site_of_action": {
+    "organ": "brain",
+    "agent": "morphine",
+    "display_colour": "coral"
+  },
+  "site_of_clearance": {
+    "organ": "liver",
+    "display_colour": "teal"
+  },
+  "fork": {
+    "organ": "liver",
+    "parent": "codeine",
+    "note": "The four branches below do not sum to 100%. The rest of the dose leaves unchanged or by routes this file does not cover; the app shows that remainder as an unlabelled grey wedge rather than inventing a figure.",
+    "branches": [
+      {
+        "id": "morphine",
+        "product": "Morphine",
+        "enzyme": "CYP2D6",
+        "reaction": "O-demethylation",
+        "share_pct": [
+          5,
+          10
+        ],
+        "active": true,
+        "matters": true,
+        "why": "The only branch that produces the analgesic effect.",
+        "share_src": "ncbi_codeine",
+        "enzyme_src": "wikipathways_wp1604",
+        "display": "highlight"
+      },
+      {
+        "id": "codeine_6_glucuronide",
+        "product": "Codeine-6-glucuronide",
+        "enzyme": "UGT2B7",
+        "reaction": "Glucuronidation",
+        "share_pct": 60,
+        "share_qualifier": "approximately",
+        "active": false,
+        "matters": false,
+        "why": "The largest branch, and mostly inactive. It is what makes the morphine branch look small.",
+        "share_src": "ncbi_codeine",
+        "enzyme_src": "wikipathways_wp1604",
+        "display": "grey"
+      },
+      {
+        "id": "norcodeine",
+        "product": "Norcodeine",
+        "enzyme": "CYP3A4",
+        "reaction": "N-demethylation",
+        "share_pct": [
+          5,
+          10
+        ],
+        "active": false,
+        "matters": false,
+        "why": "Mostly inactive.",
+        "share_src": "ncbi_codeine",
+        "enzyme_src": "wikipathways_wp1604",
+        "display": "grey"
+      },
+      {
+        "id": "remainder",
+        "product": "Unchanged codeine and other routes",
+        "enzyme": null,
+        "share_pct": null,
+        "active": false,
+        "matters": false,
+        "why": "Shown so the branches visibly fail to sum to 100%, which is honest.",
+        "share_src": null,
+        "display": "grey_unlabelled"
+      }
+    ]
+  },
+  "downstream": [
+    {
+      "parent": "morphine",
+      "products": [
+        "Morphine-3-glucuronide (M3G)",
+        "Morphine-6-glucuronide (M6G)"
+      ],
+      "enzyme": "UGT2B7",
+      "organ": "liver",
+      "share_pct": null,
+      "enzyme_src": "wikipathways_wp1604",
+      "share_note": "Shares for M3G and M6G are deliberately null. The figures read during drafting may have echoed codeine's own numbers, so none is recorded. Fill in Step 4 or leave the step unquantified.",
+      "display": "secondary"
+    }
+  ],
+  "reactions": [
+    {
+      "id": "codeine_to_morphine",
+      "from": "codeine",
+      "to": "morphine",
+      "enzyme": "CYP2D6",
+      "organ": "liver",
+      "name": "O-demethylation",
+      "change_in_words": "The methyl group on the aromatic oxygen is removed, leaving a free phenol. That one change is the difference between a weak opioid and morphine.",
+      "highlight_atoms": null,
+      "highlight_todo": "Atom indices for the changed group must be computed from the resolved SMILES in Step 2, not hand-written.",
+      "src": "wikipathways_wp1604",
+      "is_hero_reaction": true
+    }
+  ],
+  "enzyme_closeup": {
+    "enzyme": "CYP2D6",
+    "pdb_id": "3TBG",
+    "pdb_title": "Human cytochrome P450 2D6 with thioridazine",
+    "resolution_angstrom": 2.1,
+    "ligand": "Thioridazine",
+    "ligand_chem_comp_id": "RTZ",
+    "ligand_relationship_to_enzyme": "substrate",
+    "ligand_is_the_drug_in_this_journey": false,
+    "honesty_label": "The molecule in the pocket is thioridazine, a different CYP2D6 substrate. No crystal structure of codeine in CYP2D6 exists.",
+    "honesty_label_required_in_ui": true,
+    "caption": "Even here the sites of metabolism sit about 7 angstroms from the heme iron, so a crystal catches a binding pose, not the reactive moment.",
+    "caption_src": "wang_2015_cyp2d6",
+    "why_this_entry": "Highest-resolution CYP2D6 entry at 2.10 A, and the only true substrate complex among the published set. The alternatives (quinidine 4WNU, quinine 4WNV, ajmalicine 4WNT, prinomastat 3TDA) are inhibitors, and 4WNW is the same substrate at 3.3 A.",
+    "chosen": "2026-12-11",
+    "src": "pdb_3tbg",
+    "render_notes": [
+      "Show one protein chain. The entry has four (A to D).",
+      "Show one thioridazine. The open form carries more than one copy.",
+      "Show the heme (HEM).",
+      "Hide glycerol (GOL), phosphate (PO4) and zinc (ZN): crystallisation additives, not biology.",
+      "Never label this ligand codeine, and never substitute a docked codeine pose."
+    ],
+    "alternatives_considered": [
+      {
+        "pdb_id": "4WNW",
+        "ligand": "Thioridazine",
+        "relationship": "substrate",
+        "resolution_angstrom": 3.3,
+        "verdict": "Same substrate, closed form, lower resolution"
+      },
+      {
+        "pdb_id": "3TDA",
+        "ligand": "Prinomastat",
+        "relationship": "inhibitor",
+        "resolution_angstrom": 2.67,
+        "verdict": "Inhibitor"
+      },
+      {
+        "pdb_id": "4WNU",
+        "ligand": "Quinidine",
+        "relationship": "inhibitor",
+        "resolution_angstrom": 2.26,
+        "verdict": "Inhibitor"
+      },
+      {
+        "pdb_id": "4WNV",
+        "ligand": "Quinine",
+        "relationship": "inhibitor",
+        "resolution_angstrom": 2.35,
+        "verdict": "Inhibitor"
+      },
+      {
+        "pdb_id": "4WNT",
+        "ligand": "Ajmalicine",
+        "relationship": "inhibitor",
+        "resolution_angstrom": 2.6,
+        "verdict": "Inhibitor"
+      }
+    ],
+    "alternatives_src": "wang_2015_cyp2d6",
+    "zoom_waypoints": [
+      "liver",
+      "hepatocyte",
+      "ER membrane",
+      "CYP2D6 active site"
+    ]
+  },
+  "expression_layer": {
+    "enzyme": "CYP2D6",
+    "values": null,
+    "todo": "Filled by pipeline/build_atlas.py from Human Protein Atlas consensus RNA in Step 4.",
+    "caveat": "RNA expression is a proxy for enzyme activity, not a measurement of it.",
+    "caveat_required_in_ui": true,
+    "hpa_tissue_specificity": "Tissue enriched (Liver)",
+    "hpa_src": "hpa_cyp2d6"
+  },
+  "sources": {
+    "ncbi_codeine": {
+      "title": "Medical Genetics Summaries: Codeine Therapy and CYP2D6 Genotype",
+      "publisher": "NCBI Bookshelf",
+      "url": "https://www.ncbi.nlm.nih.gov/books/NBK100662/",
+      "read": "2026-12-11",
+      "supports": "Share of the dose going to morphine (5-10%), codeine-6-glucuronide (~60%) and norcodeine (5-10%); that the other metabolites are thought to be mostly inactive."
+    },
+    "wikipathways_wp1604": {
+      "title": "Codeine and morphine metabolism (WP1604)",
+      "publisher": "WikiPathways",
+      "url": "https://wikipathways.org/pathways/WP1604",
+      "read": "2026-12-11",
+      "supports": "Enzyme for each branch: CYP2D6 O-demethylation to morphine, UGT2B7 glucuronidation to codeine-6-glucuronide, CYP3A4 N-demethylation to norcodeine; UGT2B7 onward to M3G and M6G.",
+      "licence_check_needed": true
+    },
+    "hpa_cyp2d6": {
+      "title": "Human Protein Atlas: CYP2D6 tissue expression",
+      "url": "https://www.proteinatlas.org/ENSG00000100197-CYP2D6/tissue",
+      "read": "2026-12-11",
+      "supports": "CYP2D6 is classed Tissue enriched (Liver).",
+      "licence": "CC BY-SA 4.0"
+    },
+    "pdb_3tbg": {
+      "title": "RCSB PDB 3TBG: human cytochrome P450 2D6 with thioridazine",
+      "url": "https://www.rcsb.org/structure/3TBG",
+      "read": "2026-12-11",
+      "supports": "Ligands (RTZ thioridazine, HEM, GOL, PO4, ZN), 2.10 A resolution, four protein chains, space group P212121.",
+      "citation": "Wang A, Stout CD, Zhang Q, Johnson EF. J Biol Chem 290:5092-5104 (2015). doi:10.1074/jbc.M114.627661",
+      "licence": "PDB data are in the public domain; credit the entry and its paper."
+    },
+    "wang_2015_cyp2d6": {
+      "title": "Contributions of ionic interactions and protein dynamics to CYP2D6 substrate and inhibitor binding",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4335244",
+      "read": "2026-12-11",
+      "supports": "Thioridazine is a substrate and quinidine, quinine, ajmalicine and prinomastat are inhibitors; the thioridazine sites of metabolism sit about 7 A from the heme iron; resolutions of the sibling entries."
+    }
+  },
+  "todo": [
+    "Resolve the PubChem CID and isomeric SMILES for codeine and morphine; PubChem was not reachable when this file was drafted.",
+    "Map each organ slug to its BodyParts3D mesh and Uberon id in Step 1.",
+    "Confirm every claim marked `basis` against ClinPGx or the FDA tables in Step 4, or stop displaying it.",
+    "Name morphine's target explicitly once sourced; the route currently says only that morphine acts in the brain.",
+    "Check WikiPathways' licence before shipping; swap to ClinPGx as the cited source for the enzyme assignments if it is not compatible with CC BY-SA 4.0."
+  ]
+}
