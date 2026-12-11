@@ -270,10 +270,12 @@ body {
 }
 
 .journey-body {
-  /* Every step but the fork gets the same height where the stage has room
-     (the second figure is the rail, the controls and the pace note), so
-     Back, Play and Next stay under the pointer from one step to the next. */
-  min-height: max(0px, min(21rem, 100cqh - 64px - 11.5rem));
+  /* Every step but the fork gets the same height: 21rem, or what the stage
+     has left once the rail, the controls and the pace note (11.5rem) are in.
+     Back, Play and Next then stay under the pointer from one step to the
+     next, and a step too long for a short window scrolls inside. */
+  height: max(0px, min(21rem, 100cqh - 64px - 11.5rem));
+  min-height: 0;
   overflow-y: auto;
   padding-bottom: 14px;
   /* The fade falls on that padding, so it only ever softens a line cut off
@@ -281,6 +283,10 @@ body {
   mask-image: linear-gradient(to bottom, #000 calc(100% - 14px), transparent);
   scrollbar-width: thin;
   scrollbar-color: rgba(154, 165, 177, 0.35) transparent;
+}
+/* The fork has a figure to show, so it takes all the room the stage allows. */
+.journey:has(.fork) .journey-body {
+  height: auto;
 }
 
 .journey h2 {
@@ -297,33 +303,43 @@ body {
   display: flex;
   gap: 6px;
   list-style: none;
-  margin-bottom: 14px;
-}
-
-.journey-rail button {
-  width: 100%;
-  min-width: 10px;
-  height: 3px;
-  padding: 0;
-  border: 0;
-  border-radius: 2px;
-  background: rgba(232, 236, 241, 0.2);
-  cursor: pointer;
+  margin-bottom: 9px;
 }
 
 .journey-rail li {
   flex: 1;
-  /* A 3px bar is too thin to hit, so the target reaches above and below it. */
-  padding: 8px 0;
-  display: flex;
-  align-items: center;
 }
 
-.journey-rail button:hover {
+/* The bar is 3px, which nobody can hit, so the button is 24px tall and draws
+   the bar through its middle. */
+.journey-rail button {
+  position: relative;
+  display: block;
+  width: 100%;
+  min-width: 10px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.journey-rail button::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(50% - 1.5px);
+  height: 3px;
+  border-radius: 2px;
+  background: rgba(232, 236, 241, 0.2);
+}
+
+.journey-rail button:hover::before {
   background: rgba(232, 236, 241, 0.45);
 }
 
-.journey-rail button[aria-current='step'] {
+.journey-rail button[aria-current='step']::before {
   background: var(--ink);
 }
 
@@ -702,7 +718,7 @@ body {
 
   /* The panel is anchored at the bottom here, so its controls already stay put. */
   .journey-body {
-    min-height: 0;
+    height: auto;
   }
 
   .journey-pace {

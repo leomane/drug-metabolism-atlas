@@ -68,19 +68,27 @@ describe('the journey, playing by itself', () => {
     expect(player.playing).toBe(true);
   });
 
-  it('ends when the dose reaches the end of the last step', () => {
+  it('is over once the last step has been travelled and read', () => {
     const { player, run } = setUp();
     player.restart();
     run(600);
     player.play();
+    // Up to the last step, with the dose arrived: its words still have their time.
+    run(STEPS.slice(FORK.step, -1).reduce((sum, step) => sum + stepSeconds(step), 0) + TRAVEL_SECONDS + 0.5);
+    expect(player.step).toBe(LAST);
+    expect(player.through).toBe(1);
+    expect(player.state).toMatchObject({ playing: true, ended: false });
+    expect(player.over).toBe(false);
     run(600);
     expect(player.step).toBe(LAST);
     expect(player.state).toMatchObject({ playing: false, ended: true });
+    expect(player.over).toBe(true);
     // Playing does nothing once it is over; restarting goes back to the top.
     player.play();
     expect(player.playing).toBe(false);
     player.restart();
     expect(player.state).toMatchObject({ step: 1, playing: true, ended: false });
+    expect(player.over).toBe(false);
   });
 
   it('lasts the same time on a slow renderer as on a fast one', () => {
@@ -163,12 +171,15 @@ describe('the journey, stepped by hand', () => {
     expect(player.step.step).toBe(3);
   });
 
-  it('ends the journey when the last step is chosen and the dose arrives', () => {
+  it('has nothing left to play once the dose arrives at a last step chosen by hand', () => {
     const { player, run } = setUp();
     player.goTo(LAST.step);
     expect(player.ended).toBe(false);
     run(TRAVEL_SECONDS + 0.1);
     expect(player.ended).toBe(true);
+    // But the journey was not played out, so the step keeps the view like any other.
+    run(600);
+    expect(player.over).toBe(false);
   });
 
   it('refuses a step the route does not have', () => {
@@ -188,6 +199,8 @@ describe('the journey, under reduced motion', () => {
     player.goTo(LAST.step);
     expect(player.through).toBe(1);
     expect(player.ended).toBe(true);
+    // The last step is shown like every other one, with its own organs in view.
+    expect(player.over).toBe(false);
   });
 
   it('stops where it is if the preference is turned on while it plays', () => {

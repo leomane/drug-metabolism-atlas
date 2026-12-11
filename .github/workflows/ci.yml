@@ -41,7 +41,8 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npx playwright install --with-deps chromium
-      # Builds the app, serves it with vite preview and checks the first-visit budget.
+      # Builds the app, serves it with vite preview, and checks the first-visit budget
+      # and the journey (e2e/journey.spec.ts) in a real browser.
       - run: npm run e2e
 
   pipeline:

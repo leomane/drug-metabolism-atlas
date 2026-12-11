@@ -616,10 +616,10 @@ export class GlassScene {
         part.id === this.selected ? HIGHLIGHT.selected : part.id === hover ? HIGHLIGHT.hover : HIGHLIGHT.none,
       );
       // A selected part owns the view; otherwise the step being shown does,
-      // until the journey has run out, when the whole body comes back.
+      // until a played journey has run out, when the whole body comes back.
       let fade = 1;
       if (this.selected !== null) fade = part.id === this.selected || part.kind === 'shell' ? 1 : FADED;
-      else if (!this.player.ended && part.kind !== 'shell' && !this.stepParts.has(part.id)) fade = JOURNEY_FADE;
+      else if (!this.player.over && part.kind !== 'shell' && !this.stepParts.has(part.id)) fade = JOURNEY_FADE;
       const { glass } = part;
       // A part wears its journey accent while the step that owns it is showing.
       const mark = lit > 0 ? 1 : 0;
@@ -642,8 +642,8 @@ export class GlassScene {
       this.stepTween(this.tween, time);
     } else {
       this.controls.enableDamping = !this.reducedMotion;
-      // The slow turn waits for the journey to end: before that it would carry the dose out of view.
-      this.controls.autoRotate = this.atHome && this.selected === null && this.player.ended && !this.reducedMotion;
+      // The slow turn waits for the journey to be over: before that it would carry the dose out of view.
+      this.controls.autoRotate = this.atHome && this.selected === null && this.player.over && !this.reducedMotion;
       this.controls.update(dt);
       this.applyZoomLift();
     }

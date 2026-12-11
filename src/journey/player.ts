@@ -5,7 +5,8 @@
  *
  * - Playing, the dose travels a step's stretch, rests while the step is read
  *   (stepSeconds), and the next step starts. The journey stops by itself at a
- *   step that holds (the fork) and at the end.
+ *   step that holds (the fork), and it is over once the last step has been
+ *   read. Only then does the scene bring the whole body back.
  * - Stepped by hand, the dose travels that one stretch and rests there, so the
  *   picture agrees with the caption beside it.
  * - Under reduced motion nothing travels: every step shows where it ends.
@@ -23,7 +24,7 @@ export interface JourneyState {
   step: number;
   /** True while the journey moves on by itself. */
   playing: boolean;
-  /** True once the dose has arrived at the end of the last step. */
+  /** True once the dose has arrived at the end of the last step and nothing is playing. */
   ended: boolean;
   /** True when the browser asks for reduced motion: the journey is stepped, never played. */
   reducedMotion: boolean;
@@ -45,6 +46,7 @@ export class JourneyPlayer {
   private motion: Motion = 'still';
   /** The caller's clock at the last tick that moved the journey on, in milliseconds. */
   private clock: number | null = null;
+  private ranOut = false;
 
   /** `onChange` is called when the step on show changes and when the journey starts or stops. */
   constructor(steps: JourneyStep[], reducedMotion: () => boolean, onChange: (state: JourneyState) => void = () => {}) {
@@ -73,9 +75,18 @@ export class JourneyPlayer {
     return this.motion === 'play';
   }
 
-  /** True once the dose has arrived at the end of the last step. */
+  /** True once the dose has arrived at the end of the last step and nothing is playing: there is nothing left to play. */
   get ended(): boolean {
-    return this.index === this.steps.length - 1 && this.arrived;
+    return this.index === this.steps.length - 1 && this.arrived && !this.playing;
+  }
+
+  /**
+   * True once a playing journey has run all the way out, the last step's
+   * reading time included. A last step reached by hand is not over: it stays
+   * on show like any other, so its organs keep the view.
+   */
+  get over(): boolean {
+    return this.ranOut;
   }
 
   get state(): JourneyState {
@@ -135,11 +146,14 @@ export class JourneyPlayer {
     this.clock = time;
     this.elapsed += Math.min(Math.max(gap, 0), MAX_GAP_SECONDS);
 
-    const last = this.index === this.steps.length - 1;
-    const stopsHere = this.motion === 'step' || last || holdsAt(this.step);
-    if (this.elapsed < (stopsHere ? TRAVEL_SECONDS : stepSeconds(this.step))) return true;
-    if (stopsHere) {
+    // By hand, or at a step that holds, the journey stops as the dose arrives.
+    const stopsOnArrival = this.motion === 'step' || holdsAt(this.step);
+    if (this.elapsed < (stopsOnArrival ? TRAVEL_SECONDS : stepSeconds(this.step))) return true;
+    if (stopsOnArrival) {
       this.elapsed = TRAVEL_SECONDS;
+      this.rest();
+    } else if (this.index === this.steps.length - 1) {
+      this.ranOut = true;
       this.rest();
     } else {
       this.show(this.index + 1);
@@ -160,6 +174,7 @@ export class JourneyPlayer {
 
   private show(index: number): void {
     this.index = index;
+    this.ranOut = false;
     // Without motion there is nothing to watch, so a step shows its end.
     this.elapsed = this.reducedMotion() ? TRAVEL_SECONDS : 0;
     this.onChange(this.state);
