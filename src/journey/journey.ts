@@ -1,0 +1,128 @@
+/**
+ * The codeine journey: the hand-written data in data/codeine.json (CC BY-SA
+ * 4.0), typed for the app.
+ *
+ * The rule from the file itself holds here too: the app shows a claim only
+ * if it carries a source. journey.test.ts runs validateJourney() over the
+ * file, so a claim without a source, an unknown source key or a body part
+ * the hero body does not have fails CI.
+ */
+
+import codeine from '../../data/codeine.json';
+
+/** A key into `sources`. */
+export type SourceKey = string;
+
+export interface Source {
+  title: string;
+  url: string;
+  /** Date the source was read, YYYY-MM-DD. */
+  read: string;
+  publisher?: string;
+  authors?: string;
+  /** What this source supports, in our words. */
+  supports: string;
+}
+
+/** Which molecule the moving dose stands for during a step. */
+export type Agent = 'codeine' | 'morphine' | 'codeine_and_metabolites';
+
+export interface RouteStep {
+  step: number;
+  id: string;
+  title: string;
+  agent: Agent;
+  /** Hero-body node ids (pipeline/anatomy_parts.json) lit during the step, in travel order. */
+  parts: string[];
+  caption: string;
+  src: SourceKey[];
+  /** Why these parts light up, where the caption deliberately says less than the picture shows. */
+  part_note?: string;
+  /** A caveat about the agent itself, e.g. that morphine goes everywhere and only its target is lit. */
+  agent_note?: string;
+  /** The step where the dose splits; its parts hold the fork organ. */
+  fork?: true;
+  role?: 'site_of_action' | 'site_of_clearance';
+}
+
+/** Share of an oral dose in percent: one value, a [low, high] range, or null when no source gives one. */
+export type Share = number | [number, number] | null;
+
+export interface ForkBranch {
+  id: string;
+  product: string;
+  enzyme: string | null;
+  reaction?: string;
+  share_pct: Share;
+  share_qualifier?: string;
+  active: boolean;
+  matters: boolean;
+  why: string;
+  why_src: SourceKey[];
+  share_src: SourceKey | null;
+  enzyme_src?: SourceKey;
+  /** highlight: the branch that matters; grey: sourced but minor; grey_unaccounted: the rest, with no number. */
+  display: 'highlight' | 'grey' | 'grey_unaccounted';
+}
+
+export interface ClearanceSite {
+  organ: string;
+  /** "Hepatic clearance" or "Renal clearance": the two are not the same thing. */
+  label: string;
+  how: string;
+  src: SourceKey[];
+  display_colour: 'teal';
+}
+
+/**
+ * Sex differences, for the planned "Does sex matter?" panel. Drafted in Step 2
+ * and not shown yet: `status` says what it still needs. Optional, because a
+ * drug with nothing sourced to say must not get an invented entry.
+ */
+export interface SexDifferences {
+  status: string;
+  headline: string;
+  findings: { claim: string; bears_on: string[]; src: SourceKey[] }[];
+  caveat: string;
+  caveat_src: SourceKey[];
+  model_note: string;
+}
+
+/** The CYP2D6 phenotype aside shown beside the fork. */
+export interface Variation {
+  gene: string;
+  headline: string;
+  phenotypes: { name: string; effect: string }[];
+  src: SourceKey[];
+}
+
+export interface Journey {
+  drug: { id: string; name: string; class: string; role: string; role_src: SourceKey[] };
+  thesis: { headline: string; src: SourceKey };
+  route: RouteStep[];
+  site_of_action: {
+    organ: string;
+    agent: string;
+    target: string;
+    target_src: SourceKey | SourceKey[];
+    display_colour: 'coral';
+    display_label: string;
+  };
+  site_of_clearance: ClearanceSite[];
+  /** Metabolism changes the molecule; excretion removes it. Both are clearance. */
+  clearance_note: string;
+  fork: { organ: string; parent: string; note: string; branches: ForkBranch[] };
+  variation: Variation;
+  sex_differences?: SexDifferences;
+  sources: Record<SourceKey, Source>;
+}
+
+// JSON imports are typed loosely (a [low, high] pair reads as number[]), so the
+// file is asserted to the shape above. validateJourney() checks it in the tests.
+export const CODEINE: Journey = codeine as unknown as Journey;
+
+/** The [low, high] bounds of a share, or null when it has none. */
+export function shareRange(share: Share): [number, number] | null {
+  if (share === null) return null;
+  return typeof share === 'number' ? [share, share] : share;
+}

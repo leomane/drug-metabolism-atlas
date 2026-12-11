@@ -30,13 +30,18 @@ Cite: Mitsuhashi N, Fujieda K, Tamura T, Kawamoto S, Takagi T, Okubo K. BodyPart
 | [PubChem](https://pubchem.ncbi.nlm.nih.gov), NCBI | [No NCBI restrictions](https://www.ncbi.nlm.nih.gov/home/about/policies/); some depositor records carry their own rights | Compound IDs and SMILES |
 | [RCSB PDB](https://www.rcsb.org) / wwPDB | [CC0 1.0](https://www.wwpdb.org/about/usage-policies) | Enzyme structures for the Mol* close-ups: 3TBG now; 5TE8 and 1OG5 in Step 5 |
 | [WikiPathways WP1604](https://wikipathways.org/pathways/WP1604), Codeine and morphine metabolism | [CC0](https://classic.wikipathways.org/index.php/WikiPathways:Copyrights) | Enzyme for each codeine branch in `data/codeine.json` |
-| [Medical Genetics Summaries: Codeine Therapy and CYP2D6 Genotype](https://www.ncbi.nlm.nih.gov/books/NBK100662/), NCBI Bookshelf | [CC BY 4.0](https://www.ncbi.nlm.nih.gov/books/n/gtrbook/mgs_policy/) | Shares of the codeine dose in `data/codeine.json` |
+| [Medical Genetics Summaries: Codeine Therapy and CYP2D6 Genotype](https://www.ncbi.nlm.nih.gov/books/NBK100662/), NCBI Bookshelf | [CC BY 4.0](https://www.ncbi.nlm.nih.gov/books/n/gtrbook/mgs_policy/) | Shares of the codeine dose, morphine's target and the CYP2D6 phenotypes in `data/codeine.json` |
+| [Codeine Sulfate Oral Solution prescribing information](https://www.accessdata.fda.gov/drugsatfda_docs/label/2019/202245s008lbl.pdf) (West-Ward, October 2019), Drugs@FDA | US government work, no copyright | Absorption, time to peak and renal excretion in `data/codeine.json` |
+| Vaja R, Rana M. [Drugs and the liver](https://pmc.ncbi.nlm.nih.gov/articles/PMC7508170/). *Anaesth Intensive Care Med.* 2020;21(10):517–523 | © Elsevier; cited only, nothing reproduced | First-pass metabolism and the liver's blood supply in `data/codeine.json` |
+| [OpenStax Anatomy and Physiology 2e](https://openstax.org/books/anatomy-and-physiology-2e), sections [20.5](https://openstax.org/books/anatomy-and-physiology-2e/pages/20-5-circulatory-pathways) and [23.1](https://openstax.org/books/anatomy-and-physiology-2e/pages/23-1-overview-of-the-digestive-system) | CC BY-NC-SA 4.0; cited only, nothing reproduced | The route's anatomy (portal vein, hepatic veins to the vena cava, the pulmonary circuit) in `data/codeine.json` |
 
 Licence notes:
 
 - **Human Protein Atlas** asks that its data never be shown without a citation and a link to proteinatlas.org, with the atlas version. Older releases were CC BY-SA 3.0 (for example [v22](https://v22.proteinatlas.org/about/licence)); the current release is CC BY 4.0.
 - **ClinPGx**'s licence page needs JavaScript and could not be read from the build environment. The CC BY-SA 4.0 terms come from the [2018 PharmGKB licensing announcement](https://blog.clinpgx.org/changes-to-pharmgkb-data-licensing/) and a [November 2026 reading of the ClinPGx Data Usage Policy](https://github.com/NCATSTranslator/translator-ingests/issues/578). Confirm on clinpgx.org before Step 4 pulls any data.
 - **PDB** data needs no attribution under CC0, but each structure shown credits its entry and primary paper. 3TBG: Wang A, Stout CD, Zhang Q, Johnson EF. *J Biol Chem.* 2015;290:5092–5104. [doi:10.1074/jbc.M114.627661](https://doi.org/10.1074/jbc.M114.627661)
+- **OpenStax Anatomy and Physiology 2e** and the **Vaja and Rana** review are cited as sources for facts, which carry no copyright. No text, figure or table from either is copied into this repository, so their terms — CC BY-NC-SA 4.0 for OpenStax, all rights reserved for the review — do not reach `data/`, which stays CC BY-SA 4.0. OpenStax also asks that its books not be used to train large language models without written permission.
+- **Drugs@FDA** labels are works of the US federal government and carry no copyright. The label used is for an oral solution, so its figures describe an oral dose.
 
 Cite:
 

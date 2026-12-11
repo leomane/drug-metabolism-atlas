@@ -1,19 +1,23 @@
 {
-  "schema_version": "0.1-draft",
+  "schema_version": "0.2-draft",
   "drafted": "2026-12-11",
   "drafted_by": "Claude Fable 5.2, for Drug Metabolism Atlas Step 2",
   "how_to_read_this_file": {
-    "src": "Key into `sources`. Every claim the app displays must carry one.",
-    "basis": "Used in place of `src` when the claim is standard pharmacology that no source in this file states outright. The app must not display a value whose basis is unresolved; resolve it in Step 4.",
+    "src": "Key, or list of keys, into `sources`. Every claim the app displays must carry one.",
+    "basis": "Retired in schema 0.2. A claim with no source is not in this file; src/journey/journey.test.ts fails if a `basis` field comes back.",
     "share_pct": "Approximate percentage of an oral codeine dose. [low, high] when the source gives a range, a single number when it gives one, null when unknown.",
+    "parts": "Hero-body node ids from pipeline/anatomy_parts.json that light up during a route step, in travel order.",
     "rule": "If a value is not in this file with a source, the app does not show it."
   },
   "drug": {
     "id": "codeine",
     "name": "Codeine",
     "class": "Opioid analgesic",
-    "role": "Prodrug. Codeine itself has little analgesic activity; the effect comes from the morphine made in the liver.",
-    "role_src": "ncbi_codeine",
+    "role": "Prodrug. Codeine binds the mu-opioid receptor itself, but far more weakly than morphine, so most of its effect comes from the morphine made in the liver.",
+    "role_src": [
+      "ncbi_codeine",
+      "fda_codeine_solution"
+    ],
     "pubchem_cid": null,
     "smiles": null,
     "structure_todo": "Resolve the PubChem CID and isomeric SMILES by name at build time. PubChem was unreachable from the session that drafted this file, so no identifier is asserted here."
@@ -25,69 +29,165 @@
   "route": [
     {
       "step": 1,
-      "organ": "mouth",
-      "event": "Swallowed",
-      "basis": "oral dosing"
+      "id": "swallow",
+      "title": "Swallowed",
+      "agent": "codeine",
+      "parts": [],
+      "caption": "A dose of codeine is swallowed and goes down the oesophagus to the stomach.",
+      "src": [
+        "openstax_ap2e_23_1"
+      ]
     },
     {
       "step": 2,
-      "organ": "stomach",
-      "event": "Passes through",
-      "basis": "general pharmacology, confirm in Step 4"
+      "id": "stomach",
+      "title": "Stomach",
+      "agent": "codeine",
+      "parts": [
+        "stomach"
+      ],
+      "caption": "It passes through the stomach into the small intestine.",
+      "src": [
+        "openstax_ap2e_23_1"
+      ]
     },
     {
       "step": 3,
-      "organ": "small_intestine",
-      "event": "Absorbed across the gut wall",
-      "basis": "general pharmacology, confirm in Step 4"
+      "id": "absorb",
+      "title": "Absorbed",
+      "agent": "codeine",
+      "parts": [
+        "small_intestine"
+      ],
+      "caption": "Codeine is absorbed from the gastrointestinal tract. Blood levels peak about an hour after a dose.",
+      "src": [
+        "fda_codeine_solution"
+      ],
+      "part_note": "The small intestine is lit because that is where most oral absorption happens. The source says only 'the gastrointestinal tract', so the caption does not claim more."
     },
     {
       "step": 4,
-      "organ": "hepatic_portal_vein",
-      "event": "Carried to the liver",
-      "basis": "general pharmacology, confirm in Step 4"
+      "id": "portal",
+      "title": "To the liver first",
+      "agent": "codeine",
+      "parts": [
+        "superior_mesenteric_vein",
+        "hepatic_portal_vein"
+      ],
+      "caption": "Blood from the gut drains into the portal vein, which carries it to the liver before it reaches the rest of the body.",
+      "src": [
+        "vaja_2020_drugs_liver",
+        "openstax_ap2e_20_5"
+      ]
     },
     {
       "step": 5,
-      "organ": "liver",
-      "event": "THE FORK: the dose splits between four routes",
-      "src": "ncbi_codeine",
+      "id": "fork",
+      "title": "The fork",
+      "agent": "codeine",
+      "parts": [
+        "liver"
+      ],
+      "caption": "In the liver the dose divides between competing enzymes. On average about 60% becomes codeine-6-glucuronide and only 5 to 10% becomes morphine, and that morphine share depends strongly on which CYP2D6 variants a person carries.",
+      "src": [
+        "ncbi_codeine",
+        "wikipathways_wp1604"
+      ],
       "fork": true
     },
     {
       "step": 6,
-      "organ": "blood",
-      "event": "Morphine leaves the liver in the circulation",
-      "basis": "general pharmacology, confirm in Step 4"
+      "id": "outflow",
+      "title": "Back into the blood",
+      "agent": "morphine",
+      "parts": [
+        "hepatic_vein",
+        "inferior_vena_cava"
+      ],
+      "caption": "Some of the morphine formed leaves the liver in the hepatic veins and enters the inferior vena cava. The rest is conjugated here first.",
+      "src": [
+        "vaja_2020_drugs_liver",
+        "openstax_ap2e_20_5",
+        "wikipathways_wp1604"
+      ]
     },
     {
       "step": 7,
-      "organ": "brain",
-      "event": "Morphine acts here",
-      "basis": "general pharmacology; confirm the target against ClinPGx in Step 4",
-      "site_of_action": true
+      "id": "heart_lungs",
+      "title": "Heart and lungs",
+      "agent": "morphine",
+      "parts": [
+        "heart",
+        "lung"
+      ],
+      "caption": "The vena cava returns blood to the right side of the heart, which pumps it through the lungs and back to the left side.",
+      "src": [
+        "openstax_ap2e_20_5"
+      ]
     },
     {
       "step": 8,
-      "organ": "kidney",
-      "event": "Metabolites are excreted",
-      "basis": "general pharmacology, confirm in Step 4"
+      "id": "action",
+      "title": "Site of action",
+      "agent": "morphine",
+      "parts": [
+        "brain"
+      ],
+      "caption": "Morphine acts at mu-opioid receptors in the central nervous system, the brain and the spinal cord, binding them with about 200 times the affinity of codeine. Only the brain is modelled here.",
+      "src": [
+        "ncbi_codeine"
+      ],
+      "role": "site_of_action",
+      "agent_note": "Morphine spreads through the whole body in the blood. Only its site of action is highlighted here."
+    },
+    {
+      "step": 9,
+      "id": "excretion",
+      "title": "Excreted",
+      "agent": "codeine_and_metabolites",
+      "parts": [
+        "kidney"
+      ],
+      "caption": "About 90% of a dose is cleared by the kidneys, mostly as metabolites. About a tenth of that is unchanged codeine.",
+      "src": [
+        "fda_codeine_solution"
+      ],
+      "role": "site_of_clearance"
     }
   ],
-  "organ_todo": "Organ ids here are plain slugs. Step 1 maps each to its BodyParts3D mesh and Uberon id; no Uberon id is asserted in this file because none was verified.",
   "site_of_action": {
     "organ": "brain",
     "agent": "morphine",
-    "display_colour": "coral"
+    "target": "mu-opioid receptor",
+    "target_src": "ncbi_codeine",
+    "display_colour": "coral",
+    "display_label": "Site of action"
   },
-  "site_of_clearance": {
-    "organ": "liver",
-    "display_colour": "teal"
-  },
+  "site_of_clearance": [
+    {
+      "organ": "liver",
+      "label": "Hepatic clearance",
+      "how": "Metabolism: CYP2D6, CYP3A4 and UGT2B7 turn codeine into other molecules.",
+      "src": [
+        "ncbi_codeine",
+        "wikipathways_wp1604"
+      ],
+      "display_colour": "teal"
+    },
+    {
+      "organ": "kidney",
+      "label": "Renal clearance",
+      "how": "Excretion: about 90% of a dose leaves through the kidneys.",
+      "src": [
+        "fda_codeine_solution"
+      ],
+      "display_colour": "teal"
+    }
+  ],
   "fork": {
     "organ": "liver",
     "parent": "codeine",
-    "note": "The four branches below do not sum to 100%. The rest of the dose leaves unchanged or by routes this file does not cover; the app shows that remainder as an unlabelled grey wedge rather than inventing a figure.",
+    "note": "The three sourced branches do not sum to 100%. The rest is shown as a grey wedge with no number, rather than inventing a figure.",
     "branches": [
       {
         "id": "morphine",
@@ -103,7 +203,10 @@
         "why": "The only branch that produces the analgesic effect.",
         "share_src": "ncbi_codeine",
         "enzyme_src": "wikipathways_wp1604",
-        "display": "highlight"
+        "display": "highlight",
+        "why_src": [
+          "ncbi_codeine"
+        ]
       },
       {
         "id": "codeine_6_glucuronide",
@@ -117,7 +220,10 @@
         "why": "The largest branch, and mostly inactive. It is what makes the morphine branch look small.",
         "share_src": "ncbi_codeine",
         "enzyme_src": "wikipathways_wp1604",
-        "display": "grey"
+        "display": "grey",
+        "why_src": [
+          "ncbi_codeine"
+        ]
       },
       {
         "id": "norcodeine",
@@ -133,18 +239,24 @@
         "why": "Mostly inactive.",
         "share_src": "ncbi_codeine",
         "enzyme_src": "wikipathways_wp1604",
-        "display": "grey"
+        "display": "grey",
+        "why_src": [
+          "ncbi_codeine"
+        ]
       },
       {
         "id": "remainder",
-        "product": "Unchanged codeine and other routes",
+        "product": "Not accounted for",
         "enzyme": null,
         "share_pct": null,
         "active": false,
         "matters": false,
-        "why": "Shown so the branches visibly fail to sum to 100%, which is honest.",
+        "why": "The sources above do not assign the rest of the dose. It covers minor routes this file does not cover and wide person-to-person variation, so the branches visibly fail to sum to 100%, which is honest.",
         "share_src": null,
-        "display": "grey_unlabelled"
+        "display": "grey_unaccounted",
+        "why_src": [
+          "ncbi_codeine"
+        ]
       }
     ]
   },
@@ -160,7 +272,12 @@
       "share_pct": null,
       "enzyme_src": "wikipathways_wp1604",
       "share_note": "Shares for M3G and M6G are deliberately null. The figures read during drafting may have echoed codeine's own numbers, so none is recorded. Fill in Step 4 or leave the step unquantified.",
-      "display": "secondary"
+      "display": "secondary",
+      "properties": "Morphine-6-glucuronide relieves pain. Morphine-3-glucuronide does not, and has adverse effects such as confusion. Both are cleared by the kidneys and build up when kidney function is poor.",
+      "properties_src": [
+        "ncbi_codeine",
+        "vaja_2020_drugs_liver"
+      ]
     }
   ],
   "reactions": [
@@ -261,7 +378,9 @@
       "publisher": "NCBI Bookshelf",
       "url": "https://www.ncbi.nlm.nih.gov/books/NBK100662/",
       "read": "2026-12-11",
-      "supports": "Share of the dose going to morphine (5-10%), codeine-6-glucuronide (~60%) and norcodeine (5-10%); that the other metabolites are thought to be mostly inactive."
+      "supports": "Codeine is metabolised in the liver; share of the dose going to morphine (5-10%), codeine-6-glucuronide (~60%) and norcodeine (5-10%); about 80% becomes inactive metabolites; morphine binds the mu-opioid receptor about 200 times more strongly than codeine and acts on receptors in the central nervous system; morphine-6-glucuronide is analgesic and morphine-3-glucuronide is not. CYP2D6 poor metabolisers convert little codeine to morphine and get little pain relief, while ultrarapid metabolisers make much more.",
+      "authors": "Dean L, Kane M",
+      "updated": "2026-07-06"
     },
     "wikipathways_wp1604": {
       "title": "Codeine and morphine metabolism (WP1604)",
@@ -291,12 +410,119 @@
       "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4335244",
       "read": "2026-12-11",
       "supports": "Thioridazine is a substrate and quinidine, quinine, ajmalicine and prinomastat are inhibitors; the thioridazine sites of metabolism sit about 7 A from the heme iron; resolutions of the sibling entries."
+    },
+    "fda_codeine_solution": {
+      "title": "Codeine Sulfate Oral Solution, prescribing information (West-Ward, October 2019)",
+      "publisher": "U.S. Food and Drug Administration (Drugs@FDA)",
+      "url": "https://www.accessdata.fda.gov/drugsatfda_docs/label/2019/202245s008lbl.pdf",
+      "read": "2026-12-11",
+      "supports": "Codeine is absorbed from the gastrointestinal tract, with peak plasma concentration about 60 minutes after a dose; about 90% of the dose is excreted through the kidneys, about 10% of it as unchanged codeine.",
+      "dosage_form_note": "The label is for an oral solution, so the figures are for an oral dose."
+    },
+    "vaja_2020_drugs_liver": {
+      "title": "Drugs and the liver",
+      "authors": "Vaja R, Rana M",
+      "publisher": "Anaesthesia and Intensive Care Medicine 21(10):517-523 (2020)",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7508170/",
+      "doi": "10.1016/j.mpaic.2020.07.001",
+      "read": "2026-12-11",
+      "supports": "The portal veins take blood from the gut straight to the liver, which allows first-pass metabolism before drugs reach the systemic circulation; blood leaves the liver by the hepatic veins and returns to the heart through the inferior vena cava; codeine becomes morphine in the liver by CYP2D6; morphine-6- and morphine-3-glucuronide are excreted by the kidneys. Morphine-6-glucuronide has potent analgesic properties while morphine-3-glucuronide has none but has adverse effects such as confusion; both accumulate in renal failure."
+    },
+    "openstax_ap2e_20_5": {
+      "title": "Anatomy and Physiology 2e, section 20.5: Circulatory Pathways",
+      "authors": "Betts JG, Young KA, Wise JA, et al.",
+      "publisher": "OpenStax (2022)",
+      "url": "https://openstax.org/books/anatomy-and-physiology-2e/pages/20-5-circulatory-pathways",
+      "read": "2026-12-11",
+      "supports": "The superior mesenteric and splenic veins join to form the hepatic portal vein, which carries blood from the stomach and intestines to the liver; the hepatic veins drain into the inferior vena cava, which empties into the right atrium; the right ventricle pumps blood through the pulmonary arteries to the lungs, and the pulmonary veins return it to the left atrium."
+    },
+    "openstax_ap2e_23_1": {
+      "title": "Anatomy and Physiology 2e, section 23.1: Overview of the Digestive System",
+      "authors": "Betts JG, Young KA, Wise JA, et al.",
+      "publisher": "OpenStax (2022)",
+      "url": "https://openstax.org/books/anatomy-and-physiology-2e/pages/23-1-overview-of-the-digestive-system",
+      "read": "2026-12-11",
+      "supports": "The alimentary canal runs from the mouth through the pharynx, oesophagus and stomach to the small intestine; most absorption happens in the small intestine, and blood from it drains into the hepatic portal system and on to the liver."
+    },
+    "liu_2021_cyp_livers": {
+      "title": "Expression of cytochrome P450 isozyme transcripts and activities in human livers",
+      "authors": "Liu J, Lu YF, Corton JC, Klaassen CD",
+      "publisher": "Xenobiotica 51(3):279-286 (2021)",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8215780/",
+      "doi": "10.1080/00498254.2020.1867929",
+      "read": "2026-12-11",
+      "read_via": "PubMed (abstract)",
+      "supports": "In 100 human liver samples, females had higher CYP3A4 activity than males; no sex difference in CYP2D6 activity is reported."
+    },
+    "trenaman_2021_sex_age_cyp": {
+      "title": "The role of sex, age and genetic polymorphisms of CYP enzymes on the pharmacokinetics of anticholinergic drugs",
+      "authors": "Trenaman SC, Bowles SK, Andrew MK, Goralski K",
+      "publisher": "Pharmacology Research & Perspectives 9(3):e00775 (2021)",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8130657/",
+      "doi": "10.1002/prp2.775",
+      "read": "2026-12-11",
+      "read_via": "PubMed (abstract)",
+      "supports": "Sex-related pharmacokinetic differences include reduced glucuronidation and reduced renal clearance in women; CYP2D6 poor-metaboliser status further changes drug exposure."
     }
   },
   "todo": [
-    "Resolve the PubChem CID and isomeric SMILES for codeine and morphine; PubChem was not reachable when this file was drafted.",
-    "Map each organ slug to its BodyParts3D mesh and Uberon id in Step 1.",
-    "Confirm every claim marked `basis` against ClinPGx or the FDA tables in Step 4, or stop displaying it.",
-    "Name morphine's target explicitly once sourced; the route currently says only that morphine acts in the brain."
-  ]
+    "Resolve the PubChem CID and isomeric SMILES for codeine and morphine (Step 2 task 6); PubChem is not reachable from the cloud container.",
+    "Compute the O-demethylation highlight atoms from those structures with RDKit (Step 2 task 6), never by hand.",
+    "Add the oesophagus and the arteries that carry blood to the brain and the kidneys (Step 2 task 2), then put them in the route's parts.",
+    "Give M3G and M6G shares a source in Step 4, or leave that step unquantified.",
+    "Fill the CYP2D6 expression layer and add Uberon ids in Step 4.",
+    "Fable 5.2 check on the sex_differences block, and confirm the Park 2021 (doi 10.1111/jcpt.13507) citation from the sex-differences thread, which did not resolve from this container, before either is shown."
+  ],
+  "revised": "2026-12-11",
+  "revised_by": "Claude Opus 5.5, Step 2 task 1 (route sourced and tied to the hero body)",
+  "reviewed_by": "Claude Fable 5.2, 2026-12-11 (route captions, fork wording, clearance terms)",
+  "clearance_note": "Metabolism changes the molecule; excretion removes it from the body. Both are clearance.",
+  "variation": {
+    "gene": "CYP2D6",
+    "headline": "How much morphine a person makes from codeine depends on which CYP2D6 variants they carry.",
+    "phenotypes": [
+      {
+        "name": "Poor metaboliser",
+        "effect": "Very little codeine becomes morphine, so there is little or no pain relief."
+      },
+      {
+        "name": "Ultrarapid metaboliser",
+        "effect": "An unusually large share becomes morphine, which raises the risk of serious harm."
+      }
+    ],
+    "src": [
+      "ncbi_codeine"
+    ],
+    "shown_as": "An aside beside the fork view, not a branch of its own."
+  },
+  "sex_differences": {
+    "status": "Draft, not shown in v1. Written for the planned \"Does sex matter?\" panel, and it needs a Fable 5.2 accuracy check before it appears on screen.",
+    "headline": "No sex difference in CYP2D6 activity has been reported, so the morphine branch is not expected to differ. Two other steps may: on average, women show lower glucuronidation and lower renal clearance.",
+    "findings": [
+      {
+        "claim": "A study of 100 human livers found higher CYP3A4 activity in women, and reported no sex difference in CYP2D6 activity.",
+        "bears_on": [
+          "fork"
+        ],
+        "src": [
+          "liu_2021_cyp_livers"
+        ]
+      },
+      {
+        "claim": "A review of age and sex effects reports that women have, on average, reduced glucuronidation and reduced renal clearance, the two routes that carry most of a codeine dose.",
+        "bears_on": [
+          "fork",
+          "excretion"
+        ],
+        "src": [
+          "trenaman_2021_sex_age_cyp"
+        ]
+      }
+    ],
+    "caveat": "These are averages across groups, not predictions for one person. For codeine, which CYP2D6 variants someone carries matters far more.",
+    "caveat_src": [
+      "ncbi_codeine"
+    ],
+    "model_note": "The hero body is a single male-derived BodyParts3D model. Showing a female model is on the roadmap, not in v1."
+  }
 }
