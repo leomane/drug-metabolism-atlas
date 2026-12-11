@@ -1,3 +1,5 @@
+import SceneView from './scene/SceneView';
+
 const ACCENTS = ['--teal', '--gold', '--coral', '--lavender'] as const;
 
 export default function App() {
@@ -12,6 +14,7 @@ export default function App() {
           ))}
         </div>
       </header>
+      <SceneView />
     </main>
   );
 }
