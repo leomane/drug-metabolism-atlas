@@ -91,6 +91,12 @@ export function validateJourney(journey: Journey, partIds: readonly string[]): s
       for (const step of finding.bears_on) {
         if (!ids.has(step)) problems.push(`sex_differences.findings[${index}]: "${step}" is not a route step`);
       }
+      // Every finding says how strong it is and what it cannot show, so a general
+      // result or one about another drug can never read as a fact about this one.
+      if (!['measured', 'inferred', 'context'].includes(finding.strength)) {
+        problems.push(`sex_differences.findings[${index}]: strength must be measured, inferred or context`);
+      }
+      if (!finding.limit) problems.push(`sex_differences.findings[${index}]: no limit given`);
     }
   }
 

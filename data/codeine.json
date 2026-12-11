@@ -463,6 +463,26 @@
       "read": "2026-12-11",
       "read_via": "PubMed (abstract)",
       "supports": "Sex-related pharmacokinetic differences include reduced glucuronidation and reduced renal clearance in women; CYP2D6 poor-metaboliser status further changes drug exposure."
+    },
+    "park_2021_cyp2d6_age_gender": {
+      "title": "Effects of age and gender on the cytochrome P450 2D6 activity in a Korean population",
+      "authors": "Park PW, Seo YH, Ahn JY, Kim KA, Park JY",
+      "publisher": "Journal of Clinical Pharmacy and Therapeutics 46(6):1659-1664 (2021)",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/34355409/",
+      "doi": "10.1111/jcpt.13507",
+      "read": "2026-12-11",
+      "read_via": "PubMed (abstract)",
+      "supports": "In 60 young and 60 older healthy Korean adults given oral dextromethorphan, the metabolic ratio showed no statistically significant effect of age or gender on CYP2D6 activity."
+    },
+    "niesters_2010_opioid_sex": {
+      "title": "Do sex differences exist in opioid analgesia? A systematic review and meta-analysis of human experimental and clinical studies",
+      "authors": "Niesters M, Dahan A, Kest B, Zacny J, Stijnen T, Aarts L, Sarton E",
+      "publisher": "Pain 151(1):61-68 (2010)",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/20692097/",
+      "doi": "10.1016/j.pain.2010.06.012",
+      "read": "2026-12-11",
+      "read_via": "PubMed (abstract)",
+      "supports": "Across patient-controlled analgesia studies with morphine and experimental pain studies with mu-opioids, analgesia was greater in women; the evidence for non-morphine opioids is weaker."
     }
   },
   "todo": [
@@ -471,7 +491,7 @@
     "Add the oesophagus and the arteries that carry blood to the brain and the kidneys (Step 2 task 2), then put them in the route's parts.",
     "Give M3G and M6G shares a source in Step 4, or leave that step unquantified.",
     "Fill the CYP2D6 expression layer and add Uberon ids in Step 4.",
-    "Fable 5.2 check on the sex_differences block, and confirm the Park 2021 (doi 10.1111/jcpt.13507) citation from the sex-differences thread, which did not resolve from this container, before either is shown."
+    "Fable 5.2 check on the sex_differences block before any of it is shown."
   ],
   "revised": "2026-12-11",
   "revised_by": "Claude Opus 5.5, Step 2 task 1 (route sourced and tied to the hero body)",
@@ -497,29 +517,55 @@
   },
   "sex_differences": {
     "status": "Draft, not shown in v1. Written for the planned \"Does sex matter?\" panel, and it needs a Fable 5.2 accuracy check before it appears on screen.",
-    "headline": "No sex difference in CYP2D6 activity has been reported, so the morphine branch is not expected to differ. Two other steps may: on average, women show lower glucuronidation and lower renal clearance.",
+    "headline": "No study has shown a sex difference in codeine's own pharmacokinetics or in codeine analgesia. Two phenotyping and liver-bank studies find no sex effect on CYP2D6 activity, the enzyme that makes morphine, so the morphine branch is not expected to differ.",
     "findings": [
       {
-        "claim": "A study of 100 human livers found higher CYP3A4 activity in women, and reported no sex difference in CYP2D6 activity.",
+        "claim": "In 120 healthy Korean adults, the dextromethorphan metabolic ratio showed no statistically significant effect of age or sex on CYP2D6 activity.",
         "bears_on": [
           "fork"
         ],
+        "strength": "measured",
+        "limit": "One population, and a probe drug rather than codeine.",
+        "src": [
+          "park_2021_cyp2d6_age_gender"
+        ]
+      },
+      {
+        "claim": "In 100 human livers, CYP3A4 activity was higher in women, and no sex difference in CYP2D6 activity was reported.",
+        "bears_on": [
+          "fork"
+        ],
+        "strength": "measured",
+        "limit": "A liver bank, so it measures enzymes rather than what a dose does in a person.",
         "src": [
           "liu_2021_cyp_livers"
         ]
       },
       {
-        "claim": "A review of age and sex effects reports that women have, on average, reduced glucuronidation and reduced renal clearance, the two routes that carry most of a codeine dose.",
+        "claim": "Women have, on average, reduced glucuronidation and reduced renal clearance, the two routes that carry most of a codeine dose.",
         "bears_on": [
           "fork",
           "excretion"
         ],
+        "strength": "inferred",
+        "limit": "A general statement about pharmacokinetics in women, not a codeine measurement. Nothing here shows a sex difference in codeine itself.",
         "src": [
           "trenaman_2021_sex_age_cyp"
         ]
+      },
+      {
+        "claim": "A meta-analysis of opioid analgesia found greater morphine analgesia in women, in both patient-controlled analgesia and experimental pain studies.",
+        "bears_on": [
+          "action"
+        ],
+        "strength": "context",
+        "limit": "About morphine given as a drug, not about codeine. Context only.",
+        "src": [
+          "niesters_2010_opioid_sex"
+        ]
       }
     ],
-    "caveat": "These are averages across groups, not predictions for one person. For codeine, which CYP2D6 variants someone carries matters far more.",
+    "caveat": "These are averages across groups, not predictions for one person. For codeine, which CYP2D6 variants someone carries matters far more than their sex.",
     "caveat_src": [
       "ncbi_codeine"
     ],

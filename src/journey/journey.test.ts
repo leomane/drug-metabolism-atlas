@@ -62,9 +62,16 @@ describe('codeine journey data', () => {
     const sex = CODEINE.sex_differences!;
     expect(sex.status).toMatch(/not shown/i);
     expect(sex.findings.length).toBeGreaterThan(0);
+    // A finding about another drug, or a general one, must say so.
+    for (const finding of sex.findings) expect(finding.limit).not.toBe('');
+    expect(sex.findings.filter((finding) => finding.strength === 'measured').length).toBeGreaterThan(0);
+
     const journey = copy();
     journey.sex_differences!.findings[0].bears_on = ['no_such_step'];
-    expect(validateJourney(journey, partIds)).toContain('sex_differences.findings[0]: "no_such_step" is not a route step');
+    journey.sex_differences!.findings[1].limit = '';
+    const problems = validateJourney(journey, partIds);
+    expect(problems).toContain('sex_differences.findings[0]: "no_such_step" is not a route step');
+    expect(problems).toContain('sex_differences.findings[1]: no limit given');
   });
 
   it('flags a part the hero body does not have', () => {

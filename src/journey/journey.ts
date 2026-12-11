@@ -82,7 +82,19 @@ export interface ClearanceSite {
 export interface SexDifferences {
   status: string;
   headline: string;
-  findings: { claim: string; bears_on: string[]; src: SourceKey[] }[];
+  findings: {
+    claim: string;
+    bears_on: string[];
+    /**
+     * measured: this drug's own enzymes or pathway were measured.
+     * inferred: a general pharmacokinetic finding we reason from.
+     * context: about a related drug, shown as background only.
+     */
+    strength: 'measured' | 'inferred' | 'context';
+    /** What this finding cannot show, in one sentence. */
+    limit: string;
+    src: SourceKey[];
+  }[];
   caveat: string;
   caveat_src: SourceKey[];
   model_note: string;
