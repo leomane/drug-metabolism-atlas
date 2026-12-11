@@ -28,6 +28,8 @@ export interface JourneyStep {
   /** Hero-body part ids this step lights. */
   parts: string[];
   role?: 'site_of_action' | 'site_of_clearance';
+  /** Set on the step where the dose splits, which shows the fork view. */
+  fork?: true;
   partNote?: string;
   agentNote?: string;
   sources: Source[];
@@ -68,6 +70,7 @@ export function journeySteps(journey: Journey = CODEINE, path: JourneyPath = COD
       agent: step.agent,
       parts: step.parts,
       role: step.role,
+      ...(step.fork ? { fork: step.fork } : {}),
       partNote: step.part_note,
       agentNote: step.agent_note,
       sources,

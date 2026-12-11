@@ -104,6 +104,8 @@ export interface SexDifferences {
 export interface Variation {
   gene: string;
   headline: string;
+  /** Which phenotype most people have, so the two outliers below don't read as the norm. */
+  typical: string;
   phenotypes: { name: string; effect: string }[];
   src: SourceKey[];
 }

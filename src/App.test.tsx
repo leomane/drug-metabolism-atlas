@@ -8,6 +8,8 @@ import type { GlassSceneOptions, PartSummary } from './scene/GlassScene';
 const dispose = vi.fn();
 const select = vi.fn();
 const highlight = vi.fn();
+const pauseJourney = vi.fn();
+const goToStep = vi.fn();
 const PARTS: PartSummary[] = [
   { id: 'brain', label: 'Brain', kind: 'organ', hue: '#b8a6ff' },
   { id: 'liver', label: 'Liver', kind: 'organ', hue: '#f5c451' },
@@ -27,7 +29,7 @@ describe('app shell', () => {
     unmount?.();
     unmount = undefined;
     document.body.innerHTML = '';
-    for (const mock of [dispose, select, highlight]) mock.mockClear();
+    for (const mock of [dispose, select, highlight, pauseJourney, goToStep]) mock.mockClear();
   });
 
   /** Mount the app over a scene stub whose body has loaded; returns the root and the scene's callbacks. */
@@ -36,7 +38,15 @@ describe('app shell', () => {
     let options!: GlassSceneOptions;
     vi.mocked(GlassScene.create).mockImplementationOnce(async (_host, given) => {
       options = given ?? {};
-      return { backend: 'webgl2', bodyLoaded: Promise.resolve(PARTS), dispose, select, highlight } as never;
+      return {
+        backend: 'webgl2',
+        bodyLoaded: Promise.resolve(PARTS),
+        dispose,
+        select,
+        highlight,
+        pauseJourney,
+        goToStep,
+      } as never;
     });
     const root = document.createElement('div');
     document.body.append(root);
@@ -190,5 +200,131 @@ describe('app shell', () => {
       ['adapted', '/anatomy/LICENSE'],
     ]);
     expect(credit?.querySelector('abbr')?.getAttribute('title')).toBe('The Database Center for Life Science');
+  });
+});
+
+describe('the fork, on screen', () => {
+  let unmount: (() => void) | undefined;
+
+  afterEach(() => {
+    unmount?.();
+    unmount = undefined;
+    document.body.innerHTML = '';
+  });
+
+  /** Mount the app and tell it the journey has reached a step. */
+  async function atStep(step: number) {
+    const { GlassScene } = await import('./scene/GlassScene');
+    let options!: GlassSceneOptions;
+    vi.mocked(GlassScene.create).mockImplementationOnce(async (_host, given) => {
+      options = given ?? {};
+      return { backend: 'webgl2', bodyLoaded: Promise.resolve(PARTS), dispose, pauseJourney, goToStep } as never;
+    });
+    const root = document.createElement('div');
+    document.body.append(root);
+    unmount = render(() => <App />, root);
+    await vi.waitFor(() => expect(options.onJourney).toBeTypeOf('function'));
+    options.onJourney?.({ step, playing: true, ended: false, reducedMotion: false });
+    await vi.waitFor(() => expect(root.querySelector('.journey h2')).not.toBeNull());
+    return root;
+  }
+
+  it('shows the bar only on the step where the dose splits', async () => {
+    const liver = await atStep(5);
+    expect(liver.querySelector('.journey h2')?.textContent).toBe('The fork');
+    expect(liver.querySelector('.fork-bar')).not.toBeNull();
+    unmount?.();
+    document.body.innerHTML = '';
+    const stomach = await atStep(2);
+    expect(stomach.querySelector('.fork-bar')).toBeNull();
+  });
+
+  it('draws every branch to its share, and the branch that matters in coral', async () => {
+    const root = await atStep(5);
+    const bands = [...root.querySelectorAll<HTMLElement>('.fork-band')];
+    expect(bands.map((band) => band.dataset.band)).toEqual([
+      'morphine',
+      'codeine_6_glucuronide',
+      'norcodeine',
+      'remainder',
+    ]);
+    // The widths are the shares: 10, 60, 10 and the 20 left unaccounted for.
+    expect(bands.map((band) => band.style.flexGrow)).toEqual(['10', '60', '10', '20']);
+    const morphine = bands[0];
+    expect(morphine.dataset.display).toBe('highlight');
+    expect(morphine.style.getPropertyValue('--band')).toBe('#ff7a6b');
+    // Morphine's band is a sliver next to the one that does nothing.
+    expect(Number(bands[1].style.flexGrow)).toBeGreaterThan(Number(morphine.style.flexGrow) * 5);
+  });
+
+  it('hatches the uncertain tail of a range and nothing else', async () => {
+    const root = await atStep(5);
+    const hatched = [...root.querySelectorAll<HTMLElement>('.fork-band')].filter((band) =>
+      band.querySelector('.fork-unsure'),
+    );
+    expect(hatched.map((band) => band.dataset.band)).toEqual(['morphine', 'norcodeine', 'remainder']);
+    // 5 to 10%: certain up to half the band's width, hatched above it.
+    expect(root.querySelector<HTMLElement>('[data-band="morphine"] .fork-unsure')?.style.left).toBe('50%');
+    // Nothing is accounted for in the last band, so all of it is hatched.
+    expect(root.querySelector<HTMLElement>('[data-band="remainder"] .fork-unsure')?.style.left).toBe('0%');
+  });
+
+  it('puts no number on the share nobody has accounted for, and says why', async () => {
+    const root = await atStep(5);
+    const rows = [...root.querySelectorAll('.fork-keys li')];
+    expect(rows).toHaveLength(4);
+    const rest = rows[3];
+    expect(rest.querySelector('.fork-product')?.textContent).toBe('Other routes, not accounted for');
+    expect(rest.querySelector('.fork-share')?.textContent).not.toMatch(/\d/);
+    expect(rest.querySelector('.fork-enzyme')).toBeNull();
+    expect(root.querySelector('.fork figcaption')?.textContent).toContain('do not sum to 100%');
+    // And it says what it is not, so it cannot be read as codeine that was never touched.
+    expect(rest.textContent).toContain('not unchanged codeine');
+    // The hatching means one thing, and the panel says what.
+    expect(root.querySelector('.fork-legend')?.textContent).toContain('do not pin down');
+  });
+
+  it('names the enzyme behind each sourced branch', async () => {
+    const root = await atStep(5);
+    const enzymes = [...root.querySelectorAll('.fork-keys .fork-enzyme')].map((span) => span.textContent);
+    expect(enzymes).toEqual(['CYP2D6 · O-demethylation', 'UGT2B7 · Glucuronidation', 'CYP3A4 · N-demethylation']);
+  });
+
+  it('keeps CYP2D6 as an aside beside the bar, not a branch of it', async () => {
+    const root = await atStep(5);
+    const aside = root.querySelector('.fork-variation');
+    expect(aside?.querySelector('h3')?.textContent).toBe('CYP2D6');
+    expect(aside?.textContent).toContain('Poor metaboliser');
+    expect(aside?.textContent).toContain('Ultrarapid metaboliser');
+    // Most people are neither, and the aside says so before naming the outliers.
+    expect(aside?.querySelector('.fork-typical')?.textContent).toContain('normal metabolisers');
+    // It sits outside the bar, so no band belongs to it.
+    expect(aside?.querySelector('.fork-band')).toBeNull();
+  });
+
+  it('cites the sources for the shares, the enzymes and the aside, each once', async () => {
+    const root = await atStep(5);
+    const links = [...root.querySelectorAll<HTMLAnchorElement>('.journey-sources a')];
+    expect(links.length).toBeGreaterThanOrEqual(2);
+    for (const link of links) expect(link.href).toMatch(/^https:\/\//);
+    expect(links.map((link) => link.textContent).join(' ')).toMatch(/WikiPathways/i);
+    // The step and the fork lean on the same places, and each is linked once.
+    expect(new Set(links.map((link) => link.href)).size).toBe(links.length);
+    // The fork keeps no source row of its own.
+    expect(root.querySelector('.fork .journey-sources')).toBeNull();
+  });
+
+  it('dims the other branches while one is read', async () => {
+    const root = await atStep(5);
+    const row = root.querySelector('.fork-keys li')!;
+    row.dispatchEvent(new Event('pointerenter'));
+    await vi.waitFor(() =>
+      expect(root.querySelector('[data-band="codeine_6_glucuronide"]')?.hasAttribute('data-dim')).toBe(true),
+    );
+    expect(root.querySelector('[data-band="morphine"]')?.hasAttribute('data-dim')).toBe(false);
+    row.dispatchEvent(new Event('pointerleave'));
+    await vi.waitFor(() =>
+      expect(root.querySelector('[data-band="codeine_6_glucuronide"]')?.hasAttribute('data-dim')).toBe(false),
+    );
   });
 });

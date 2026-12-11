@@ -210,7 +210,7 @@
         ],
         "active": true,
         "matters": true,
-        "why": "The only branch that produces the analgesic effect.",
+        "why": "The branch the pain relief depends on: codeine binds the opioid receptor only weakly itself.",
         "share_src": "ncbi_codeine",
         "enzyme_src": "wikipathways_wp1604",
         "display": "highlight",
@@ -256,16 +256,17 @@
       },
       {
         "id": "remainder",
-        "product": "Not accounted for",
+        "product": "Other routes, not accounted for",
         "enzyme": null,
         "share_pct": null,
         "active": false,
         "matters": false,
-        "why": "The sources above do not assign the rest of the dose. It covers minor routes this file does not cover and wide person-to-person variation, so the branches visibly fail to sum to 100%, which is honest.",
+        "why": "The sources above do not assign the rest of the dose. It covers other inactive metabolites and wide person-to-person variation, so the branches visibly fail to sum to 100%, which is honest. It is not unchanged codeine: that leaves by the kidneys, at the last step.",
         "share_src": null,
         "display": "grey_unaccounted",
         "why_src": [
-          "ncbi_codeine"
+          "ncbi_codeine",
+          "fda_codeine_solution"
         ]
       }
     ]
@@ -534,14 +535,15 @@
   "variation": {
     "gene": "CYP2D6",
     "headline": "How much morphine a person makes from codeine depends on which CYP2D6 variants they carry.",
+    "typical": "Most people are normal metabolisers, 43 to 67% by this source's count. The two below are the outliers, and how common each one is differs widely between populations.",
     "phenotypes": [
       {
         "name": "Poor metaboliser",
-        "effect": "Very little codeine becomes morphine, so there is little or no pain relief."
+        "effect": "Very little codeine becomes morphine, so codeine gives little or no pain relief. The guidance is a different painkiller, not a larger dose."
       },
       {
         "name": "Ultrarapid metaboliser",
-        "effect": "An unusually large share becomes morphine, which raises the risk of serious harm."
+        "effect": "An unusually large share becomes morphine, which can cause opioid toxicity and dangerously slow breathing. It is why codeine is not given to children after tonsil surgery, and not while breastfeeding."
       }
     ],
     "src": [

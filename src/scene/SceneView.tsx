@@ -1,9 +1,13 @@
 import { createMemo, createSignal, For, onCleanup, onMount, Show } from 'solid-js';
 import type { Backend, FrameStats, GlassScene, JourneyState, PartSummary } from './GlassScene';
 import { AGENT_LABEL, PACE_NOTE, journeySteps } from '../journey/steps';
+import ForkView from './ForkView';
+import { forkCitations } from '../journey/fork';
 import { ACCENT_CSS } from './accents';
 
 const STEPS = journeySteps();
+/** The shares, the enzymes and the CYP2D6 aside all cite something; the fork step shows them too. */
+const FORK_SOURCES = forkCitations();
 /** Shown in place of the pace note when the browser asks for reduced motion. */
 const REDUCED_NOTE = 'Your browser asks for reduced motion, so nothing moves on its own. Each step shows where the dose ends up.';
 /** Which accent a step's own role wears, if any. */
@@ -74,6 +78,18 @@ export default function SceneView() {
 
   const labelOf = (id: string | null) => parts().find((part) => part.id === id)?.label;
   const step = createMemo(() => STEPS.find((candidate) => candidate.step === journey()?.step));
+  /** The step's sources, plus any the fork adds, each link once. */
+  const sources = createMemo(() => {
+    const current = step();
+    if (!current) return [];
+    const shown = current.sources.map((source) => ({ title: source.publisher ?? source.title, url: source.url }));
+    if (current.fork) {
+      for (const cited of FORK_SOURCES) {
+        if (!shown.some((seen) => seen.url === cited.url)) shown.push({ title: cited.title, url: cited.url });
+      }
+    }
+    return shown;
+  });
   const accent = createMemo(() => {
     const role = step()?.role;
     return role ? ACCENT_CSS[ROLE_ACCENT[role]] : undefined;
@@ -263,25 +279,30 @@ export default function SceneView() {
                 )}
               </For>
             </ol>
-            <p class="journey-count">
-              Step {current().step} of {STEPS.length}
-              <span class="journey-agent" style={{ color: accent() }}>
-                {AGENT_LABEL[current().agent]}
-              </span>
-            </p>
-            <h2 style={{ color: accent() }}>{current().title}</h2>
-            <p class="journey-caption">{current().caption}</p>
-            <Show when={current().partNote}>{(note) => <p class="journey-note">{note()}</p>}</Show>
-            <Show when={current().agentNote}>{(note) => <p class="journey-note">{note()}</p>}</Show>
-            <p class="journey-sources">
-              <For each={current().sources}>
-                {(source) => (
-                  <a href={source.url} target="_blank" rel="noopener">
-                    {source.publisher ?? source.title}
-                  </a>
-                )}
-              </For>
-            </p>
+            <div class="journey-body">
+              <p class="journey-count">
+                Step {current().step} of {STEPS.length}
+                <span class="journey-agent" style={{ color: accent() }}>
+                  {AGENT_LABEL[current().agent]}
+                </span>
+              </p>
+              <h2 style={{ color: accent() }}>{current().title}</h2>
+              <p class="journey-caption">{current().caption}</p>
+              <Show when={current().partNote}>{(note) => <p class="journey-note">{note()}</p>}</Show>
+              <Show when={current().agentNote}>{(note) => <p class="journey-note">{note()}</p>}</Show>
+              <Show when={current().fork}>
+                <ForkView />
+              </Show>
+              <p class="journey-sources">
+                <For each={sources()}>
+                  {(source) => (
+                    <a href={source.url} target="_blank" rel="noopener">
+                      {source.title}
+                    </a>
+                  )}
+                </For>
+              </p>
+            </div>
             <div class="journey-controls">
               <button type="button" onClick={() => moveStep(-1)} disabled={current().step === STEPS[0].step}>
                 Back

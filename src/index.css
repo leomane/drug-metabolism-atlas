@@ -258,10 +258,24 @@ body {
   transform: translateY(-50%);
   width: min(320px, 34vw);
   max-height: calc(100% - 64px);
-  overflow-y: auto;
+  /* The rail and the controls stay put; only the words between them scroll,
+     so the fork can be as long as it needs without hiding Play and Next. */
+  display: flex;
+  flex-direction: column;
   font-family: var(--font-mono);
   font-size: 0.75rem;
   line-height: 1.6;
+}
+
+.journey-body {
+  min-height: 0;
+  overflow-y: auto;
+  padding-bottom: 14px;
+  /* The fade falls on that padding, so it only ever softens a line cut off
+     by the scroll, never the last line of a panel that fits. */
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 14px), transparent);
+  scrollbar-width: thin;
+  scrollbar-color: rgba(154, 165, 177, 0.35) transparent;
 }
 
 .journey h2 {
@@ -274,6 +288,7 @@ body {
 }
 
 .journey-rail {
+  flex: none;
   display: flex;
   gap: 6px;
   list-style: none;
@@ -351,6 +366,7 @@ body {
 }
 
 .journey-controls {
+  flex: none;
   display: flex;
   gap: 6px;
   margin-top: 14px;
@@ -394,6 +410,174 @@ body {
   font-size: 0.62rem;
   line-height: 1.5;
   opacity: 0.75;
+}
+
+/* The fork: what one dose becomes, drawn to scale */
+.fork {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid rgba(154, 165, 177, 0.22);
+}
+
+.fork-bar {
+  display: flex;
+  gap: 2px;
+  height: 20px;
+}
+
+.fork-band {
+  position: relative;
+  /* The width is the share: flex-grow carries it, so nothing rounds it away. */
+  flex-basis: 0;
+  min-width: 2px;
+  border-radius: 2px;
+  background: rgba(154, 165, 177, 0.3);
+  transition: opacity 120ms ease-out;
+}
+
+.fork-band[data-display='highlight'] {
+  background: var(--band);
+}
+
+/* The dose the sources do not account for: present, and visibly not a figure. */
+.fork-band[data-display='grey_unaccounted'] {
+  background: rgba(154, 165, 177, 0.12);
+  box-shadow: inset 0 0 0 1px rgba(154, 165, 177, 0.3);
+}
+
+/* A range above its smaller figure, hatched so it never passes for a number. */
+.fork-unsure {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  background-image: repeating-linear-gradient(
+    135deg,
+    rgba(11, 15, 20, 0.6) 0 2px,
+    transparent 2px 5px
+  );
+}
+
+.fork-legend {
+  margin-top: 8px;
+  color: var(--ink-dim);
+  font-size: 0.62rem;
+  line-height: 1.5;
+  opacity: 0.85;
+}
+
+.fork-keys {
+  list-style: none;
+  margin-top: 10px;
+}
+
+.fork-keys li {
+  display: grid;
+  grid-template-columns: 8px 1fr auto;
+  column-gap: 8px;
+  padding: 5px 0;
+  transition: opacity 120ms ease-out;
+}
+
+.fork-keys li + li {
+  border-top: 1px solid rgba(154, 165, 177, 0.14);
+}
+
+.fork-band[data-dim],
+.fork-keys li[data-dim] {
+  opacity: 0.4;
+}
+
+.fork-swatch {
+  width: 8px;
+  height: 8px;
+  margin-top: 4px;
+  border-radius: 2px;
+  background: rgba(154, 165, 177, 0.3);
+}
+
+.fork-swatch[data-display='highlight'] {
+  background: var(--band);
+}
+
+.fork-swatch[data-display='grey_unaccounted'] {
+  background: none;
+  box-shadow: inset 0 0 0 1px rgba(154, 165, 177, 0.45);
+}
+
+.fork-product {
+  color: var(--ink);
+}
+
+.fork-share {
+  color: var(--ink-dim);
+  font-size: 0.68rem;
+  text-align: right;
+}
+
+.fork-enzyme,
+.fork-why {
+  grid-column: 2 / -1;
+  color: var(--ink-dim);
+}
+
+.fork-enzyme {
+  font-size: 0.6rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  opacity: 0.85;
+}
+
+.fork-why {
+  font-size: 0.66rem;
+  line-height: 1.5;
+  margin-top: 2px;
+}
+
+/* The CYP2D6 aside: it moves the morphine band, but it is not a branch. */
+.fork-variation {
+  margin-top: 12px;
+  padding: 8px 10px;
+  border: 1px solid rgba(154, 165, 177, 0.22);
+  border-radius: 4px;
+}
+
+.fork-variation h3 {
+  font-family: var(--font-mono);
+  font-size: 0.6rem;
+  font-weight: 400;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ink-dim);
+}
+
+.fork-variation p {
+  margin-top: 4px;
+  font-size: 0.7rem;
+}
+
+.fork-variation .fork-typical {
+  margin-top: 6px;
+  font-size: 0.66rem;
+  color: var(--ink-dim);
+}
+
+.fork-variation dl {
+  margin-top: 8px;
+  font-size: 0.66rem;
+  line-height: 1.5;
+}
+
+.fork-variation dt {
+  color: var(--ink);
+}
+
+.fork-variation dd + dt {
+  margin-top: 6px;
+}
+
+.fork-variation dd {
+  color: var(--ink-dim);
 }
 
 /* Narrow screens: the list becomes a row along the bottom */
@@ -443,6 +627,11 @@ body {
     padding: 10px 12px;
     border-radius: 6px;
     background: rgba(11, 15, 20, 0.82);
+  }
+
+  /* The fork needs room for its key: a bar with nothing named means nothing. */
+  .journey:has(.fork) {
+    max-height: 68%;
   }
 
   .journey-pace {
