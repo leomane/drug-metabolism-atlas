@@ -9,8 +9,9 @@ export default defineConfig({
     alias: [{ find: /^three$/, replacement: 'three/webgpu' }],
   },
   build: {
-    // three.js's WebGPU build is ~890 kB minified (~245 kB gzip). It loads
-    // lazily after the title paints, so warn only above that.
-    chunkSizeWarningLimit: 1000,
+    // The scene chunk is three.js's WebGPU build (~890 kB minified) plus
+    // GLTFLoader, the meshopt decoder and OrbitControls: ~1,030 kB, ~285 kB
+    // gzip. It loads lazily after the title paints, so warn only above that.
+    chunkSizeWarningLimit: 1100,
   },
 });

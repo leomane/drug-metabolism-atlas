@@ -1,10 +1,19 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'solid-js/web';
 import App from './App';
+import type { GlassSceneOptions, PartSummary } from './scene/GlassScene';
 
 // jsdom has no GPU, so the three.js scene is replaced with a stub whose
 // create() never settles: the shell stays in its loading state.
 const dispose = vi.fn();
+const select = vi.fn();
+const highlight = vi.fn();
+const PARTS: PartSummary[] = [
+  { id: 'brain', label: 'Brain', kind: 'organ', hue: '#b8a6ff' },
+  { id: 'liver', label: 'Liver', kind: 'organ', hue: '#f5c451' },
+  { id: 'hepatic_portal_vein', label: 'Hepatic portal vein', kind: 'vessel', hue: '#c9d3e0' },
+];
+
 vi.mock('./scene/GlassScene', () => ({
   GlassScene: {
     create: vi.fn(() => new Promise(() => {})),
@@ -18,8 +27,26 @@ describe('app shell', () => {
     unmount?.();
     unmount = undefined;
     document.body.innerHTML = '';
-    dispose.mockClear();
+    for (const mock of [dispose, select, highlight]) mock.mockClear();
   });
+
+  /** Mount the app over a scene stub whose body has loaded; returns the root and the scene's callbacks. */
+  async function mountLoaded() {
+    const { GlassScene } = await import('./scene/GlassScene');
+    let options!: GlassSceneOptions;
+    vi.mocked(GlassScene.create).mockImplementationOnce(async (_host, given) => {
+      options = given ?? {};
+      return { backend: 'webgl2', bodyLoaded: Promise.resolve(PARTS), dispose, select, highlight } as never;
+    });
+    const root = document.createElement('div');
+    document.body.append(root);
+    unmount = render(() => <App />, root);
+    await vi.waitFor(() => expect(root.querySelector('.parts')).not.toBeNull());
+    return { root, options };
+  }
+
+  const button = (root: HTMLElement, label: string) =>
+    [...root.querySelectorAll<HTMLButtonElement>('.parts button')].find((b) => b.textContent === label)!;
 
   it('renders the title, tagline and 3D stage', () => {
     const root = document.createElement('div');
@@ -56,7 +83,7 @@ describe('app shell', () => {
 
   it('disposes the 3D scene when the app unmounts', async () => {
     const { GlassScene } = await import('./scene/GlassScene');
-    vi.mocked(GlassScene.create).mockResolvedValueOnce({ backend: 'webgl2', bodyLoaded: Promise.resolve(), dispose } as never);
+    vi.mocked(GlassScene.create).mockResolvedValueOnce({ backend: 'webgl2', bodyLoaded: Promise.resolve(PARTS), dispose } as never);
 
     const root = document.createElement('div');
     document.body.append(root);
@@ -70,5 +97,63 @@ describe('app shell', () => {
     unmount();
     unmount = undefined;
     expect(dispose).toHaveBeenCalledTimes(1);
+  });
+
+  it('lists the organs, then the vessels, once the body is in', async () => {
+    const { root } = await mountLoaded();
+    const headings = [...root.querySelectorAll('.parts h2')].map((h) => h.textContent);
+    expect(headings).toEqual(['Organs', 'Vessels']);
+    const labels = [...root.querySelectorAll('.parts li button')].map((b) => b.textContent);
+    expect(labels).toEqual(['Brain', 'Liver', 'Hepatic portal vein']);
+    expect(root.querySelector('.stage-canvas')?.getAttribute('role')).toBe('img');
+  });
+
+  it('selects from the list and mirrors a selection made on the canvas', async () => {
+    const { root, options } = await mountLoaded();
+    button(root, 'Liver').click();
+    expect(select).toHaveBeenLastCalledWith('liver');
+
+    options.onSelect?.('liver'); // the scene confirms
+    await vi.waitFor(() => expect(button(root, 'Liver').getAttribute('aria-pressed')).toBe('true'));
+    expect(button(root, 'Brain').getAttribute('aria-pressed')).toBe('false');
+    expect(root.querySelector('[aria-live]')?.textContent).toBe('Liver selected. Press Escape to reset the view.');
+
+    button(root, 'Liver').click(); // pressing it again goes home
+    expect(select).toHaveBeenLastCalledWith(null);
+    options.onSelect?.(null);
+    await vi.waitFor(() => expect(button(root, 'Liver').getAttribute('aria-pressed')).toBe('false'));
+    expect(root.querySelector('[aria-live]')?.textContent).toBe('View reset.');
+  });
+
+  it('resets the view on Escape and from the reset button', async () => {
+    const { root } = await mountLoaded();
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    expect(select).toHaveBeenLastCalledWith(null);
+    select.mockClear();
+    button(root, 'Reset view').click();
+    expect(select).toHaveBeenCalledWith(null);
+  });
+
+  it('lights a part while its list entry is hovered or focused', async () => {
+    const { root } = await mountLoaded();
+    const brain = button(root, 'Brain');
+    brain.dispatchEvent(new Event('pointerenter'));
+    expect(highlight).toHaveBeenLastCalledWith('brain');
+    brain.dispatchEvent(new Event('pointerleave'));
+    expect(highlight).toHaveBeenLastCalledWith(null);
+    brain.focus();
+    expect(highlight).toHaveBeenLastCalledWith('brain');
+    brain.blur();
+    expect(highlight).toHaveBeenLastCalledWith(null);
+  });
+
+  it('names the part under the pointer', async () => {
+    const { root, options } = await mountLoaded();
+    expect(root.querySelector('.stage-tip')).toBeNull();
+    options.onHover?.('hepatic_portal_vein');
+    await vi.waitFor(() => expect(root.querySelector('.stage-tip')?.textContent).toBe('Hepatic portal vein'));
+    expect(root.querySelector('.parts button.is-hovered')?.textContent).toBe('Hepatic portal vein');
+    options.onHover?.(null);
+    await vi.waitFor(() => expect(root.querySelector('.stage-tip')).toBeNull());
   });
 });

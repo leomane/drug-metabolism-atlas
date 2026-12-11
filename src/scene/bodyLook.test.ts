@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { Color, SRGBColorSpace } from 'three/webgpu';
 import { describe, expect, it } from 'vitest';
-import { DRAW_ORDER, HUES, RESERVED, drawOrder, glassMaterial } from './bodyLook';
+import { DRAW_ORDER, FADED, HIGHLIGHT, HUES, RESERVED, drawOrder, glassMaterial } from './bodyLook';
 
 const groups = (
   JSON.parse(readFileSync(resolve(__dirname, '../../pipeline/anatomy_parts.json'), 'utf8')) as {
@@ -47,11 +47,26 @@ describe('body look', () => {
   });
 
   it('makes see-through glass that never writes depth', () => {
-    const material = glassMaterial('liver', 'organ');
+    const { material } = glassMaterial('liver', 'organ');
     expect(material.transparent).toBe(true);
     expect(material.depthWrite).toBe(false);
     expect(material.opacityNode).not.toBeNull();
     material.dispose();
+  });
+
+  it('starts each part at rest, with its own highlight and fade', () => {
+    const liver = glassMaterial('liver', 'organ');
+    const stomach = glassMaterial('stomach', 'organ');
+    expect(liver.highlight.value).toBe(HIGHLIGHT.none);
+    expect(liver.fade.value).toBe(1);
+    liver.highlight.value = HIGHLIGHT.selected;
+    stomach.fade.value = FADED;
+    expect(stomach.highlight.value).toBe(HIGHLIGHT.none);
+    expect(liver.fade.value).toBe(1);
+    expect(HIGHLIGHT.hover).toBeGreaterThan(HIGHLIGHT.none);
+    expect(HIGHLIGHT.hover).toBeLessThan(HIGHLIGHT.selected);
+    liver.material.dispose();
+    stomach.material.dispose();
   });
 
   it('refuses a part it does not know', () => {

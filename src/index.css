@@ -87,6 +87,8 @@ body {
 .stage-canvas {
   position: absolute;
   inset: 0;
+  /* Soften the top edge, where a close view meets the masthead */
+  mask-image: linear-gradient(to bottom, transparent, #000 40px);
 }
 
 .stage-tag,
@@ -110,4 +112,152 @@ body {
   display: grid;
   place-items: center;
   font-size: 0.9rem;
+}
+
+.stage-hint {
+  position: absolute;
+  left: 16px;
+  bottom: 14px;
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  color: var(--ink-dim);
+  opacity: 0.7;
+  pointer-events: none;
+}
+
+/* The name of the organ under the pointer */
+.stage-tip {
+  position: absolute;
+  left: 0;
+  top: 0;
+  padding: 4px 8px;
+  border-radius: 4px;
+  background: rgba(11, 15, 20, 0.85);
+  border: 1px solid rgba(232, 236, 241, 0.15);
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+/* Organ list: beside the canvas, mirrors the selection */
+.parts {
+  position: absolute;
+  left: clamp(8px, 2.5vw, 32px);
+  top: 50%;
+  transform: translateY(-50%);
+  max-height: calc(100% - 64px);
+  overflow-y: auto;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+}
+
+.parts section + section {
+  margin-top: 14px;
+}
+
+.parts h2 {
+  margin: 0 0 4px 8px;
+  font-size: 0.65rem;
+  font-weight: 400;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ink-dim);
+  opacity: 0.7;
+}
+
+.parts ul {
+  list-style: none;
+}
+
+.parts button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 3px 8px;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: var(--ink-dim);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.parts button:hover,
+.parts button.is-hovered {
+  color: var(--ink);
+}
+
+.parts button[aria-pressed='true'] {
+  color: var(--ink);
+  background: rgba(232, 236, 241, 0.08);
+}
+
+.parts button:focus-visible {
+  outline: 1px solid var(--lavender);
+  outline-offset: 1px;
+}
+
+.parts .swatch {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+.parts .parts-reset {
+  margin-top: 14px;
+  width: auto;
+  opacity: 0.8;
+}
+
+/* Narrow screens: the list becomes a row along the bottom */
+@media (max-width: 720px) {
+  .parts {
+    top: auto;
+    bottom: 40px;
+    left: 8px;
+    right: 8px;
+    transform: none;
+    max-height: none;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    overflow-x: auto;
+    overflow-y: hidden;
+  }
+
+  .parts section,
+  .parts ul {
+    display: flex;
+    align-items: center;
+  }
+
+  .parts section + section,
+  .parts .parts-reset {
+    margin-top: 0;
+  }
+
+  .parts h2 {
+    margin: 0 4px 0 0;
+  }
+
+  .parts button {
+    white-space: nowrap;
+  }
+
+  .stage-hint {
+    display: none;
+  }
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }

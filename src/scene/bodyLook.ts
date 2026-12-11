@@ -10,10 +10,14 @@
  * decides how layers blend. A fixed order per part (shells behind, organs
  * from back to front, vessels, then the skin) means nothing re-sorts as the
  * camera turns, so nothing flickers.
+ *
+ * Each material also carries two uniforms the scene drives each frame:
+ * `highlight` brightens a hovered or selected part, and `fade` dims the
+ * others while one is selected.
  */
 
 import { MeshPhysicalNodeMaterial } from 'three/webgpu';
-import { color, float, mix, normalView, positionViewDirection } from 'three/tsl';
+import { color, float, mix, normalView, positionViewDirection, uniform } from 'three/tsl';
 import type { PartKind } from './heroBody';
 
 /** Accents kept free for Step 2; keep in step with --coral and --teal in index.css. */
@@ -85,8 +89,25 @@ const GLASS: Record<PartKind | 'skin', GlassSettings> = {
   skin: { face: 0, rim: 0.16, glow: 0.3, clearcoat: 0 }, // a silhouette glow only
 };
 
+/** Highlight levels: a hovered part, and the selected one. */
+export const HIGHLIGHT = { none: 0, hover: 0.55, selected: 1 } as const;
+/** Strength of the other organs and vessels while one part is selected. */
+export const FADED = 0.3;
+
+/** At full highlight: added face opacity, an even glow over the surface, and extra rim glow. */
+const LIFT = { face: 0.2, fill: 0.35, rim: 0.8 } as const;
+
+/** A part's material and the uniforms that change its look at run time. */
+export interface Glass {
+  material: MeshPhysicalNodeMaterial;
+  /** 0 at rest, HIGHLIGHT.hover when hovered, 1 when selected. */
+  highlight: { value: number };
+  /** 1 at full strength; FADED while another part is selected. */
+  fade: { value: number };
+}
+
 /** A Fresnel glass material: nearly clear facing the camera, bright at the rim. */
-export function glassMaterial(id: string, kind: PartKind): MeshPhysicalNodeMaterial {
+export function glassMaterial(id: string, kind: PartKind): Glass {
   const hue = HUES[id];
   if (hue === undefined) throw new Error(`no hue for part "${id}"`);
   const settings = GLASS[id === 'skin' ? 'skin' : kind];
@@ -102,9 +123,13 @@ export function glassMaterial(id: string, kind: PartKind): MeshPhysicalNodeMater
     depthWrite: false,
   });
   material.name = id;
-  material.opacityNode = mix(float(settings.face), float(settings.rim), fresnel);
-  material.emissiveNode = color(hue).mul(fresnel.mul(settings.glow));
-  return material;
+  const highlight = uniform(HIGHLIGHT.none);
+  const fade = uniform(1);
+  const face = float(settings.face).add(highlight.mul(LIFT.face));
+  material.opacityNode = mix(face, float(settings.rim), fresnel).mul(fade);
+  const glow = fresnel.mul(float(settings.glow).add(highlight.mul(LIFT.rim))).add(highlight.mul(LIFT.fill));
+  material.emissiveNode = color(hue).mul(glow);
+  return { material, highlight, fade };
 }
 
 /** The fixed renderOrder for a part. */
