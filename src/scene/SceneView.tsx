@@ -57,6 +57,11 @@ function statsLines(stats: FrameStats): string[] {
  * Space plays and pauses, the arrow keys step, and under reduced motion
  * nothing moves on its own and each step shows where it ends.
  *
+ * While the journey plays by itself the live region stays quiet, as it does
+ * for a carousel: a caption read aloud every few seconds would talk over
+ * whatever a screen-reader user was doing. It speaks when the journey stops
+ * (a pause, the fork, the end) and when a step is chosen by hand.
+ *
  * Add ?stats to the URL for an overlay with frame rate, draw calls and
  * triangles (in any build, so it works on a deployed preview too).
  */
@@ -105,9 +110,16 @@ export default function SceneView() {
         onHover: setHovered,
         onStats: params.has('stats') ? setStats : undefined,
         onJourney: (state) => {
+          const wasPlaying = journey()?.playing ?? false;
           setJourney(state);
+          if (state.playing) {
+            if (!wasPlaying) setAnnouncement('The journey is playing.');
+            return;
+          }
           const current = STEPS.find((candidate) => candidate.step === state.step);
-          if (current) setAnnouncement(`Step ${state.step} of ${STEPS.length}. ${current.title}. ${current.caption}`);
+          if (!current) return;
+          const end = state.ended ? ' End of the journey.' : '';
+          setAnnouncement(`Step ${state.step} of ${STEPS.length}. ${current.title}. ${current.caption}${end}`);
         },
         onSelect: (id) => {
           setSelected(id);
@@ -152,10 +164,7 @@ export default function SceneView() {
     const current = journey()?.step;
     const index = STEPS.findIndex((candidate) => candidate.step === current);
     const next = STEPS[Math.min(STEPS.length - 1, Math.max(0, index + by))];
-    if (next) {
-      scene?.pauseJourney();
-      scene?.goToStep(next.step);
-    }
+    if (next) scene?.goToStep(next.step);
   }
 
   function togglePlay(): void {
@@ -270,10 +279,7 @@ export default function SceneView() {
                       data-step={entry.step}
                       aria-current={entry.step === current().step ? 'step' : undefined}
                       aria-label={`Step ${entry.step}: ${entry.title}`}
-                      onClick={() => {
-                        scene?.pauseJourney();
-                        scene?.goToStep(entry.step);
-                      }}
+                      onClick={() => scene?.goToStep(entry.step)}
                     />
                   </li>
                 )}

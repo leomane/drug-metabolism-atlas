@@ -3,21 +3,31 @@
  * path the dose travels during it, the parts it lights, and the sources
  * behind what it says.
  *
- * Every step takes the same time on screen. That is a lie about the body —
- * absorption takes tens of minutes and the trip from the liver to the brain
- * takes seconds — so the app says so out loud rather than pretending the
- * clock means anything. See PACE_NOTE.
+ * The pace is set for reading, not by the body: the dose takes the same few
+ * seconds to travel every stretch, then rests for as long as the step's words
+ * take to read. That is a lie about the body — absorption takes tens of
+ * minutes and the trip from the liver to the brain takes seconds — so the app
+ * says so out loud rather than pretending the clock means anything. See
+ * PACE_NOTE.
  */
 
 import { CODEINE, type Agent, type Journey, type Source } from './journey';
 import { CODEINE_PATH, type JourneyPath } from './path';
 import type { AccentName } from '../scene/accents';
 
-/** How long one step takes on screen, in seconds. */
-export const STEP_SECONDS = 3.2;
+/** How long the dose takes to travel one step's stretch of path, in seconds. */
+export const TRAVEL_SECONDS = 3.2;
+/**
+ * The reading pace a playing journey allows for: 200 words a minute, a little
+ * under the usual silent-reading speed because the eye is also on the body,
+ * plus a beat to find the caption when the step changes.
+ */
+const WORDS_PER_SECOND = 200 / 60;
+const SETTLE_SECONDS = 1;
 
 /** Said in the panel, because the animation's pace is not the body's. */
-export const PACE_NOTE = 'Every step here takes the same time. The body is not like that: absorption takes tens of minutes, and the trip from liver to brain takes seconds.';
+export const PACE_NOTE =
+  'Each step waits long enough to be read, and the journey stops at the fork until you press Play. The body keeps no such pace: absorption takes tens of minutes, and the trip from liver to brain takes seconds.';
 
 export interface JourneyStep {
   step: number;
@@ -81,6 +91,25 @@ export function journeySteps(journey: Journey = CODEINE, path: JourneyPath = COD
       ...(leg.startsPath && branch ? { restartsAt: branch } : {}),
     };
   });
+}
+
+/** True for a step a playing journey stops at by itself: the fork, whose figure nobody reads on a timer. */
+export function holdsAt(step: JourneyStep): boolean {
+  return step.fork === true;
+}
+
+/**
+ * How long a step stays up while the journey plays: long enough for the dose
+ * to travel its stretch and for everything the panel says to be read. A step
+ * that holds lasts only until the dose arrives, because the journey stops there.
+ */
+export function stepSeconds(step: JourneyStep): number {
+  if (holdsAt(step)) return TRAVEL_SECONDS;
+  const words = [step.title, step.caption, step.partNote, step.agentNote]
+    .filter((text) => text !== undefined)
+    .join(' ')
+    .split(/\s+/).length;
+  return Math.max(TRAVEL_SECONDS, SETTLE_SECONDS + words / WORDS_PER_SECOND);
 }
 
 /** What the moving dose stands for during a step, in words. */

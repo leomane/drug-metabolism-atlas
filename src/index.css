@@ -82,6 +82,8 @@ body {
   position: relative;
   flex: 1;
   min-height: 240px;
+  /* Lets the journey panel size itself against the stage's height (cqh). */
+  container-type: size;
 }
 
 .stage-canvas {
@@ -268,7 +270,10 @@ body {
 }
 
 .journey-body {
-  min-height: 0;
+  /* Every step but the fork gets the same height where the stage has room
+     (the second figure is the rail, the controls and the pace note), so
+     Back, Play and Next stay under the pointer from one step to the next. */
+  min-height: max(0px, min(21rem, 100cqh - 64px - 11.5rem));
   overflow-y: auto;
   padding-bottom: 14px;
   /* The fade falls on that padding, so it only ever softens a line cut off
@@ -693,6 +698,11 @@ body {
   /* The fork needs room for its key: a bar with nothing named means nothing. */
   .journey:has(.fork) {
     max-height: 68%;
+  }
+
+  /* The panel is anchored at the bottom here, so its controls already stay put. */
+  .journey-body {
+    min-height: 0;
   }
 
   .journey-pace {

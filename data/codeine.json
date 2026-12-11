@@ -13,18 +13,19 @@
     "id": "codeine",
     "name": "Codeine",
     "class": "Opioid analgesic",
-    "role": "Prodrug. Codeine binds the mu-opioid receptor itself, but far more weakly than morphine, so most of its effect comes from the morphine made in the liver.",
+    "role": "Prodrug. Codeine binds the mu-opioid receptor itself, but far more weakly than morphine, so its pain relief is thought to come mainly from the morphine made in the liver.",
     "role_src": [
       "ncbi_codeine",
       "fda_codeine_solution"
     ],
-    "pubchem_cid": null,
-    "smiles": null,
-    "structure_todo": "Resolve the PubChem CID and isomeric SMILES by name at build time. PubChem was unreachable from the session that drafted this file, so no identifier is asserted here."
+    "structure": "See `molecules`: the structures come from ChEBI and are checked at build time."
   },
   "thesis": {
-    "headline": "Only 5 to 10% of a codeine dose becomes morphine, and that thin branch is the whole drug.",
-    "src": "ncbi_codeine"
+    "headline": "Only 5 to 10% of a codeine dose becomes morphine, and the pain relief depends on that thin branch.",
+    "src": [
+      "ncbi_codeine",
+      "fda_codeine_solution"
+    ]
   },
   "route": [
     {
@@ -91,7 +92,7 @@
       "parts": [
         "liver"
       ],
-      "caption": "In the liver the dose divides between competing enzymes. On average about 60% becomes codeine-6-glucuronide and only 5 to 10% becomes morphine, and that morphine share depends strongly on which CYP2D6 variants a person carries.",
+      "caption": "In the liver the dose divides between competing enzymes. On average most of it becomes codeine-6-glucuronide and only 5 to 10% becomes morphine, and that morphine share depends strongly on which CYP2D6 variants a person carries.",
       "src": [
         "ncbi_codeine",
         "wikipathways_wp1604"
@@ -110,8 +111,10 @@
       "caption": "Some of the morphine formed leaves the liver in the hepatic veins and enters the inferior vena cava. The rest is conjugated here first.",
       "src": [
         "vaja_2020_drugs_liver",
-        "wikipathways_wp1604"
-      ]
+        "wikipathways_wp1604",
+        "fda_codeine_solution"
+      ],
+      "agent_note": "What leaves the liver is a mixture: morphine, the other metabolites, and codeine the liver has not changed. The line follows the morphine."
     },
     {
       "step": 7,
@@ -124,8 +127,10 @@
       ],
       "caption": "The vena cava returns blood to the right side of the heart, which pumps it through the lungs and back to the left side.",
       "src": [
-        "seer_circulatory_pathways"
-      ]
+        "seer_circulatory_pathways",
+        "fda_codeine_solution"
+      ],
+      "agent_note": "The line shows one lap. The blood goes round many times, and once past its peak the level of codeine in it takes about three hours to halve."
     },
     {
       "step": 8,
@@ -177,10 +182,11 @@
     {
       "organ": "liver",
       "label": "Hepatic clearance",
-      "how": "Metabolism: CYP2D6, CYP3A4 and UGT2B7 turn codeine into other molecules.",
+      "how": "Metabolism: CYP2D6, CYP3A4, UGT2B7 and UGT2B4 turn codeine into other molecules.",
       "src": [
         "ncbi_codeine",
-        "wikipathways_wp1604"
+        "wikipathways_wp1604",
+        "court_2003_codeine_ugt"
       ],
       "display_colour": "teal"
     },
@@ -197,8 +203,8 @@
   "fork": {
     "organ": "liver",
     "parent": "codeine",
-    "note": "The three sourced branches do not sum to 100%. The rest is shown as a grey wedge with no number, rather than inventing a figure.",
-    "after": "None of these is the end: each is metabolised further. Morphine is glucuronidated in turn, to morphine-6-glucuronide, which relieves pain, and morphine-3-glucuronide, which does not.",
+    "note": "The three sourced branches do not sum to 100%. The rest is drawn as a hatched band with no number on it, rather than inventing a figure.",
+    "after": "Morphine is not the end of its branch. It is glucuronidated in turn, to morphine-6-glucuronide, which also relieves pain, and morphine-3-glucuronide, which does not.",
     "after_src": [
       "ncbi_codeine",
       "wikipathways_wp1604"
@@ -232,12 +238,13 @@
         "share_qualifier": "approximately",
         "active": false,
         "matters": false,
-        "why": "The largest branch, and mostly inactive. It is what makes the morphine branch look small.",
+        "why": "The largest branch, and thought to be mostly inactive. It is what makes the morphine branch look small. Sources differ on its size: the bar uses the NCBI summary's figure of about 60%, and the FDA label gives 70 to 80%.",
         "share_src": "ncbi_codeine",
         "enzyme_src": "court_2003_codeine_ugt",
         "display": "grey",
         "why_src": [
-          "ncbi_codeine"
+          "ncbi_codeine",
+          "fda_codeine_solution"
         ]
       },
       {
@@ -251,23 +258,24 @@
         ],
         "active": false,
         "matters": false,
-        "why": "Mostly inactive, and the branch drug interactions act on: blocking CYP3A4 sends more of the dose down the CYP2D6 branch instead, and makes more morphine.",
+        "why": "Thought to be mostly inactive. Drugs that block CYP3A4 narrow this branch, which sends more of the dose down the CYP2D6 branch and makes more morphine.",
         "share_src": "ncbi_codeine",
         "enzyme_src": "wikipathways_wp1604",
         "display": "grey",
         "why_src": [
           "ncbi_codeine",
-          "caraco_1996_n_demethylation"
+          "caraco_1996_n_demethylation",
+          "fda_codeine_solution"
         ]
       },
       {
         "id": "remainder",
-        "product": "Other routes, not accounted for",
+        "product": "The rest of the dose",
         "enzyme": null,
         "share_pct": null,
         "active": false,
         "matters": false,
-        "why": "The sources above do not assign the rest of the dose. It covers other inactive metabolites and wide person-to-person variation, so the branches visibly fail to sum to 100%, which is honest. It is not unchanged codeine: that leaves by the kidneys, at the last step.",
+        "why": "The summary the bar is drawn from does not assign it. Part of it is codeine that is never metabolised, which leaves by the kidneys unchanged. And if the FDA label's higher figure for codeine-6-glucuronide is the right one, part of it belongs to that branch.",
         "share_src": null,
         "display": "grey_unaccounted",
         "why_src": [
@@ -419,9 +427,10 @@
     "ncbi_codeine": {
       "title": "Medical Genetics Summaries: Codeine Therapy and CYP2D6 Genotype",
       "publisher": "NCBI Bookshelf",
+      "short": "NCBI summary",
       "url": "https://www.ncbi.nlm.nih.gov/books/NBK100662/",
       "read": "2026-12-11",
-      "supports": "Codeine is metabolised in the liver; share of the dose going to morphine (5-10%), codeine-6-glucuronide (~60%) and norcodeine (5-10%); about 80% becomes inactive metabolites; morphine binds the mu-opioid receptor about 200 times more strongly than codeine and acts on receptors in the central nervous system; morphine-6-glucuronide is analgesic and morphine-3-glucuronide is not. CYP2D6 poor metabolisers convert little codeine to morphine and get little pain relief, while ultrarapid metabolisers make much more.",
+      "supports": "Codeine is metabolised in the liver; share of the dose going to morphine (5-10%), codeine-6-glucuronide (~60%) and norcodeine (5-10%); about 80% becomes inactive metabolites; codeine-6-glucuronide and norcodeine are thought to be mostly inactive, with a similarly weak affinity for the mu-opioid receptor; morphine binds the mu-opioid receptor about 200 times more strongly than codeine and acts on receptors in the central nervous system; morphine-6-glucuronide is analgesic and morphine-3-glucuronide is not. CYP2D6 poor metabolisers convert little codeine to morphine and get little pain relief, while ultrarapid metabolisers make much more; CPIC recommends avoiding codeine in both. Normal metabolisers are 43-67% of people.",
       "authors": "Dean L, Kane M",
       "updated": "2026-07-06"
     },
@@ -501,7 +510,7 @@
       "short": "FDA label",
       "url": "https://www.accessdata.fda.gov/drugsatfda_docs/label/2019/202245s008lbl.pdf",
       "read": "2026-12-11",
-      "supports": "Codeine is absorbed from the gastrointestinal tract, with peak plasma concentration about 60 minutes after a dose; about 90% of the dose is excreted through the kidneys, about 10% of it as unchanged codeine.",
+      "supports": "Codeine is absorbed from the gastrointestinal tract, with peak plasma concentration about 60 minutes after a dose; the plasma half-lives of codeine and its metabolites are about 3 hours; about 70 to 80% of a dose is conjugated to codeine-6-glucuronide (UGT2B7 and UGT2B4 are the major enzymes), about 5 to 10% becomes morphine (CYP2D6) and about 10% norcodeine (CYP3A4); about 90% of the dose is excreted through the kidneys, about 10% of it as unchanged codeine. Codeine has a weaker affinity for the mu-opioid receptor than morphine, and its analgesia is speculated to come from conversion to morphine. Contraindicated in all children under 12, and under 18 after tonsillectomy or adenoidectomy; breastfeeding is not recommended; ultra-rapid metabolisers should not use it; CYP3A4 inhibitors raise codeine and morphine levels.",
       "dosage_form_note": "The label is for an oral solution, so the figures are for an oral dose."
     },
     "vaja_2020_drugs_liver": {
@@ -522,8 +531,8 @@
       "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8215780/",
       "doi": "10.1080/00498254.2020.1867929",
       "read": "2026-12-11",
-      "read_via": "PubMed (abstract)",
-      "supports": "In 100 human liver samples, females had higher CYP3A4 activity than males; no sex difference in CYP2D6 activity is reported."
+      "read_via": "PubMed Central (full text)",
+      "supports": "In 100 human liver samples (39 from women), CYP3A4 activity was higher in females than in males (4310 against 2780 pmol/mg protein/min, testosterone 6-beta-hydroxylation). CYP2D6 was measured by dextromethorphan O-demethylation, and the discussion states that no major sex difference in it was evident."
     },
     "trenaman_2021_sex_age_cyp": {
       "title": "The role of sex, age and genetic polymorphisms of CYP enzymes on the pharmacokinetics of anticholinergic drugs",
@@ -577,6 +586,7 @@
     "seer_pharynx_esophagus": {
       "title": "SEER Training Modules: Pharynx & Esophagus",
       "publisher": "U.S. National Institutes of Health, National Cancer Institute",
+      "short": "SEER: oesophagus",
       "url": "https://training.seer.cancer.gov/anatomy/digestive/regions/pharynx.html",
       "read": "2026-12-11",
       "licence": "Work of the US government; no copyright notice on the page",
@@ -585,6 +595,7 @@
     "seer_intestine": {
       "title": "SEER Training Modules: Small & Large Intestine",
       "publisher": "U.S. National Institutes of Health, National Cancer Institute",
+      "short": "SEER: intestine",
       "url": "https://training.seer.cancer.gov/anatomy/digestive/regions/intestine.html",
       "read": "2026-12-11",
       "licence": "Work of the US government; no copyright notice on the page",
@@ -593,6 +604,7 @@
     "seer_circulatory_pathways": {
       "title": "SEER Training Modules: Circulatory Pathways",
       "publisher": "U.S. National Institutes of Health, National Cancer Institute",
+      "short": "SEER: circulation",
       "url": "https://training.seer.cancer.gov/anatomy/cardiovascular/blood/pathways.html",
       "read": "2026-12-11",
       "licence": "Work of the US government; no copyright notice on the page",
@@ -602,16 +614,16 @@
   "todo": [
     "Give M3G and M6G shares a source in Step 4, or leave that step unquantified.",
     "Fill the CYP2D6 expression layer and add Uberon ids in Step 4.",
-    "Fable 5.2 check on the sex_differences block before any of it is shown."
+    "Read Park 2021, Trenaman 2021 and Niesters 2010 in full before the sex_differences block is shown; they were checked from abstracts."
   ],
   "revised": "2026-12-11",
-  "revised_by": "Claude Opus 5.5, Step 2 task 1 (route sourced and tied to the hero body)",
-  "reviewed_by": "Claude Fable 5.2, 2026-12-11 (route captions, fork wording, clearance terms)",
+  "revised_by": "Claude Opus 5, Step 2 task 1 (route sourced and tied to the hero body)",
+  "reviewed_by": "Claude Fable 5.2, 2026-12-11 (route captions, fork wording, clearance terms; then a full review of Step 2 tasks 1 to 6 against the sources)",
   "clearance_note": "Metabolism changes the molecule; excretion removes it from the body. Both are clearance.",
   "variation": {
     "gene": "CYP2D6",
     "headline": "How much morphine a person makes from codeine depends on which CYP2D6 variants they carry.",
-    "typical": "Most people are normal metabolisers, 43 to 67% by this source's count. The two below are the outliers, and how common each one is differs widely between populations.",
+    "typical": "Normal metabolisers are the commonest group, 43 to 67% of people by this source's count. The two below are the extremes, and how common each one is differs widely between populations.",
     "phenotypes": [
       {
         "name": "Poor metaboliser",
@@ -619,17 +631,18 @@
       },
       {
         "name": "Ultrarapid metaboliser",
-        "effect": "An unusually large share becomes morphine, which can cause opioid toxicity and dangerously slow breathing. It is why codeine is not given to children after tonsil surgery, and not while breastfeeding."
+        "effect": "An unusually large share becomes morphine, which can cause opioid toxicity and dangerously slow breathing. It is one reason the FDA label rules codeine out for children under 12, and for under-18s after tonsil or adenoid surgery, and advises against breastfeeding while taking it."
       }
     ],
     "src": [
-      "ncbi_codeine"
+      "ncbi_codeine",
+      "fda_codeine_solution"
     ],
     "shown_as": "An aside beside the fork view, not a branch of its own."
   },
   "sex_differences": {
-    "status": "Draft, not shown in v1. Written for the planned \"Does sex matter?\" panel, and it needs a Fable 5.2 accuracy check before it appears on screen.",
-    "headline": "No study has shown a sex difference in codeine's own pharmacokinetics or in codeine analgesia. Two phenotyping and liver-bank studies find no sex effect on CYP2D6 activity, the enzyme that makes morphine, so the morphine branch is not expected to differ.",
+    "status": "Draft, not shown in v1. Written for the planned \"Does sex matter?\" panel. Fable 5.2 checked it on 2026-12-11: the headline now claims only what the search found, and Liu 2021 was re-read in full. Park, Trenaman and Niesters were read as abstracts, so read them in full before this appears on screen.",
+    "headline": "The search behind this note found no study showing a sex difference in codeine's own pharmacokinetics or in codeine analgesia, which is an absence of evidence and not proof that there is none. A phenotyping study and a liver-bank study both found no sex effect on CYP2D6 activity, the enzyme that makes morphine, so the morphine branch is not expected to differ.",
     "findings": [
       {
         "claim": "In 120 healthy Korean adults, the dextromethorphan metabolic ratio showed no statistically significant effect of age or sex on CYP2D6 activity.",
@@ -643,7 +656,7 @@
         ]
       },
       {
-        "claim": "In 100 human livers, CYP3A4 activity was higher in women, and no sex difference in CYP2D6 activity was reported.",
+        "claim": "In 100 human livers, CYP3A4 activity was higher in women, and no major sex difference in CYP2D6 activity was evident.",
         "bears_on": [
           "fork"
         ],

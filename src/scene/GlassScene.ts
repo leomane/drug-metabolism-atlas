@@ -33,7 +33,8 @@ import {
 } from 'three/webgpu';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { DRAW_ORDER, FADED, type Glass, HIGHLIGHT, HUES, drawOrder, glassMaterial } from './bodyLook';
-import { type JourneyStep, STEP_SECONDS, accentsOf, journeySteps } from '../journey/steps';
+import { JourneyPlayer, type JourneyState } from '../journey/player';
+import { accentsOf, journeySteps } from '../journey/steps';
 import { type Orbit, approach, easeInOutCubic, fitDistance, lerpOrbit, listOrder } from './cameraMath';
 import { type PartKind, loadHeroBody } from './heroBody';
 import { type RouteLine, buildRouteLine } from './routeLine';
@@ -41,16 +42,7 @@ import { FrameMeter, type FrameWindow, MARKS } from './timing';
 
 export type Backend = 'webgpu' | 'webgl2';
 
-/** Where the journey has got to, for the panel beside the canvas. */
-export interface JourneyState {
-  /** The route step being shown, from 1. */
-  step: number;
-  playing: boolean;
-  /** True once the last step has finished. */
-  ended: boolean;
-  /** True when the browser asks for reduced motion: the journey is stepped, never played. */
-  reducedMotion: boolean;
-}
+export type { JourneyState };
 
 /** A part as the organ list shows it. */
 export interface PartSummary {
@@ -180,22 +172,11 @@ export class GlassScene {
   private readonly parts = new Map<string, Part>();
   /** The dose's path through the body, added once the body is in the scene. */
   private route: RouteLine | null = null;
-  /** The route steps, and where the journey has got to in them. */
-  private readonly steps: JourneyStep[] = journeySteps();
-  private stepIndex = 0;
-  /** Seconds into the step being shown. */
-  private stepElapsed = 0;
-  private playing = false;
-  /**
-   * The journey runs on the clock, not on frames: a slow renderer makes the
-   * dose jump rather than making the captions crawl, so a step lasts the
-   * same time on every machine. These hold where the clock was when the
-   * journey last started moving.
-   */
-  private playingSince: number | null = null;
-  private elapsedWhenResumed = 0;
-  /** The parts the step being shown lights up. */
+  /** Which route step is on show and how far the dose has got along it: see JourneyPlayer. */
+  private readonly player: JourneyPlayer;
+  /** The parts the step on show lights up, and the paths the steps before it travelled. */
   private stepParts = new Set<string>();
+  private pathsDone = new Set<string>();
   /** The organ and vessel nodes a ray can pick, and the part each mesh belongs to. */
   private readonly pickable: Object3D[] = [];
   private readonly partOfMesh = new Map<Object3D, Part>();
@@ -261,6 +242,16 @@ export class GlassScene {
     host.appendChild(canvas);
 
     this.motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+    this.player = new JourneyPlayer(
+      journeySteps(),
+      () => this.reducedMotion,
+      (state) => {
+        this.stepParts = new Set(this.player.step.parts);
+        this.pathsDone = new Set(this.player.earlier.map((step) => step.pathId));
+        this.applyJourney();
+        this.options.onJourney?.(state);
+      },
+    );
     this.controls = this.buildControls(canvas);
     this.buildLights();
     this.listen(canvas);
@@ -282,6 +273,8 @@ export class GlassScene {
     if (this.selected !== null) this.setOrder(this.parts.get(this.selected), false);
     this.selected = id;
     if (part) {
+      // Looking at one organ and following the dose are two different things to watch.
+      if (this.player.playing) this.player.pause();
       this.setOrder(part, true);
       this.atHome = false;
       this.frameBox(part.bounds);
@@ -292,44 +285,29 @@ export class GlassScene {
   }
 
   /**
-   * Start or resume the journey. Does nothing once it has ended (restart()
-   * goes back to the top) or where the browser asks for reduced motion,
-   * where the journey is stepped by hand instead.
+   * Start or resume the journey. Does nothing once it has ended
+   * (restartJourney() goes back to the top) or where the browser asks for
+   * reduced motion, where the journey is stepped by hand instead.
    */
   playJourney(): void {
-    if (this.playing || this.journeyEnded() || this.reducedMotion) return;
-    this.playing = true;
-    this.playingSince = null;
-    this.elapsedWhenResumed = this.stepElapsed;
-    this.atHome = false; // the slow turn would fight the journey
-    this.reportJourney();
+    this.player.play();
   }
 
   pauseJourney(): void {
-    if (!this.playing) return;
-    this.playing = false;
-    this.playingSince = null;
-    this.reportJourney();
+    this.player.pause();
   }
 
-  /** Show a route step, by its number in data/codeine.json. Playing carries on from there. */
+  /**
+   * Show a route step by hand, by its number in data/codeine.json. The dose
+   * travels that step's stretch once and rests; a playing journey stops.
+   */
   goToStep(step: number): void {
-    const index = this.steps.findIndex((candidate) => candidate.step === step);
-    if (index < 0) throw new Error(`no route step ${step}`);
-    this.stepIndex = index;
-    // Without motion there is nothing to watch, so each step shows its end.
-    this.stepElapsed = this.reducedMotion ? STEP_SECONDS : 0;
-    this.playingSince = null;
-    this.elapsedWhenResumed = this.stepElapsed;
-    this.stepParts = new Set(this.steps[index].parts);
-    this.applyJourney();
-    this.reportJourney();
+    this.player.goTo(step);
   }
 
   /** Back to the first step, playing unless the browser asks for reduced motion. */
   restartJourney(): void {
-    this.goToStep(this.steps[0].step);
-    this.playJourney();
+    this.player.restart();
   }
 
   /** Light a part from outside the canvas (the organ list), or stop (null). */
@@ -466,8 +444,7 @@ export class GlassScene {
     this.route = buildRouteLine();
     body.root.add(this.route.object); // the path is in the body's own coordinates
     this.scene.add(body.root);
-    this.goToStep(this.steps[0].step);
-    if (!this.reducedMotion) this.playJourney();
+    this.player.restart();
     this.bodyInScene = true;
     performance.mark(MARKS.bodyLoaded);
     this.resize();
@@ -586,51 +563,16 @@ export class GlassScene {
     tween.done();
   }
 
-  private journeyEnded(): boolean {
-    return this.stepIndex === this.steps.length - 1 && this.stepElapsed >= STEP_SECONDS;
-  }
-
-  private reportJourney(): void {
-    this.options.onJourney?.({
-      step: this.steps[this.stepIndex].step,
-      playing: this.playing,
-      ended: this.journeyEnded(),
-      reducedMotion: this.reducedMotion,
-    });
-  }
-
-  /** Move the journey on to where the clock says, and stop at the end of the last step. */
-  private stepJourney(time: number): void {
-    if (!this.route || !this.playing) return;
-    this.playingSince ??= time;
-    this.stepElapsed = this.elapsedWhenResumed + (time - this.playingSince) / 1000;
-    if (this.stepElapsed < STEP_SECONDS) {
-      this.applyJourney();
-      return;
-    }
-    if (this.stepIndex + 1 < this.steps.length) {
-      this.goToStep(this.steps[this.stepIndex + 1].step);
-      return;
-    }
-    this.stepElapsed = STEP_SECONDS;
-    this.playing = false;
-    this.playingSince = null;
-    this.applyJourney();
-    this.reportJourney();
-  }
-
-  /** Put the dose and the lit part of the line where the current step says. */
+  /** Put the dose and the lit part of the line where the step on show says. */
   private applyJourney(): void {
     if (!this.route) return;
-    const step = this.steps[this.stepIndex];
+    const { step, through } = this.player;
     const path = this.route.paths.get(step.pathId);
     if (!path) throw new Error(`step ${step.step} travels "${step.pathId}", which the route does not have`);
-    const through = Math.min(1, this.stepElapsed / STEP_SECONDS);
     const from = path.fractions[step.first];
     const fraction = from + (path.fractions[step.last] - from) * through;
-    const done = new Set(this.steps.slice(0, this.stepIndex).map((earlier) => earlier.pathId));
     for (const [id, other] of this.route.paths) {
-      other.progress.value = id === step.pathId ? fraction : done.has(id) ? 1 : 0;
+      other.progress.value = id === step.pathId ? fraction : this.pathsDone.has(id) ? 1 : 0;
     }
     this.route.showDose(step.pathId, fraction);
   }
@@ -677,7 +619,7 @@ export class GlassScene {
       // until the journey has run out, when the whole body comes back.
       let fade = 1;
       if (this.selected !== null) fade = part.id === this.selected || part.kind === 'shell' ? 1 : FADED;
-      else if (!this.journeyEnded() && part.kind !== 'shell' && !this.stepParts.has(part.id)) fade = JOURNEY_FADE;
+      else if (!this.player.ended && part.kind !== 'shell' && !this.stepParts.has(part.id)) fade = JOURNEY_FADE;
       const { glass } = part;
       // A part wears its journey accent while the step that owns it is showing.
       const mark = lit > 0 ? 1 : 0;
@@ -700,11 +642,12 @@ export class GlassScene {
       this.stepTween(this.tween, time);
     } else {
       this.controls.enableDamping = !this.reducedMotion;
-      this.controls.autoRotate = this.atHome && this.selected === null && !this.playing && !this.reducedMotion;
+      // The slow turn waits for the journey to end: before that it would carry the dose out of view.
+      this.controls.autoRotate = this.atHome && this.selected === null && this.player.ended && !this.reducedMotion;
       this.controls.update(dt);
       this.applyZoomLift();
     }
-    this.stepJourney(time);
+    if (this.player.tick(time)) this.applyJourney();
     this.updateHover(time);
     this.updateLooks(dt);
     this.renderer.render(this.scene, this.camera);

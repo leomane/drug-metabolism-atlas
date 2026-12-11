@@ -106,7 +106,7 @@ export interface SexDifferences {
 export interface Variation {
   gene: string;
   headline: string;
-  /** Which phenotype most people have, so the two outliers below don't read as the norm. */
+  /** Which phenotype is the commonest, so the two extremes below don't read as the norm. */
   typical: string;
   phenotypes: { name: string; effect: string }[];
   src: SourceKey[];
@@ -141,7 +141,7 @@ export interface Reaction {
 
 export interface Journey {
   drug: { id: string; name: string; class: string; role: string; role_src: SourceKey[] };
-  thesis: { headline: string; src: SourceKey };
+  thesis: { headline: string; src: SourceKey | SourceKey[] };
   route: RouteStep[];
   site_of_action: {
     organ: string;

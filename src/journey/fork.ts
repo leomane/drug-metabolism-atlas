@@ -45,7 +45,7 @@ export interface ForkBand {
  * first.
  */
 export const HATCH_NOTE =
-  'Hatched: what the sources do not pin down. The named branches are drawn at the top of their ranges, so the last band is the least that can be left over.';
+  'Hatched: what the sources do not pin down. Each named branch is drawn at the top of its range, and the last band is whatever that leaves.';
 
 /** Also said under the bar: a bar drawn once looks like a rule, and this is not one. */
 export const AVERAGE_NOTE = "Population averages, not one person's dose; the CYP2D6 branch moves most.";

@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { buildRouteLine, measure } from '../scene/routeLine';
 import { CODEINE } from './journey';
 import { CODEINE_PATH, runs } from './path';
-import { AGENT_LABEL, PACE_NOTE, STEP_SECONDS, accentsOf, journeySteps } from './steps';
+import { AGENT_LABEL, PACE_NOTE, TRAVEL_SECONDS, accentsOf, holdsAt, journeySteps, stepSeconds } from './steps';
 
 describe('the journey as a sequence to play', () => {
   const steps = journeySteps();
@@ -61,9 +61,32 @@ describe('the journey as a sequence to play', () => {
     expect(accents.stomach).toBeUndefined();
   });
 
-  it('owns up to running every step at the same speed', () => {
-    expect(STEP_SECONDS).toBeGreaterThan(1);
-    expect(PACE_NOTE).toMatch(/same time/);
+  it('says what leaves the liver is a mixture, and that the line is one lap of many', () => {
+    expect(steps.find((step) => step.id === 'outflow')?.agentNote).toContain('mixture');
+    expect(steps.find((step) => step.id === 'heart_lungs')?.agentNote).toContain('one lap');
+  });
+
+  it('gives every step time to be read, and more time to the ones that say more', () => {
+    for (const step of steps) {
+      expect(stepSeconds(step), step.id).toBeGreaterThanOrEqual(TRAVEL_SECONDS);
+      if (holdsAt(step)) continue;
+      // At 200 words a minute, with a second to find the caption.
+      const words = [step.title, step.caption, step.partNote, step.agentNote].filter(Boolean).join(' ').split(/\s+/).length;
+      expect(stepSeconds(step), step.id).toBeGreaterThanOrEqual(words / (200 / 60));
+    }
+    const stomach = steps.find((step) => step.id === 'stomach')!;
+    const action = steps.find((step) => step.id === 'action')!;
+    expect(stepSeconds(action)).toBeGreaterThan(stepSeconds(stomach) * 2);
+  });
+
+  it('holds the journey at the fork and nowhere else', () => {
+    expect(steps.filter(holdsAt).map((step) => step.id)).toEqual(['fork']);
+  });
+
+  it('owns up to a pace set for reading, not by the body', () => {
+    expect(PACE_NOTE).toMatch(/long enough to be read/);
+    expect(PACE_NOTE).toMatch(/stops at the fork/);
+    expect(PACE_NOTE).toMatch(/body keeps no such pace/);
   });
 });
 

@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'solid-js/web';
 import App from './App';
-import type { GlassSceneOptions, PartSummary } from './scene/GlassScene';
+import type { GlassSceneOptions, JourneyState, PartSummary } from './scene/GlassScene';
 
 // jsdom has no GPU, so the three.js scene is replaced with a stub whose
 // create() never settles: the shell stays in its loading state.
@@ -274,12 +274,13 @@ describe('the fork, on screen', () => {
     const rows = [...root.querySelectorAll('.fork-keys li')];
     expect(rows).toHaveLength(4);
     const rest = rows[3];
-    expect(rest.querySelector('.fork-product')?.textContent).toBe('Other routes, not accounted for');
+    expect(rest.querySelector('.fork-product')?.textContent).toBe('The rest of the dose');
     expect(rest.querySelector('.fork-share')?.textContent).not.toMatch(/\d/);
     expect(rest.querySelector('.fork-enzyme')).toBeNull();
     expect(root.querySelector('.fork-figure > figcaption')?.textContent).toContain('do not sum to 100%');
-    // And it says what it is not, so it cannot be read as codeine that was never touched.
-    expect(rest.textContent).toContain('not unchanged codeine');
+    // It says what is known to be in it: codeine that is never changed, and the gap between two sources.
+    expect(rest.textContent).toContain('leaves by the kidneys unchanged');
+    expect(rest.textContent).toContain("FDA label's higher figure");
     // The hatching means one thing, and the panel says what.
     expect(root.querySelector('.fork-legend')?.textContent).toContain('do not pin down');
   });
@@ -293,12 +294,14 @@ describe('the fork, on screen', () => {
       'UGT2B7 and UGT2B4 · Glucuronidation',
       'CYP3A4 · N-demethylation',
     ]);
-    // The N-demethylation branch is the one drug interactions act on, and says so.
-    const norcodeine = [...root.querySelectorAll('.fork-keys li')][2];
-    expect(norcodeine.querySelector('.fork-why')?.textContent).toContain('blocking CYP3A4');
+    // Blocking the N-demethylation branch makes more morphine, and the branch says so.
+    const rows = [...root.querySelectorAll('.fork-keys li')];
+    expect(rows[2].querySelector('.fork-why')?.textContent).toContain('block CYP3A4');
+    // The two sources disagree on the largest branch, and it says so rather than picking one quietly.
+    expect(rows[1].querySelector('.fork-why')?.textContent).toMatch(/about 60%.*70 to 80%/);
   });
 
-  it('says the branches are metabolised further, so the fork is not the end', async () => {
+  it('says morphine is metabolised further, so the fork is not the end', async () => {
     const root = await atStep(5);
     const after = root.querySelector('.fork-after')?.textContent ?? '';
     expect(after).toContain('morphine-6-glucuronide');
@@ -334,8 +337,10 @@ describe('the fork, on screen', () => {
     expect(aside?.querySelector('h3')?.textContent).toBe('CYP2D6');
     expect(aside?.textContent).toContain('Poor metaboliser');
     expect(aside?.textContent).toContain('Ultrarapid metaboliser');
-    // Most people are neither, and the aside says so before naming the outliers.
-    expect(aside?.querySelector('.fork-typical')?.textContent).toContain('normal metabolisers');
+    // The commonest group is neither, and the aside says so before naming the extremes.
+    expect(aside?.querySelector('.fork-typical')?.textContent).toMatch(/Normal metabolisers are the commonest group/);
+    // The warning for children is the label's own, with its ages.
+    expect(aside?.textContent).toContain('children under 12');
     // It sits outside the bar, so no band belongs to it.
     expect(aside?.querySelector('.fork-band')).toBeNull();
   });
@@ -364,5 +369,127 @@ describe('the fork, on screen', () => {
     await vi.waitFor(() =>
       expect(root.querySelector('[data-band="codeine_6_glucuronide"]')?.hasAttribute('data-dim')).toBe(false),
     );
+  });
+});
+
+describe('the journey panel', () => {
+  let unmount: (() => void) | undefined;
+  const playJourney = vi.fn();
+  const restartJourney = vi.fn();
+
+  afterEach(() => {
+    unmount?.();
+    unmount = undefined;
+    document.body.innerHTML = '';
+    for (const mock of [pauseJourney, goToStep, playJourney, restartJourney]) mock.mockClear();
+  });
+
+  /** Mount the app and hand back the journey callback, to say where the journey has got to. */
+  async function mountJourney() {
+    const { GlassScene } = await import('./scene/GlassScene');
+    let options!: GlassSceneOptions;
+    vi.mocked(GlassScene.create).mockImplementationOnce(async (_host, given) => {
+      options = given ?? {};
+      return {
+        backend: 'webgl2',
+        bodyLoaded: Promise.resolve(PARTS),
+        dispose,
+        select,
+        pauseJourney,
+        goToStep,
+        playJourney,
+        restartJourney,
+      } as never;
+    });
+    const root = document.createElement('div');
+    document.body.append(root);
+    unmount = render(() => <App />, root);
+    await vi.waitFor(() => expect(options.onJourney).toBeTypeOf('function'));
+    const report = (state: Partial<JourneyState> & { step: number }) =>
+      options.onJourney?.({ playing: false, ended: false, reducedMotion: false, ...state });
+    const spoken = () => root.querySelector('[aria-live]')?.textContent;
+    const control = (label: string) =>
+      [...root.querySelectorAll<HTMLButtonElement>('.journey-controls button')].find((b) => b.textContent === label);
+    return { root, report, spoken, control };
+  }
+
+  it('stays quiet while the journey plays by itself, and speaks when it stops', async () => {
+    const { report, spoken } = await mountJourney();
+    report({ step: 1 });
+    report({ step: 1, playing: true });
+    expect(spoken()).toBe('The journey is playing.');
+    // Steps go by on their own: nothing is read out over whatever the listener is doing.
+    report({ step: 2, playing: true });
+    report({ step: 3, playing: true });
+    expect(spoken()).toBe('The journey is playing.');
+    // It stops at the fork, and that step is read out.
+    report({ step: 5 });
+    expect(spoken()).toMatch(/^Step 5 of 9\. The fork\. In the liver the dose divides/);
+  });
+
+  it('reads out a step chosen by hand, and says when the journey is over', async () => {
+    const { report, spoken } = await mountJourney();
+    report({ step: 4 });
+    expect(spoken()).toMatch(/^Step 4 of 9\. To the liver first\./);
+    report({ step: 9, ended: true });
+    expect(spoken()).toMatch(/^Step 9 of 9\. Excreted\..* End of the journey\.$/);
+  });
+
+  it('steps by hand with Back and Next, without going past either end', async () => {
+    const { root, report, control } = await mountJourney();
+    report({ step: 1, playing: true });
+    await vi.waitFor(() => expect(control('Next')).toBeDefined());
+    expect(control('Back')?.disabled).toBe(true);
+    control('Next')?.click();
+    expect(goToStep).toHaveBeenLastCalledWith(2);
+    report({ step: 9 });
+    await vi.waitFor(() => expect(control('Next')?.disabled).toBe(true));
+    control('Back')?.click();
+    expect(goToStep).toHaveBeenLastCalledWith(8);
+    // The rail goes straight to a step.
+    root.querySelector<HTMLButtonElement>('.journey-rail [data-step="5"]')?.click();
+    expect(goToStep).toHaveBeenLastCalledWith(5);
+  });
+
+  it('offers Pause while it plays, Play while it rests, and Play again at the end', async () => {
+    const { report, control } = await mountJourney();
+    report({ step: 2, playing: true });
+    await vi.waitFor(() => expect(control('Pause')).toBeDefined());
+    control('Pause')?.click();
+    expect(pauseJourney).toHaveBeenCalledTimes(1);
+    report({ step: 5 });
+    await vi.waitFor(() => expect(control('Play')).toBeDefined());
+    control('Play')?.click();
+    expect(playJourney).toHaveBeenCalledTimes(1);
+    report({ step: 9, ended: true });
+    await vi.waitFor(() => expect(control('Play again')).toBeDefined());
+    control('Play again')?.click();
+    expect(restartJourney).toHaveBeenCalledTimes(1);
+  });
+
+  it('plays and pauses on Space and steps on the arrow keys', async () => {
+    const { report } = await mountJourney();
+    report({ step: 3, playing: true });
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: ' ' }));
+    expect(pauseJourney).toHaveBeenCalledTimes(1);
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight' }));
+    expect(goToStep).toHaveBeenLastCalledWith(4);
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft' }));
+    expect(goToStep).toHaveBeenLastCalledWith(2);
+  });
+
+  it('has no Play button under reduced motion, and says why nothing moves', async () => {
+    const { root, report, control } = await mountJourney();
+    report({ step: 1, reducedMotion: true });
+    await vi.waitFor(() => expect(control('Next')).toBeDefined());
+    expect(control('Play')).toBeUndefined();
+    expect(root.querySelector('.journey-pace')?.textContent).toContain('reduced motion');
+  });
+
+  it('says the pace is set for reading and that the journey waits at the fork', async () => {
+    const { root, report } = await mountJourney();
+    report({ step: 1, playing: true });
+    await vi.waitFor(() => expect(root.querySelector('.journey-pace')).not.toBeNull());
+    expect(root.querySelector('.journey-pace')?.textContent).toMatch(/stops at the fork until you press Play/);
   });
 });
