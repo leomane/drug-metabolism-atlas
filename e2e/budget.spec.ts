@@ -6,7 +6,9 @@
  *   hero body is on screen and the network is idle;
  * - a named node loads for every organ and vessel in the parts list;
  * - when the first frame with the body is drawn (reported; CI draws in
- *   software, so it only fails on a hang).
+ *   software, so it only fails on a hang);
+ * - the title still paints before three.js arrives: the script the page
+ *   loads up front stays small, and the 3D bundle comes after it.
  *
  * Results are printed and attached to the test as budget.json.
  */
@@ -19,6 +21,13 @@ import { MARKS } from '../src/scene/timing';
 const BUDGET_BYTES = 5_000_000;
 /** Generous: software rendering is slow. The 5 s laptop target is checked by hand with ?stats. */
 const FIRST_FRAME_LIMIT_MS = 30_000;
+/**
+ * The script in the page's own <script> tag, in bytes. three.js is loaded
+ * lazily so the title paints first; one ordinary-looking import of a scene
+ * module from the app shell is enough to drag it back into this bundle, so
+ * this is the guard against that.
+ */
+const EAGER_SCRIPT_BYTES = 150_000;
 
 interface Group {
   id: string;
@@ -75,6 +84,10 @@ test('a first visit fits the budget and loads every organ and vessel', async ({ 
   );
 
   expect(total, 'bytes transferred').toBeLessThan(BUDGET_BYTES);
+  const eager = await page.locator('script[type="module"][src]').first().getAttribute('src');
+  const eagerBytes = files.find((file) => eager && file.url.endsWith(eager))?.bytes ?? 0;
+  expect(eagerBytes, `${eager} is the script the page loads up front`).toBeGreaterThan(0);
+  expect(eagerBytes, 'three.js has got into the first script').toBeLessThan(EAGER_SCRIPT_BYTES);
   const expected = groups.filter((group) => group.kind !== 'shell').map((group) => group.id);
   expect(listed.sort()).toEqual(expected.sort());
   expect(timing.firstBodyFrameMs, 'first frame with the body').not.toBeNull();

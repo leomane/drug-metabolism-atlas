@@ -1,5 +1,13 @@
-import { createSignal, For, onCleanup, onMount, Show } from 'solid-js';
-import type { Backend, FrameStats, GlassScene, PartSummary } from './GlassScene';
+import { createMemo, createSignal, For, onCleanup, onMount, Show } from 'solid-js';
+import type { Backend, FrameStats, GlassScene, JourneyState, PartSummary } from './GlassScene';
+import { AGENT_LABEL, PACE_NOTE, journeySteps } from '../journey/steps';
+import { ACCENT_CSS } from './accents';
+
+const STEPS = journeySteps();
+/** Shown in place of the pace note when the browser asks for reduced motion. */
+const REDUCED_NOTE = 'Your browser asks for reduced motion, so nothing moves on its own. Each step shows where the dose ends up.';
+/** Which accent a step's own role wears, if any. */
+const ROLE_ACCENT = { site_of_action: 'coral', site_of_clearance: 'teal' } as const;
 
 type Status = 'loading' | Backend | 'unavailable';
 /** The hero body: a download share from 0 to 1 while it loads, then ready or failed. */
@@ -40,6 +48,11 @@ function statsLines(stats: FrameStats): string[] {
  * canvas and mirrors the selection, so keyboard and screen-reader users can
  * do everything the pointer can. Escape returns to the home view.
  *
+ * The journey plays beside it: the dose travels the route, the line lights
+ * up behind it, and a panel carries each step's caption and its sources.
+ * Space plays and pauses, the arrow keys step, and under reduced motion
+ * nothing moves on its own and each step shows where it ends.
+ *
  * Add ?stats to the URL for an overlay with frame rate, draw calls and
  * triangles (in any build, so it works on a deployed preview too).
  */
@@ -56,9 +69,15 @@ export default function SceneView() {
   const [tip, setTip] = createSignal({ x: 0, y: 0 });
   const [announcement, setAnnouncement] = createSignal('');
   const [stats, setStats] = createSignal<FrameStats | null>(null);
+  const [journey, setJourney] = createSignal<JourneyState | null>(null);
   const params = new URLSearchParams(window.location.search);
 
   const labelOf = (id: string | null) => parts().find((part) => part.id === id)?.label;
+  const step = createMemo(() => STEPS.find((candidate) => candidate.step === journey()?.step));
+  const accent = createMemo(() => {
+    const role = step()?.role;
+    return role ? ACCENT_CSS[ROLE_ACCENT[role]] : undefined;
+  });
 
   async function start(forceWebGL: boolean): Promise<void> {
     try {
@@ -69,6 +88,11 @@ export default function SceneView() {
         onBodyProgress: (share) => setBody((state) => (typeof state === 'number' ? share : state)),
         onHover: setHovered,
         onStats: params.has('stats') ? setStats : undefined,
+        onJourney: (state) => {
+          setJourney(state);
+          const current = STEPS.find((candidate) => candidate.step === state.step);
+          if (current) setAnnouncement(`Step ${state.step} of ${STEPS.length}. ${current.title}. ${current.caption}`);
+        },
         onSelect: (id) => {
           setSelected(id);
           const label = labelOf(id);
@@ -108,8 +132,34 @@ export default function SceneView() {
     }
   }
 
+  function moveStep(by: number): void {
+    const current = journey()?.step;
+    const index = STEPS.findIndex((candidate) => candidate.step === current);
+    const next = STEPS[Math.min(STEPS.length - 1, Math.max(0, index + by))];
+    if (next) {
+      scene?.pauseJourney();
+      scene?.goToStep(next.step);
+    }
+  }
+
+  function togglePlay(): void {
+    const state = journey();
+    if (!state) return;
+    if (state.playing) scene?.pauseJourney();
+    else if (state.ended) scene?.restartJourney();
+    else scene?.playJourney();
+  }
+
   function onKeyDown(event: KeyboardEvent): void {
     if (event.key === 'Escape') scene?.select(null);
+    // Let a focused button have the space bar and the arrows to itself.
+    if (event.target instanceof HTMLElement && event.target.closest('button, a, input')) return;
+    if (event.key === ' ') {
+      event.preventDefault();
+      togglePlay();
+    }
+    if (event.key === 'ArrowRight') moveStep(1);
+    if (event.key === 'ArrowLeft') moveStep(-1);
   }
 
   function followPointer(event: PointerEvent): void {
@@ -191,6 +241,67 @@ export default function SceneView() {
         <p class="stage-hint" aria-hidden="true">
           Drag to turn · Scroll to zoom · Click an organ
         </p>
+      </Show>
+      <Show when={step()}>
+        {(current) => (
+          <aside class="journey" aria-label="The journey, step by step">
+            <ol class="journey-rail">
+              <For each={STEPS}>
+                {(entry) => (
+                  <li>
+                    <button
+                      type="button"
+                      data-step={entry.step}
+                      aria-current={entry.step === current().step ? 'step' : undefined}
+                      aria-label={`Step ${entry.step}: ${entry.title}`}
+                      onClick={() => {
+                        scene?.pauseJourney();
+                        scene?.goToStep(entry.step);
+                      }}
+                    />
+                  </li>
+                )}
+              </For>
+            </ol>
+            <p class="journey-count">
+              Step {current().step} of {STEPS.length}
+              <span class="journey-agent" style={{ color: accent() }}>
+                {AGENT_LABEL[current().agent]}
+              </span>
+            </p>
+            <h2 style={{ color: accent() }}>{current().title}</h2>
+            <p class="journey-caption">{current().caption}</p>
+            <Show when={current().partNote}>{(note) => <p class="journey-note">{note()}</p>}</Show>
+            <Show when={current().agentNote}>{(note) => <p class="journey-note">{note()}</p>}</Show>
+            <p class="journey-sources">
+              <For each={current().sources}>
+                {(source) => (
+                  <a href={source.url} target="_blank" rel="noopener">
+                    {source.publisher ?? source.title}
+                  </a>
+                )}
+              </For>
+            </p>
+            <div class="journey-controls">
+              <button type="button" onClick={() => moveStep(-1)} disabled={current().step === STEPS[0].step}>
+                Back
+              </button>
+              <Show when={!journey()?.reducedMotion}>
+                <button type="button" class="journey-play" onClick={togglePlay}>
+                  {journey()?.playing ? 'Pause' : journey()?.ended ? 'Play again' : 'Play'}
+                </button>
+              </Show>
+              <button
+                type="button"
+                onClick={() => moveStep(1)}
+                disabled={current().step === STEPS[STEPS.length - 1].step}
+              >
+                Next
+              </button>
+            </div>
+            <p class="journey-pace">{journey()?.reducedMotion ? REDUCED_NOTE : PACE_NOTE}</p>
+          </aside>
+        )}
       </Show>
       <Show when={labelOf(hovered())}>
         {(label) => (

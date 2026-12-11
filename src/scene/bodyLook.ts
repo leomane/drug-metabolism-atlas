@@ -3,25 +3,24 @@
  * by kind, and a fixed draw order.
  *
  * Hues come from the lavender and gold families plus neutrals. Coral and
- * teal are kept free: from Step 2 they mark a drug's site of action (coral)
- * and its site of clearance (teal).
+ * teal are spent only by the journey: a part takes its accent while the
+ * journey marks it, coral where the drug acts and teal where the body
+ * clears it, and its own hue the rest of the time.
  *
  * Every layer is transparent with depth writes off, so the draw order alone
  * decides how layers blend. A fixed order per part (shells behind, organs
  * from back to front, vessels, then the skin) means nothing re-sorts as the
  * camera turns, so nothing flickers.
  *
- * Each material also carries two uniforms the scene drives each frame:
- * `highlight` brightens a hovered or selected part, and `fade` dims the
- * others while one is selected.
+ * Each material also carries three uniforms the scene drives each frame:
+ * `highlight` brightens a hovered or selected part, `fade` dims the others
+ * while one is selected, and `mark` swaps a part to its journey accent.
  */
 
 import { MeshPhysicalNodeMaterial } from 'three/webgpu';
 import { color, float, mix, normalView, positionViewDirection, uniform } from 'three/tsl';
+import { ACCENTS, type AccentName } from './accents';
 import type { PartKind } from './heroBody';
-
-/** Accents kept free for Step 2; keep in step with --coral and --teal in index.css. */
-export const RESERVED = { coral: 0xff7a6b, teal: 0x2dd4bf } as const;
 
 /** Placeholder hue per part, keyed by group id from pipeline/anatomy_parts.json. */
 export const HUES: Record<string, number> = {
@@ -118,10 +117,17 @@ export interface Glass {
   highlight: { value: number };
   /** 1 at full strength; FADED while another part is selected. */
   fade: { value: number };
+  /** 0 for the part's own hue, 1 for its journey accent; 0 for a part with no accent. */
+  mark: { value: number };
 }
 
-/** A Fresnel glass material: nearly clear facing the camera, bright at the rim. */
-export function glassMaterial(id: string, kind: PartKind): Glass {
+/**
+ * A Fresnel glass material: nearly clear facing the camera, bright at the rim.
+ *
+ * `accent` is the hue the part takes while the journey marks it, from
+ * ACCENTS. A part with no accent keeps its own hue whatever `mark` says.
+ */
+export function glassMaterial(id: string, kind: PartKind, accent?: AccentName): Glass {
   const hue = HUES[id];
   if (hue === undefined) throw new Error(`no hue for part "${id}"`);
   const settings = GLASS[id === 'skin' ? 'skin' : kind];
@@ -139,11 +145,13 @@ export function glassMaterial(id: string, kind: PartKind): Glass {
   material.name = id;
   const highlight = uniform(HIGHLIGHT.none);
   const fade = uniform(1);
+  const mark = uniform(0);
   const face = float(settings.face).add(highlight.mul(LIFT.face));
   material.opacityNode = mix(face, float(settings.rim), fresnel).mul(fade);
   const glow = fresnel.mul(float(settings.glow).add(highlight.mul(LIFT.rim))).add(highlight.mul(LIFT.fill));
-  material.emissiveNode = color(hue).mul(glow);
-  return { material, highlight, fade };
+  const shown = accent ? mix(color(hue), color(ACCENTS[accent]), mark) : color(hue);
+  material.emissiveNode = shown.mul(glow);
+  return { material, highlight, fade, mark };
 }
 
 /** The fixed renderOrder for a part. */

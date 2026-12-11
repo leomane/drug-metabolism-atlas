@@ -2,7 +2,8 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { Color, SRGBColorSpace } from 'three/webgpu';
 import { describe, expect, it } from 'vitest';
-import { DRAW_ORDER, FADED, HIGHLIGHT, HUES, RESERVED, drawOrder, glassMaterial } from './bodyLook';
+import { ACCENTS } from './accents';
+import { DRAW_ORDER, FADED, HIGHLIGHT, HUES, drawOrder, glassMaterial } from './bodyLook';
 
 const groups = (
   JSON.parse(readFileSync(resolve(__dirname, '../../pipeline/anatomy_parts.json'), 'utf8')) as {
@@ -28,14 +29,20 @@ describe('body look', () => {
     expect([...DRAW_ORDER].sort()).toEqual(ids);
   });
 
-  it('keeps coral and teal free for Step 2', () => {
+  it('keeps coral and teal for the journey alone', () => {
     for (const [id, hex] of Object.entries(HUES)) {
       const { hue, saturation } = hsl(hex);
       if (saturation < 0.25) continue; // a neutral reads as neither
-      for (const [name, reserved] of Object.entries(RESERVED)) {
-        expect(hueGap(hue, hsl(reserved).hue), `${id} is too close to ${name}`).toBeGreaterThanOrEqual(30);
+      for (const [name, accent] of Object.entries(ACCENTS)) {
+        expect(hueGap(hue, hsl(accent).hue), `${id} is too close to ${name}`).toBeGreaterThanOrEqual(30);
       }
     }
+  });
+
+  it('gives a marked part its accent and leaves the rest alone', () => {
+    const marked = glassMaterial('brain', 'organ', 'coral');
+    expect(marked.mark.value).toBe(0);
+    expect(glassMaterial('liver', 'organ').mark.value).toBe(0);
   });
 
   it('draws the skeleton first, then organs, then vessels, then the skin', () => {

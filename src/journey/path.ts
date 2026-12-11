@@ -70,6 +70,9 @@ export const CODEINE_PATH: JourneyPath = pathFile;
 export interface Run {
   /** Each point is [x, y, z] in metres; journey.test.ts checks that. */
   points: number[][];
+  /** The first and last of its points, as indices into the path's `points`. */
+  first: number;
+  last: number;
   /** True where the path crosses geometry the body does not have. */
   ghost: boolean;
 }
@@ -90,7 +93,7 @@ export function runs(path: RoutePath, from = 0): Run[] {
     const ghost = cuts.has(i);
     const nextGhost = cuts.has(i + 1);
     if (i + 1 === path.points.length - 1 || ghost !== nextGhost) {
-      out.push({ points: path.points.slice(start, i + 2), ghost });
+      out.push({ points: path.points.slice(start, i + 2), first: start, last: i + 1, ghost });
       start = i + 1;
     }
   }
