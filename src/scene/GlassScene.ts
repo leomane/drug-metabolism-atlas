@@ -5,9 +5,7 @@
  * loads the hero body, frames it, turns it slowly, follows its host's size,
  * and dispose() releases every GPU resource.
  *
- * The glass look is a Fresnel term written in TSL (three.js's node shading
- * language), so the same material compiles to WGSL on WebGPU and GLSL on
- * WebGL 2: nearly clear where the surface faces the camera, bright at the rim.
+ * Each part's glass look and draw order come from bodyLook.ts.
  */
 
 import {
@@ -17,14 +15,13 @@ import {
   HemisphereLight,
   type Material,
   Mesh,
-  MeshPhysicalNodeMaterial,
   type Object3D,
   PerspectiveCamera,
   Scene,
   Vector3,
   WebGPURenderer,
 } from 'three/webgpu';
-import { color, float, mix, normalView, positionViewDirection } from 'three/tsl';
+import { drawOrder, glassMaterial } from './bodyLook';
 import { type HeroBody, loadHeroBody } from './heroBody';
 
 export type Backend = 'webgpu' | 'webgl2';
@@ -61,8 +58,7 @@ async function hasHardwareWebGPU(): Promise<boolean> {
   }
 }
 
-/** Accent colours; keep in step with the CSS variables in index.css. */
-const TEAL = 0x2dd4bf;
+/** Light colours from the accents; keep in step with the CSS variables in index.css. */
 const GOLD = 0xf5c451;
 const LAVENDER = 0xb8a6ff;
 
@@ -81,7 +77,6 @@ export class GlassScene {
   private readonly camera = new PerspectiveCamera(FOV_DEG, 1, 0.01, 50);
   /** Turns about the vertical axis through the body's centre. */
   private readonly turntable = new Group();
-  private readonly glass = glassMaterial();
   private readonly resizeObserver: ResizeObserver;
   private readonly motionQuery: MediaQueryList;
   /** The body's size in metres; a standing adult until the file arrives. */
@@ -147,14 +142,17 @@ export class GlassScene {
       disposeTree(body.root);
       throw new Error('scene disposed while the body loaded');
     }
-    // Every mesh shares one glass material for now; Step 1 task 4 gives
-    // organs, vessels and shells their own looks.
-    body.root.traverse((object) => {
-      if (object instanceof Mesh) {
-        (object.material as Material).dispose(); // GLTFLoader's default material
-        object.material = this.glass;
-      }
-    });
+    for (const part of body.parts) {
+      const material = glassMaterial(part.id, part.kind);
+      const order = drawOrder(part.id);
+      part.object.traverse((object) => {
+        if (object instanceof Mesh) {
+          (object.material as Material).dispose(); // GLTFLoader's default material
+          object.material = material;
+          object.renderOrder = order;
+        }
+      });
+    }
     centreOnOrigin(body.root, body.bounds);
     body.bounds.getSize(this.bodySize);
     this.turntable.add(body.root);
@@ -203,28 +201,9 @@ export class GlassScene {
     void this.renderer.setAnimationLoop(null);
     this.resizeObserver.disconnect();
     disposeTree(this.scene);
-    this.glass.dispose();
     void this.renderer.dispose();
     this.renderer.domElement.remove();
   }
-}
-
-/** Glass: Fresnel opacity and a teal rim glow, with specular highlights on a clear coat. */
-function glassMaterial(): MeshPhysicalNodeMaterial {
-  const facing = normalView.dot(positionViewDirection).clamp(0, 1);
-  const fresnel = float(1).sub(facing).pow(2.4);
-  const glass = new MeshPhysicalNodeMaterial({
-    color: 0x123a40,
-    roughness: 0.16,
-    metalness: 0,
-    clearcoat: 1,
-    clearcoatRoughness: 0.08,
-    transparent: true,
-    depthWrite: false,
-  });
-  glass.opacityNode = mix(float(0.04), float(0.6), fresnel);
-  glass.emissiveNode = color(TEAL).mul(fresnel.mul(0.85));
-  return glass;
 }
 
 /** Move `root` so the centre of `bounds` sits at the origin. */
