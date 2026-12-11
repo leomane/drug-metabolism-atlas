@@ -13,10 +13,18 @@ PLAN_ORGANS = {
     "brain", "heart", "lung", "liver", "stomach",
     "pancreas", "spleen", "small_intestine", "large_intestine", "kidney",
 }
-ROUTE_VESSELS = {
+# The veins the oral route follows, plus the splenic vein, which forms the portal
+# vein but carries no drug.
+ROUTE_VEINS = {
     "superior_mesenteric_vein", "splenic_vein", "hepatic_portal_vein",
     "hepatic_vein", "inferior_vena_cava",
 }
+# Step 2 added the arteries: out of the left heart, up to the brain, down to the
+# kidneys. Without them the journey leaves the liver and arrives nowhere.
+ROUTE_ARTERIES = {
+    "aorta", "brachiocephalic_artery", "carotid_artery", "vertebral_artery", "renal_artery",
+}
+ROUTE_VESSELS = ROUTE_VEINS | ROUTE_ARTERIES
 SHELLS = {"skin", "skeleton_axial", "skeleton_limbs"}
 # Places in the codeine journey that have no mesh of their own.
 NO_MESH = {"mouth", "blood"}

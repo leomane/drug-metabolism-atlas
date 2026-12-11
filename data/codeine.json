@@ -32,7 +32,9 @@
       "id": "swallow",
       "title": "Swallowed",
       "agent": "codeine",
-      "parts": [],
+      "parts": [
+        "oesophagus"
+      ],
       "caption": "A dose of codeine is swallowed and goes down the oesophagus to the stomach.",
       "src": [
         "seer_pharynx_esophagus"
@@ -131,14 +133,19 @@
       "title": "Site of action",
       "agent": "morphine",
       "parts": [
+        "aorta",
+        "brachiocephalic_artery",
+        "carotid_artery",
+        "vertebral_artery",
         "brain"
       ],
-      "caption": "Morphine acts at mu-opioid receptors in the central nervous system, the brain and the spinal cord, binding them with about 200 times the affinity of codeine. Only the brain is modelled here.",
+      "caption": "Morphine rides the arterial blood up the carotid and vertebral arteries and acts at mu-opioid receptors, binding them with about 200 times the affinity of codeine.",
       "src": [
-        "ncbi_codeine"
+        "ncbi_codeine",
+        "seer_circulatory_pathways"
       ],
       "role": "site_of_action",
-      "agent_note": "Morphine spreads through the whole body in the blood. Only its site of action is highlighted here."
+      "agent_note": "Morphine spreads through the whole body in the blood. Only its site of action is highlighted here, and the central nervous system is the brain and the spinal cord, of which only the brain is modelled."
     },
     {
       "step": 9,
@@ -146,11 +153,14 @@
       "title": "Excreted",
       "agent": "codeine_and_metabolites",
       "parts": [
+        "aorta",
+        "renal_artery",
         "kidney"
       ],
       "caption": "About 90% of a dose is cleared by the kidneys, mostly as metabolites. About a tenth of that is unchanged codeine.",
       "src": [
-        "fda_codeine_solution"
+        "fda_codeine_solution",
+        "seer_circulatory_pathways"
       ],
       "role": "site_of_clearance"
     }

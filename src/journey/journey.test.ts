@@ -26,6 +26,18 @@ describe('codeine journey data', () => {
     expect(organs).not.toContain('splenic_vein'); // a tributary of the portal vein, not on the drug's path
   });
 
+  it('gives the drug a vessel to travel in on every leg after the liver', () => {
+    // Before Step 2 task 2 the body had no arteries, so morphine left the liver and
+    // arrived at the brain and kidneys through nothing.
+    const after = CODEINE.route.filter((step) => step.step >= 6);
+    for (const step of after) {
+      expect(step.parts.some((part) => /vein|cava|aorta|artery|heart|lung/.test(part)), step.id).toBe(true);
+    }
+    const toBrain = CODEINE.route.find((step) => step.role === 'site_of_action')!;
+    expect(toBrain.parts).toContain('carotid_artery');
+    expect(toBrain.parts.indexOf('aorta')).toBeLessThan(toBrain.parts.indexOf('brain'));
+  });
+
   it('keeps the fork honest: morphine is 5 to 10%, and the rest has no invented number', () => {
     const morphine = CODEINE.fork.branches.find((branch) => branch.id === 'morphine');
     expect(morphine && shareRange(morphine.share_pct)).toEqual([5, 10]);

@@ -33,16 +33,24 @@ export const HUES: Record<string, number> = {
   spleen: 0x9a90c8, // lavender grey
   kidney: 0xa595ee, // mid lavender
   liver: 0xf5c451, // gold
+  oesophagus: 0xf7dc94, // pale gold, with the stomach it leads to
   stomach: 0xf7dc94, // pale gold
   pancreas: 0xeee3c6, // ivory
   small_intestine: 0xdcc79c, // sand
   large_intestine: 0xd9a441, // amber
-  // Vessels: one cool neutral for the portal route and the liver's outflow
+  // Vessels: one cool neutral. Arteries and veins look alike on purpose, because
+  // the atlas has no red-and-blue colour code to explain and the accents are spoken
+  // for. Step 2's moving dose shows which way the drug travels.
   hepatic_portal_vein: 0xc9d3e0,
   superior_mesenteric_vein: 0xc9d3e0,
   splenic_vein: 0xc9d3e0,
   hepatic_vein: 0xc9d3e0,
   inferior_vena_cava: 0xc9d3e0,
+  aorta: 0xc9d3e0,
+  brachiocephalic_artery: 0xc9d3e0,
+  carotid_artery: 0xc9d3e0,
+  vertebral_artery: 0xc9d3e0,
+  renal_artery: 0xc9d3e0,
   // Shells
   skin: 0xe8ecf1,
   skeleton_axial: 0xe9e2d0, // bone
@@ -61,9 +69,15 @@ export const DRAW_ORDER: readonly string[] = [
   'brain',
   'heart',
   'liver',
+  'oesophagus',
   'stomach',
   'large_intestine',
   'small_intestine',
+  'aorta',
+  'brachiocephalic_artery',
+  'carotid_artery',
+  'vertebral_artery',
+  'renal_artery',
   'inferior_vena_cava',
   'hepatic_vein',
   'splenic_vein',
