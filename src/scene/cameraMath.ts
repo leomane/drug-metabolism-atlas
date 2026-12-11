@@ -1,0 +1,84 @@
+/**
+ * Camera arithmetic for the hero view, kept free of the renderer so it can be
+ * tested on its own.
+ */
+
+/** A box's size in metres. */
+export interface Size3 {
+  x: number;
+  y: number;
+  z: number;
+}
+
+/** A camera position around a target: distance in metres, angles in radians (three.js Spherical order). */
+export interface Orbit {
+  radius: number;
+  /** Polar angle from +Y: π/2 looks level. */
+  phi: number;
+  /** Azimuth about +Y from +Z: 0 looks from the front. */
+  theta: number;
+}
+
+/**
+ * How far from a box's centre the camera must sit to fit the box in view.
+ *
+ * The box may turn about its vertical axis (the camera orbits), so its width
+ * is taken as the diagonal of its footprint, and the near half of that
+ * diagonal is added so the closest corner never crosses the frame.
+ */
+export function fitDistance(size: Size3, fovDeg: number, aspect: number, margin: number): number {
+  const tanV = Math.tan((fovDeg * Math.PI) / 360);
+  const tanH = tanV * aspect;
+  const halfWidth = Math.hypot(size.x, size.z) / 2;
+  return margin * Math.max(size.y / 2 / tanV, halfWidth / tanH) + halfWidth;
+}
+
+/** Slow in, slow out; 0 at t = 0, 1 at t = 1. */
+export function easeInOutCubic(t: number): number {
+  const c = Math.min(1, Math.max(0, t));
+  return c < 0.5 ? 4 * c * c * c : 1 - (-2 * c + 2) ** 3 / 2;
+}
+
+/** The angle part-way from `a` to `b`, going the short way round. */
+export function lerpAngle(a: number, b: number, t: number): number {
+  const turn = 2 * Math.PI;
+  const delta = ((((b - a) % turn) + turn + Math.PI) % turn) - Math.PI;
+  return a + delta * t;
+}
+
+/**
+ * An orbit part-way between two others. The radius changes geometrically, so
+ * a zoom feels even all the way in; the azimuth takes the short way round.
+ */
+export function lerpOrbit(from: Orbit, to: Orbit, t: number): Orbit {
+  return {
+    radius: from.radius * (to.radius / from.radius) ** t,
+    phi: from.phi + (to.phi - from.phi) * t,
+    theta: lerpAngle(from.theta, to.theta, t),
+  };
+}
+
+/** Moves `value` toward `target`, covering about 63% of the gap every `seconds`. */
+export function approach(value: number, target: number, dt: number, seconds: number): number {
+  return target + (value - target) * Math.exp(-dt / seconds);
+}
+
+export interface ListEntry {
+  id: string;
+  kind: 'organ' | 'vessel' | 'shell';
+  /** Height of the part's centre, in metres. */
+  centreY: number;
+}
+
+/**
+ * The parts the organ list shows: organs, then vessels, each from the top of
+ * the body down. Shells (skin, skeleton) are context, not choices, so they
+ * are left out.
+ */
+export function listOrder<T extends ListEntry>(parts: readonly T[]): T[] {
+  const byHeight = (a: T, b: T) => b.centreY - a.centreY;
+  return [
+    ...parts.filter((part) => part.kind === 'organ').sort(byHeight),
+    ...parts.filter((part) => part.kind === 'vessel').sort(byHeight),
+  ];
+}

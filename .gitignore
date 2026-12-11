@@ -1,0 +1,14 @@
+node_modules/
+dist/
+coverage/
+.firebase/
+*.local
+.env
+.venv/
+__pycache__/
+.pytest_cache/
+firebase-debug.log*
+*-debug.log
+.cache/
+test-results/
+playwright-report/

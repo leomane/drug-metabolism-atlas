@@ -1,0 +1,66 @@
+import { describe, expect, it } from 'vitest';
+import { approach, easeInOutCubic, fitDistance, lerpAngle, lerpOrbit, listOrder } from './cameraMath';
+
+const tanHalf = (deg: number) => Math.tan((deg * Math.PI) / 360);
+
+describe('camera maths', () => {
+  it('fits a tall box by its height on a wide stage', () => {
+    const size = { x: 0.3, y: 1, z: 0.4 }; // footprint diagonal 0.5
+    const expected = 1.1 * (0.5 / tanHalf(35)) + 0.25;
+    expect(fitDistance(size, 35, 16 / 9, 1.1)).toBeCloseTo(expected, 10);
+  });
+
+  it('fits a box by its turning width on a narrow stage', () => {
+    const size = { x: 0.3, y: 1, z: 0.4 };
+    const aspect = 0.25;
+    const expected = 1.1 * (0.25 / (tanHalf(35) * aspect)) + 0.25;
+    expect(fitDistance(size, 35, aspect, 1.1)).toBeCloseTo(expected, 10);
+    expect(fitDistance(size, 35, aspect, 1.1)).toBeGreaterThan(fitDistance(size, 35, 16 / 9, 1.1));
+  });
+
+  it('eases in and out, and clamps outside 0 to 1', () => {
+    expect(easeInOutCubic(0)).toBe(0);
+    expect(easeInOutCubic(0.5)).toBeCloseTo(0.5, 12);
+    expect(easeInOutCubic(1)).toBe(1);
+    expect(easeInOutCubic(0.25) + easeInOutCubic(0.75)).toBeCloseTo(1, 12);
+    expect(easeInOutCubic(0.1)).toBeLessThan(0.1);
+    expect(easeInOutCubic(-1)).toBe(0);
+    expect(easeInOutCubic(2)).toBe(1);
+  });
+
+  it('turns the short way round', () => {
+    const near = (a: number) => Math.PI - a; // just short of a half turn
+    expect(lerpAngle(near(0.1), -near(0.1), 1)).toBeCloseTo(Math.PI + 0.1, 12); // across ±π, not back through 0
+    expect(lerpAngle(0, 0.5, 0.5)).toBeCloseTo(0.25, 12);
+    expect(lerpAngle(4 * Math.PI, 0.5, 1)).toBeCloseTo(4 * Math.PI + 0.5, 12);
+  });
+
+  it('zooms geometrically between two orbits', () => {
+    const from = { radius: 4, phi: 1, theta: 0 };
+    const to = { radius: 1, phi: 1.5, theta: 1 };
+    expect(lerpOrbit(from, to, 0)).toEqual(from);
+    const end = lerpOrbit(from, to, 1);
+    expect(end.radius).toBeCloseTo(1, 12);
+    expect(end.phi).toBeCloseTo(1.5, 12);
+    expect(end.theta).toBeCloseTo(1, 12);
+    expect(lerpOrbit(from, to, 0.5).radius).toBeCloseTo(2, 12);
+  });
+
+  it('closes about 63% of a gap per time constant', () => {
+    expect(approach(0, 1, 0.1, 0.1)).toBeCloseTo(1 - Math.exp(-1), 12);
+    expect(approach(0.4, 0.4, 0.016, 0.1)).toBe(0.4);
+    expect(approach(1, 0, 0, 0.1)).toBe(1);
+  });
+
+  it('lists organs then vessels, each from the top down, without shells', () => {
+    const order = listOrder([
+      { id: 'kidney', kind: 'organ', centreY: 0.0 },
+      { id: 'skin', kind: 'shell', centreY: 0.0 },
+      { id: 'inferior_vena_cava', kind: 'vessel', centreY: 0.1 },
+      { id: 'brain', kind: 'organ', centreY: 0.75 },
+      { id: 'hepatic_vein', kind: 'vessel', centreY: 0.2 },
+      { id: 'liver', kind: 'organ', centreY: 0.15 },
+    ]);
+    expect(order.map((part) => part.id)).toEqual(['brain', 'liver', 'kidney', 'hepatic_vein', 'inferior_vena_cava']);
+  });
+});

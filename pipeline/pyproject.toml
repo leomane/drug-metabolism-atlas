@@ -1,0 +1,22 @@
+[project]
+name = "atlas-pipeline"
+version = "0.0.0"
+description = "Builds the Drug Metabolism Atlas data (data/atlas.json) and hero body (public/anatomy/hero-body.glb)"
+license = "MIT"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "numpy>=2.3",
+]
+
+[tool.uv]
+# A script folder, not an installable package.
+package = false
+
+[dependency-groups]
+dev = [
+    "pytest>=8",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]

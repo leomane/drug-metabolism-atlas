@@ -1,0 +1,76 @@
+# Attribution
+
+Drug Metabolism Atlas is built from open data and open-source software. This file lists every source, its licence, and what the atlas uses it for. Licences were checked on 11 December 2026.
+
+| Folder | Licence | Covers |
+| --- | --- | --- |
+| `/` (root) | [MIT](LICENSE) | The app's code |
+| `public/anatomy/` | [CC BY 4.0](public/anatomy/LICENSE) | 3D anatomy geometry |
+| `data/` | [CC BY-SA 4.0](data/LICENSE) | Drug, enzyme and expression data |
+
+## Anatomy
+
+| Source | Licence | Used for |
+| --- | --- | --- |
+| [BodyParts3D 4.0](https://dbarchive.biosciencedbc.jp/en/bodyparts3d/download.html), The Database Center for Life Science | [CC BY 4.0](https://dbarchive.biosciencedbc.jp/en/bodyparts3d/lic.html) | The hero body's organs, vessels, skin and skeleton (`public/anatomy/hero-body.*.glb`) |
+| [Human Atlas](https://github.com/ashemag/human-atlas) by ashemag, commit `1c38bf3` | MIT (code); its packaged geometry is BodyParts3D 4.0 under CC BY 4.0 | Browser-ready, simplified BodyParts3D geometry, downloaded at build time. No code is copied. |
+
+Required credit: **BodyParts3D, © The Database Center for Life Science licensed under CC Attribution 4.0 International.** The source OBJ files still carry an older CC BY-SA 2.1 Japan notice in their comments; the current licence page (updated 2025-02-27) supersedes it.
+
+Where the credit appears: on screen under the 3D view ("Anatomy: BodyParts3D, © DBCLS, CC BY 4.0 · adapted", each part linked), in the GLB's `asset.copyright` field, and in full in [`public/anatomy/LICENSE`](public/anatomy/LICENSE), which also lists every change made to the meshes: the 648 meshes kept (by FJ id, in [`pipeline/anatomy_parts.json`](pipeline/anatomy_parts.json)), the five left out, the merge into 19 parts, the inner walls removed from the liver, brain and heart, and gltfpack's quantisation and compression.
+
+Cite: Mitsuhashi N, Fujieda K, Tamura T, Kawamoto S, Takagi T, Okubo K. BodyParts3D: 3D structure database for anatomical concepts. *Nucleic Acids Res.* 2009;37(Database issue):D782–D785. [doi:10.1093/nar/gkn613](https://doi.org/10.1093/nar/gkn613)
+
+## Data
+
+| Source | Licence | Used for |
+| --- | --- | --- |
+| [Human Protein Atlas](https://www.proteinatlas.org) | [CC BY 4.0](https://www.proteinatlas.org/about/licence) for its own data | Tissue RNA expression of the CYP enzymes (Step 4); CYP2D6 tissue class in `data/codeine.json` |
+| [ClinPGx](https://www.clinpgx.org) (formerly PharmGKB) | CC BY-SA 4.0, plus ClinPGx's research-use and no-resale terms | Drug–gene pairs (Step 4) |
+| [PubChem](https://pubchem.ncbi.nlm.nih.gov), NCBI | [No NCBI restrictions](https://www.ncbi.nlm.nih.gov/home/about/policies/); some depositor records carry their own rights | Compound IDs and SMILES |
+| [RCSB PDB](https://www.rcsb.org) / wwPDB | [CC0 1.0](https://www.wwpdb.org/about/usage-policies) | Enzyme structures for the Mol* close-ups: 3TBG now; 5TE8 and 1OG5 in Step 5 |
+| [WikiPathways WP1604](https://wikipathways.org/pathways/WP1604), Codeine and morphine metabolism | [CC0](https://classic.wikipathways.org/index.php/WikiPathways:Copyrights) | Enzyme for each codeine branch in `data/codeine.json` |
+| [Medical Genetics Summaries: Codeine Therapy and CYP2D6 Genotype](https://www.ncbi.nlm.nih.gov/books/NBK100662/), NCBI Bookshelf | [CC BY 4.0](https://www.ncbi.nlm.nih.gov/books/n/gtrbook/mgs_policy/) | Shares of the codeine dose in `data/codeine.json` |
+
+Licence notes:
+
+- **Human Protein Atlas** asks that its data never be shown without a citation and a link to proteinatlas.org, with the atlas version. Older releases were CC BY-SA 3.0 (for example [v22](https://v22.proteinatlas.org/about/licence)); the current release is CC BY 4.0.
+- **ClinPGx**'s licence page needs JavaScript and could not be read from the build environment. The CC BY-SA 4.0 terms come from the [2018 PharmGKB licensing announcement](https://blog.clinpgx.org/changes-to-pharmgkb-data-licensing/) and a [November 2026 reading of the ClinPGx Data Usage Policy](https://github.com/NCATSTranslator/translator-ingests/issues/578). Confirm on clinpgx.org before Step 4 pulls any data.
+- **PDB** data needs no attribution under CC0, but each structure shown credits its entry and primary paper. 3TBG: Wang A, Stout CD, Zhang Q, Johnson EF. *J Biol Chem.* 2015;290:5092–5104. [doi:10.1074/jbc.M114.627661](https://doi.org/10.1074/jbc.M114.627661)
+
+Cite:
+
+- Uhlén M, Fagerberg L, Hallström BM, et al. Tissue-based map of the human proteome. *Science.* 2015;347(6220):1260419. [doi:10.1126/science.1260419](https://doi.org/10.1126/science.1260419)
+- Kim S, Chen J, Cheng T, et al. PubChem 2027 update. *Nucleic Acids Res.* 2026 (online 14 Nov). [doi:10.1093/nar/gkag1164](https://doi.org/10.1093/nar/gkag1164)
+- Berman HM, Westbrook J, Feng Z, et al. The Protein Data Bank. *Nucleic Acids Res.* 2000;28(1):235–242. [doi:10.1093/nar/28.1.235](https://doi.org/10.1093/nar/28.1.235)
+
+**Never used:** DrugBank.
+
+## Software
+
+| Library | Licence | Used for |
+| --- | --- | --- |
+| [three.js](https://threejs.org) r186, with its add-ons GLTFLoader and OrbitControls | MIT | 3D body, scene and camera |
+| [meshoptimizer](https://github.com/zeux/meshoptimizer)'s decoder (shipped with three.js) | MIT | Decompressing the hero body in the browser |
+| [SolidJS](https://www.solidjs.com) | MIT | App UI |
+| [Mol*](https://molstar.org) (`molstar`) | MIT | Enzyme close-up panel (Step 3) |
+| [MolViewSpec](https://molstar.org/mol-view-spec/) | MIT | Scene descriptions for the Mol* close-ups (Step 3) |
+| [RDKit](https://www.rdkit.org) (RDKit.js) | BSD-3-Clause | 2D before-and-after structures (Step 2) |
+
+Cite:
+
+- Sehnal D, Bittrich S, Deshpande M, et al. Mol* Viewer: modern web app for 3D visualization and analysis of large biomolecular structures. *Nucleic Acids Res.* 2021;49(W1):W431–W437. [doi:10.1093/nar/gkab314](https://doi.org/10.1093/nar/gkab314)
+- Midlik A, Bittrich S, Fleming JR, et al. MolViewSpec: a Mol* extension for describing and sharing molecular visualizations. *Nucleic Acids Res.* 2025;53(W1):W408–W414. [doi:10.1093/nar/gkaf370](https://doi.org/10.1093/nar/gkaf370)
+
+Fonts: [Space Grotesk](https://fonts.google.com/specimen/Space+Grotesk) and [Space Mono](https://fonts.google.com/specimen/Space+Mono), SIL Open Font License 1.1, served by Google Fonts and not bundled.
+
+Build and test tools, never shipped:
+
+| Tool | Licence | Used for |
+| --- | --- | --- |
+| [gltfpack](https://github.com/zeux/meshoptimizer/tree/master/gltf) 1.3 (meshoptimizer) | MIT | Quantising and compressing the hero body GLB |
+| [NumPy](https://numpy.org) | BSD-3-Clause | Merging meshes and finding inner walls in `pipeline/build_anatomy.py` |
+| [Playwright](https://playwright.dev) | Apache-2.0 | The first-visit budget check (`npm run e2e`) |
+| `caniuse-lite`, through Vite's Babel toolchain | CC BY 4.0 | Browser support data at build time |
+
+Every other npm package is under a permissive licence: MIT, MIT-0, ISC, Apache-2.0, BSD-2-Clause, BSD-3-Clause, BlueOak-1.0.0 or CC0-1.0 (checked 11 December 2026).
