@@ -951,11 +951,13 @@ button {
     display: none;
   }
 
-  /* One line on any phone, so the strip under the sheet never needs room for two. */
+  /* One line on any phone, so the strip under the sheet never needs room for two. Its fifty
+     letters are sized to the screen's width with room to spare, because a browser that draws
+     each letter a whole number of pixels wide can make the line up to 25 px longer. */
   .stage-credit {
     left: 8px;
     bottom: 8px;
-    font-size: min(0.7rem, 3vw);
+    font-size: min(0.7rem, 2.8vw);
     white-space: nowrap;
   }
 }
@@ -1053,11 +1055,14 @@ button {
     height: auto;
   }
 
-  /* The credit lies over the foot of the model's area, as it does in a wide window,
-     and shrinks to stay inside that area's width rather than run on under the sheet. */
+  /* The credit lies over the foot of the model's area, as it does in a wide window. Its box
+     ends where that area does, so it can never run on under the sheet: it is sized to fit in
+     one line there, and where it still does not, it takes a second line. */
   .stage-credit {
+    right: var(--side);
     bottom: 6px;
-    font-size: min(0.7rem, calc((100vw - var(--side)) * 0.031));
+    font-size: clamp(0.56rem, calc((100vw - var(--side)) * 0.028), 0.7rem);
+    white-space: normal;
   }
 }
 

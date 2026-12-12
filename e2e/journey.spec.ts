@@ -363,6 +363,14 @@ const SIDEWAYS = [
 ];
 const NOTED = ROUTE.find((step) => !step.fork && (step.part_note || step.agent_note))!;
 const box = async (locator: Locator) => (await locator.boundingBox())!;
+/** Where the credit's words are drawn: the text itself, which may be narrower than its box or run out of it. */
+const creditWords = (page: Page) =>
+  page.evaluate(() => {
+    const words = document.createRange();
+    words.selectNodeContents(document.querySelector('.stage-credit')!);
+    const { left, top, right, bottom } = words.getBoundingClientRect();
+    return { left, top, right, bottom, height: bottom - top };
+  });
 
 for (const phone of PHONES) {
   test(`on ${phone.name}, keeps the model clear of the sheet at every step`, async ({ page }) => {
@@ -374,11 +382,12 @@ for (const phone of PHONES) {
     expect((await box(page.locator('.masthead'))).height).toBeLessThanOrEqual(44);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
     // Under the sheet there is the credit and nothing else: one line, clear of the sheet, all of it on screen.
-    const [credit, foot] = [await box(page.locator('.stage-credit')), await box(page.locator('.journey'))];
-    expect(credit.y, 'the credit starts below the sheet').toBeGreaterThanOrEqual(foot.y + foot.height);
+    const [credit, foot] = [await creditWords(page), await box(page.locator('.journey'))];
+    expect(credit.top, 'the credit starts below the sheet').toBeGreaterThanOrEqual(foot.y + foot.height);
     expect(credit.height, 'the credit is one line').toBeLessThan(24);
-    expect(credit.x + credit.width).toBeLessThanOrEqual(phone.width);
-    expect(credit.y + credit.height).toBeLessThanOrEqual(phone.height);
+    expect(credit.left).toBeGreaterThanOrEqual(0);
+    expect(credit.right, 'the credit ends on the screen').toBeLessThanOrEqual(phone.width);
+    expect(credit.bottom).toBeLessThanOrEqual(phone.height);
 
     // Every step but the fork: the sheet starts where the model's own area ends, at one height,
     // so the organ a step lights is never behind its caption and the buttons never move.
@@ -592,12 +601,21 @@ for (const phone of SIDEWAYS) {
         return root.scrollWidth <= root.clientWidth && root.scrollHeight <= root.clientHeight;
       });
     expect(await fits()).toBe(true);
-    // The credit is one line under the model, and stops where the model's area does.
-    const [credit, model] = [await box(page.locator('.stage-credit')), await box(page.locator('.stage-canvas'))];
-    expect(credit.height, 'the credit is one line').toBeLessThan(24);
-    expect(credit.x).toBeGreaterThanOrEqual(model.x);
-    expect(credit.x + credit.width, "the credit ends inside the model's area").toBeLessThanOrEqual(model.x + model.width);
-    expect(credit.y + credit.height).toBeLessThanOrEqual(phone.height);
+    // The credit lies at the foot of the model's area and never runs on under the sheet. How wide
+    // a line of text comes out is the browser's business (one that draws every letter a whole number
+    // of pixels wide makes this line 7% longer than one that does not), so it is read twice: as this
+    // browser draws it, and with every letter a pixel wider, when it has to take a second line.
+    const model = await box(page.locator('.stage-canvas'));
+    const wider = await page.addStyleTag({ content: '.stage-credit { letter-spacing: 1px; }' });
+    const drawnWide = await creditWords(page);
+    await wider.evaluate((style) => (style as Element).remove());
+    for (const [how, credit] of [['as drawn', await creditWords(page)], ['with wider letters', drawnWide]] as const) {
+      expect(credit.left, `the credit ${how}`).toBeGreaterThanOrEqual(model.x);
+      expect(credit.right, `the credit ${how} ends inside the model's area`).toBeLessThanOrEqual(model.x + model.width);
+      expect(credit.top, `the credit ${how}`).toBeGreaterThanOrEqual(model.y);
+      expect(credit.bottom, `the credit ${how} is on the screen`).toBeLessThanOrEqual(phone.height);
+      expect(credit.height, `the credit ${how} is two lines at most`).toBeLessThan(40);
+    }
 
     // Every step, the fork too: the sheet stands to the right of the model's own area, in one place
     // and at one size, with its notes and the fork's figure in it and nothing to tap to get them.
