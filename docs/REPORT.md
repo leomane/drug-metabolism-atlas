@@ -1,3 +1,147 @@
+# Step 3 report (in progress)
+
+Drug Metabolism Atlas, Step 3 (the enzyme close-up, a zoom spike). Branch
+`claude/project-thread-moqpn3`, from 12 December 2026.
+
+Step 3 answers one question from the build plan: when the view goes from the
+liver down to the pocket of CYP2D6, is a matched crossfade worth keeping, or
+is a clean cut better? It is built in five tasks, stopping after each for
+Tony's word.
+
+| Task | What | State |
+| --- | --- | --- |
+| 1 | The facts and the structure file | Done, below |
+| 2 | The pocket alone in Mol\*, loaded only when asked for, with its download size and a phone check | Not started |
+| 3 | The way down: liver, hepatocyte, ER membrane, pocket, with a scale readout; crossfade and clean cut both built | Not started |
+| 4 | Wired into the journey at the morphine branch, with captions, keyboard, screen reader and browser checks | Not started |
+| 5 | The decision, the report, the tidy, a preview on Tony's word, then the retro before Gate A | Not started |
+
+## Task 1: the facts and the structure file
+
+Nothing on screen has changed. This task settled what the close-up may say
+and made the file it will load.
+
+### What the check found
+
+`data/codeine.json` had carried a draft `enzyme_closeup` block since Step 0,
+written before anyone opened the crystal entry. Before Step 3 shows any of
+it, every statement in it was read again against PDB entry 3TBG's own file
+and its paper (Fable 5.2, 12 December). Three were wrong.
+
+| The draft said | What the entry and the paper say |
+| --- | --- |
+| The entry is "Human cytochrome P450 2D6 with thioridazine", and the close-up should "show one thioridazine". | The entry's title is "Human cytochrome P450 2D6 with two thioridazines bound in active site". Every one of its four chains holds two: one in the active site and one in the antechamber of the channel that leads to it. Showing one would hide half of what the crystal found. |
+| "Even here the sites of metabolism sit about 7 angstroms from the heme iron." | That sentence in Wang 2015 describes the other, closed crystal form (PDB 4WNW). In 3TBG the paper says the drug's ring system is rotated away from the iron, and the coordinates agree: the sulfur CYP2D6 oxidises is 13.8 Å from the iron (13.7 to 13.9 across the four chains). |
+| 3TBG is "the only true substrate complex among the published set". | The PDB holds 14 CYP2D6 entries, not six. Thioridazine is also the ligand of 4WNW and of 6CSB (a mutant enzyme), and four entries hold compounds this check did not classify. What is true: 3TBG has the highest resolution of the 14, and its ligand is a drug the enzyme metabolises. |
+
+The first mattered most, and it changes the plan's own wording ("showing one
+chain with one thioridazine"). **The close-up now keeps both molecules and
+says so.** Tony was told on 12 December and can still choose otherwise: the
+viewer can hide the second molecule, but the caption would then have to say
+that it has.
+
+### What the close-up may now say
+
+All of it is in `data/codeine.json` under `enzyme_closeup`, each line with
+its sources.
+
+- **The label that must be on screen:** "The drug in this pocket is
+  thioridazine, an antipsychotic that CYP2D6 also metabolises. The Protein
+  Data Bank holds no structure of codeine in CYP2D6."
+- **The caption:** "Thioridazine sits in the active site, held by its charged
+  nitrogen, which pairs with aspartate 301 of the enzyme. The sulfur that
+  CYP2D6 oxidises is turned away from the heme iron, about 14 Å from it: this
+  crystal shows how the enzyme holds a drug, not the moment it changes one. A
+  second thioridazine sits in the channel that leads into the pocket."
+
+| Statement | Read from |
+| --- | --- |
+| X-ray structure at 2.10 Å; four chains; residues 34 to 497 of human CYP2D6 with a short tag at each end | The entry's own file |
+| Each chain holds one heme and two thioridazine molecules; glycerol, phosphate and zinc are in the mix the crystal grew from | The entry's own file |
+| The charged nitrogen pairs with Asp-301 in the active site, and the second molecule's with Glu-222 | Wang 2015 (according to PubMed, [doi:10.1074/jbc.M114.627661](https://doi.org/10.1074/jbc.M114.627661)); measured in chain A at 2.6 Å and 3.0 Å |
+| CYP2D6 oxidises thioridazine at the sulfur of its methylthio group, not the ring sulfur | Wójcikowski 2006 (according to PubMed, [doi:10.1124/dmd.105.006445](https://doi.org/10.1124/dmd.105.006445)) and Wang 2015 |
+| That sulfur is 13.8 Å from the heme iron; the nearest atom to the iron is the ring sulfur, at 8.3 Å | Measured from chain A's coordinates |
+| No PDB entry holds codeine in CYP2D6; 3TBG has the highest resolution of the 14 | The PDB's index of entries, and the SWISS-MODEL Repository's page for the enzyme |
+
+Wójcikowski 2006 was read as an abstract only. Wang 2015 was read in full,
+through a reader that summarises, so its wording here is paraphrase and no
+sentence of it is quoted as exact.
+
+### The file the app will load
+
+`public/structures/cyp2d6-3tbg.cif` (349 kB as text, 87 kB gzipped) is chain
+A of the entry with its heme and both thioridazine molecules: 3,783 atoms.
+The other three chains, the glycerol, phosphate and zinc, and the 504 waters
+are left out. Every atom line is a line of the entry, unchanged.
+
+`pipeline/enzyme_closeup.py` makes it, and is built so that a hand-typed
+fact cannot drift from the crystal:
+
+- The entry is downloaded once from RCSB's snapshot of the archive of
+  1 January 2026 and pinned by its SHA-256, as the anatomy is.
+- **The build stops if the data file and the entry disagree**: on the title,
+  the method, the resolution, the number of chains, the DOI, the stretch of
+  protein, or any ligand measurement (to 0.05 Å). The draft's "7" would have
+  stopped it.
+- **Nothing is left out by accident.** Every component bound to the chain
+  must be named in the data file as kept or as left out, and each additive
+  must be found in the entry's own list of what the crystal grew from.
+- **Nobody types an atom name.** The oxidised sulfur is found as the sulfur
+  that carries a methyl group, from the bonds the coordinates imply.
+
+### Checks
+
+- 81 pytest checks, 39 of them new (146 Vitest unchanged; the app's code is
+  untouched). The new ones cover the file's contents, each way the data file
+  can disagree with the entry, a changed download, and the caption's one
+  figure, which must be the measured distance rounded.
+- **28 deliberate faults** were put into the build and the download code, one
+  at a time. The first 26 found three gaps: a measurement that depended on
+  the order of atoms in the file, a pairing residue that was never checked
+  by number, and a stale cached download that was trusted. Each has a test
+  now, and all 28 are caught.
+- The download step the anatomy build used is now shared
+  (`pipeline/pinned.py`), with its own three tests.
+
+### Decisions
+
+- **Both thioridazine molecules are kept**, for the reason above.
+- **Chain A**, the first of four copies. They agree to within 0.2 Å on the
+  active-site molecule's distances and to within 0.5 Å on the second
+  molecule's.
+- **No new dependency.** A small reader for the entry's format is in the
+  build script. The usual library for it (gemmi, MPL-2.0) would be one more
+  thing to install and keep, for about 70 lines' work.
+- **The structure file is CC0 1.0**, as PDB data are, and no rights are
+  claimed in the cut. `public/structures/LICENSE` now says so beside the
+  CC BY 4.0 that covers the drawings.
+- **The 4WNW distance is not used anywhere.** Its thioridazine is modelled in
+  two positions, so one number would mislead.
+
+### Known limits
+
+- **Not yet tried in Mol\*.** The file carries coordinates only, with none of
+  the entry's tables of bonds or helices. Mol\* is expected to work those out
+  by itself; Task 2 finds out, and the build adds what is missing if not.
+- **A water lies over the heme iron** in every chain (2.6 to 3.1 Å from it)
+  and is left out with the other waters. The close-up will show nothing
+  there.
+- **The caption gives one distance and a reading of it.** "Not the moment it
+  changes one" is the atlas's inference from a 14 Å gap, supported by the
+  paper's remark that even the closed form would need the sulfur to come
+  closer. It is not a sentence from the paper.
+- **The "no codeine structure" statement is dated.** It was true of the PDB
+  on 12 December 2026.
+- **The app does not yet type or show `enzyme_closeup`.** Its sources are
+  checked (an unknown source fails Vitest), but nothing yet requires the
+  label to be on screen. Task 4 adds that check with the label itself.
+
+### Commands added in Step 3
+
+```sh
+uv run --directory pipeline python enzyme_closeup.py   # cut PDB 3TBG down to the close-up's file, after checking the data file against it
+```
+
 # Step 2 report
 
 Drug Metabolism Atlas, Step 2 (the codeine journey). Branch
