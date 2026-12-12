@@ -1,0 +1,416 @@
+/**
+ * Step 2's promises about the journey, checked in a real browser against the
+ * production build, on the real model:
+ *
+ * - it plays by itself from the moment the body is in, leaves every step up
+ *   long enough to be read, stops at the fork until someone presses Play,
+ *   and can be played again from the end;
+ * - every step can be reached by button, by the rail and from the keyboard,
+ *   and says what data/codeine.json says, with its sources linked;
+ * - the fork is drawn to scale, with both molecules, and its controls stay
+ *   in reach however long the figure is;
+ * - under reduced motion nothing moves by itself;
+ * - it fits a phone;
+ * - and the picture agrees with the words: the organ a step is about is the
+ *   one that lights up, and the line grows as the dose travels.
+ *
+ * CI draws in software at a few frames a second, so nothing here asserts
+ * that something happens quickly, only that it does not happen too soon.
+ */
+
+import { readFileSync } from 'node:fs';
+import { expect, test, type Locator, type Page } from '@playwright/test';
+import type { RouteStep } from '../src/journey/journey';
+import { collectErrors, openApp } from './helpers';
+
+const ROUTE = (
+  JSON.parse(readFileSync(new URL('../data/codeine.json', import.meta.url), 'utf8')) as { route: RouteStep[] }
+).route;
+const FORK = ROUTE.find((step) => step.fork)!;
+const LAST = ROUTE[ROUTE.length - 1];
+const ACTION = ROUTE.find((step) => step.role === 'site_of_action')!;
+
+/** The pace the journey promises a reader: 200 words a minute. */
+const WORDS_PER_SECOND = 200 / 60;
+/** How long a step's words take to read at that pace, in seconds. */
+function readingSeconds(step: RouteStep): number {
+  const words = [step.title, step.caption, step.part_note, step.agent_note].filter(Boolean).join(' ').split(/\s+/).length;
+  return words / WORDS_PER_SECOND;
+}
+/** The smallest pointer target WCAG 2.2 accepts, in CSS pixels (2.5.8). */
+const MIN_TARGET_PX = 24;
+/** --coral, --teal and --ink in src/index.css, as a browser reports them. */
+const CORAL = 'rgb(255, 122, 107)';
+const TEAL = 'rgb(45, 212, 191)';
+const INK = 'rgb(232, 236, 241)';
+/** Software rendering is slow: how long to wait for something the journey does by itself. */
+const SLOW = { timeout: 45_000 };
+
+interface StepSeen {
+  step: string;
+  /** performance.now() in the page when the step came up. */
+  at: number;
+}
+
+/** Load the app and wait for the journey panel. Returns the errors the page logs from then on. */
+async function openJourney(page: Page): Promise<string[]> {
+  const errors = collectErrors(page);
+  // Note, inside the page, the moment each step comes up: the test's own clock is too far away to time it.
+  await page.addInitScript(() => {
+    const seen: { step: string; at: number }[] = [];
+    Object.assign(window, { __stepsSeen: seen });
+    new MutationObserver(() => {
+      const step = document.querySelector('.journey-rail [aria-current="step"]')?.getAttribute('data-step');
+      if (step && seen[seen.length - 1]?.step !== step) seen.push({ step, at: performance.now() });
+    }).observe(document, { subtree: true, childList: true, attributes: true, attributeFilter: ['aria-current'] });
+  });
+  await openApp(page);
+  await expect(page.locator('.journey')).toBeVisible();
+  return errors;
+}
+
+/** The parts of the panel the checks read and press. */
+function panel(page: Page) {
+  const controls = page.locator('.journey-controls');
+  return {
+    current: page.locator('.journey-rail [aria-current="step"]'),
+    rail: (step: number) => page.locator(`.journey-rail [data-step="${step}"]`),
+    title: page.locator('.journey h2'),
+    caption: page.locator('.journey-caption'),
+    body: page.locator('.journey-body'),
+    controls,
+    play: page.locator('.journey-play'),
+    back: controls.getByRole('button', { name: 'Back' }),
+    next: controls.getByRole('button', { name: 'Next' }),
+    /** What a screen reader is told. */
+    spoken: page.locator('p.sr-only[aria-live]'),
+  };
+}
+
+const onStep = (current: Locator, step: number, options?: { timeout: number }) =>
+  expect(current).toHaveAttribute('data-step', String(step), options);
+
+test('plays by itself at a pace that can be read, stops at the fork, and plays again from the end', async ({ page }) => {
+  test.setTimeout(300_000);
+  const errors = await openJourney(page);
+  const { current, rail, title, play, spoken } = panel(page);
+
+  await onStep(current, 1);
+  await expect(play).toHaveText('Pause');
+  await expect(spoken).toHaveText('The journey is playing.');
+
+  // Nobody touches anything: it reaches the fork, and stops there.
+  await onStep(current, FORK.step, { timeout: 200_000 });
+  await expect(title).toHaveText(FORK.title);
+  await expect(play).toHaveText('Play', SLOW);
+  await expect(page.locator('.fork-bar')).toBeVisible();
+  // Quiet while it played; now the step it stopped on is read out.
+  await expect(spoken).toContainText(`Step ${FORK.step} of ${ROUTE.length}. ${FORK.title}.`);
+
+  // Every step on the way stayed up for as long as its words take to read.
+  const seen = await page.evaluate(() => (window as unknown as { __stepsSeen: StepSeen[] }).__stepsSeen);
+  expect(seen.map((entry) => Number(entry.step))).toEqual(ROUTE.slice(0, FORK.step).map((step) => step.step));
+  for (let i = 0; i + 1 < seen.length; i += 1) {
+    const shown = (seen[i + 1].at - seen[i].at) / 1000;
+    expect(shown, `step ${seen[i].step} was up for ${shown.toFixed(1)} s`).toBeGreaterThanOrEqual(readingSeconds(ROUTE[i]));
+  }
+
+  // The fork waits. Its figure is not something to read on a timer.
+  await page.waitForTimeout(5_000);
+  await onStep(current, FORK.step);
+  await expect(play).toHaveText('Play');
+
+  // Play goes straight on to the next step.
+  await play.click();
+  await onStep(current, FORK.step + 1);
+  await expect(play).toHaveText('Pause');
+
+  // The end, reached by hand to save a minute: nothing is left to play but the whole thing again.
+  await rail(LAST.step).click();
+  await expect(play).toHaveText('Play again', SLOW);
+  await expect(spoken).toContainText('End of the journey.');
+  await play.click();
+  await onStep(current, 1);
+  await expect(play).toHaveText('Pause');
+
+  expect(errors).toEqual([]);
+});
+
+test('steps by button, rail and keyboard, and says what the data file says', async ({ page }) => {
+  const errors = await openJourney(page);
+  const { current, rail, title, caption, controls, play, back, next, spoken } = panel(page);
+
+  // A step by hand stops the journey playing.
+  await next.click();
+  await onStep(current, 2);
+  await expect(play).toHaveText('Play');
+  await expect(spoken).toContainText(`Step 2 of ${ROUTE.length}. ${ROUTE[1].title}.`);
+  await back.click();
+  await onStep(current, 1);
+  await expect(back).toBeDisabled();
+
+  // The keyboard, with no button holding the focus.
+  await page.locator('h1').click();
+  await page.keyboard.press('ArrowRight');
+  await onStep(current, 2);
+  await page.keyboard.press('ArrowLeft');
+  await onStep(current, 1);
+  await page.keyboard.press('Space');
+  await expect(play).toHaveText('Pause');
+  await page.keyboard.press('Space');
+  await expect(play).toHaveText('Play');
+
+  // Looking at one organ stops the journey too, and Escape gives the view back.
+  await play.click();
+  await expect(play).toHaveText('Pause');
+  await page.locator('.parts [data-part="liver"]').click();
+  await expect(play).toHaveText('Play');
+  await expect(page.locator('.stage')).toHaveAttribute('data-selected', 'liver');
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.stage')).not.toHaveAttribute('data-selected');
+
+  // Every step, from the rail: its own title and caption, its notes, and sources that can be followed.
+  const controlsAt: number[] = [];
+  for (const step of ROUTE) {
+    await rail(step.step).click();
+    await onStep(current, step.step);
+    await expect(title).toHaveText(step.title);
+    // The title wears coral where the drug acts and teal where it is excreted, as the organ does.
+    await expect(title).toHaveCSS('color', step.role === 'site_of_action' ? CORAL : step.role === 'site_of_clearance' ? TEAL : INK);
+    await expect(caption).toHaveText(step.caption);
+    if (!step.fork) controlsAt.push(Math.round((await controls.boundingBox())!.y));
+    await expect(page.locator('.journey-count')).toContainText(`Step ${step.step} of ${ROUTE.length}`);
+    for (const note of [step.part_note, step.agent_note]) {
+      if (note) await expect(page.locator('.journey-note', { hasText: note })).toHaveCount(1);
+    }
+    const links = await page
+      .locator('.journey-sources a')
+      .evaluateAll((anchors) => anchors.map((a) => ({ text: a.textContent ?? '', href: a.getAttribute('href') ?? '' })));
+    expect(links.length, `step ${step.step} cites something`).toBeGreaterThan(0);
+    for (const link of links) {
+      expect(link.href, `step ${step.step}`).toMatch(/^https:\/\//);
+      expect(link.text.trim(), `step ${step.step}`).not.toBe('');
+    }
+    // Two links that read the same but go to different places are no use to a screen reader.
+    expect(new Set(links.map((link) => link.text)).size, `step ${step.step} link names`).toBe(links.length);
+  }
+  await expect(next).toBeDisabled();
+  // The controls sat in one place for every step but the fork, so Next can be pressed again without looking.
+  expect(new Set(controlsAt).size, `the controls sat at ${controlsAt.join(', ')}`).toBe(1);
+
+  // Each bar of the rail is big enough to hit, though the bar drawn in it is 3px.
+  for (const box of await page.locator('.journey-rail button').evaluateAll((buttons) => buttons.map((b) => b.getBoundingClientRect()))) {
+    expect(box.width).toBeGreaterThanOrEqual(MIN_TARGET_PX);
+    expect(box.height).toBeGreaterThanOrEqual(MIN_TARGET_PX);
+  }
+
+  // In a short window the panel gives up height from its words, not its buttons: the controls stay
+  // on screen and in one place, between the step with the most to say and one with the least.
+  await page.setViewportSize({ width: 1280, height: 620 });
+  await expect(controls).toBeInViewport({ ratio: 1 });
+  const longest = Math.round((await controls.boundingBox())!.y);
+  await rail(2).click();
+  await onStep(current, 2);
+  expect(Math.round((await controls.boundingBox())!.y)).toBe(longest);
+  // And the organ list stops above the hint line under it, instead of running over it.
+  const list = (await page.locator('.parts').boundingBox())!;
+  const hint = (await page.locator('.stage-hint').boundingBox())!;
+  expect(list.y + list.height, 'the organ list ends above the hint').toBeLessThanOrEqual(hint.y);
+
+  expect(errors).toEqual([]);
+});
+
+test('draws the fork to scale, with both molecules, and keeps the controls in reach', async ({ page }) => {
+  const errors = await openJourney(page);
+  const { current, rail, body, controls } = panel(page);
+
+  await rail(FORK.step).click();
+  await onStep(current, FORK.step);
+
+  // The bands are as wide as their shares: 10, 60, 10 and the 20 nobody has assigned.
+  const bands = page.locator('.fork-band');
+  await expect(bands).toHaveCount(4);
+  const widths = await bands.evaluateAll((elements) => elements.map((element) => element.getBoundingClientRect().width));
+  const whole = widths.reduce((sum, width) => sum + width, 0);
+  const shares = widths.map((width) => width / whole);
+  [0.1, 0.6, 0.1, 0.2].forEach((share, index) => expect(shares[index]).toBeCloseTo(share, 2));
+  // Only the branch that matters is coral.
+  await expect(bands.nth(0)).toHaveCSS('background-color', CORAL);
+  for (const index of [1, 2, 3]) await expect(bands.nth(index)).not.toHaveCSS('background-color', CORAL);
+  // In the key too: its swatch and its name, and no other row's.
+  const rows = page.locator('.fork-keys li');
+  await expect(rows.nth(0).locator('.fork-swatch')).toHaveCSS('background-color', CORAL);
+  await expect(rows.nth(0).locator('.fork-product')).toHaveCSS('color', CORAL);
+  for (const index of [1, 2, 3]) await expect(rows.nth(index).locator('.fork-product')).toHaveCSS('color', INK);
+
+  // Both drawings arrive, and only once someone gets this far.
+  for (const image of await page.locator('.fork-change img').all()) {
+    await image.scrollIntoViewIfNeeded();
+    await expect.poll(() => image.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0)).toBe(true);
+  }
+  await expect(page.locator('.fork-change img')).toHaveCount(2);
+
+  // The figure is longer than the panel, so it scrolls, and the controls stay where they were.
+  const before = await controls.boundingBox();
+  expect(await body.evaluate((element) => element.scrollHeight > element.clientHeight)).toBe(true);
+  await body.evaluate((element) => element.scrollTo(0, element.scrollHeight));
+  await expect(page.locator('.fork-variation')).toBeInViewport();
+  await expect(page.locator('.journey-sources a').last()).toBeInViewport();
+  await expect(controls).toBeInViewport({ ratio: 1 });
+  expect(await controls.boundingBox()).toEqual(before);
+
+  expect(errors).toEqual([]);
+});
+
+test('moves nothing by itself under reduced motion', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const errors = await openJourney(page);
+  const { current, rail, play, back, next } = panel(page);
+
+  await onStep(current, 1);
+  await expect(play).toHaveCount(0);
+  await expect(page.locator('.journey-pace')).toContainText('reduced motion');
+  // Longer than the first step takes to play: it has not moved on.
+  await page.waitForTimeout((readingSeconds(ROUTE[0]) + 4) * 1000);
+  await onStep(current, 1);
+
+  await next.click();
+  await onStep(current, 2);
+  await back.click();
+  await onStep(current, 1);
+  await rail(LAST.step).click();
+  await onStep(current, LAST.step);
+  await expect(next).toBeDisabled();
+  await expect(play).toHaveCount(0);
+
+  expect(errors).toEqual([]);
+});
+
+test('fits a phone, with the fork open', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const errors = await openJourney(page);
+  const { current, rail, body, controls, back, next } = panel(page);
+
+  await rail(FORK.step).click();
+  await onStep(current, FORK.step);
+  // Nothing pushes the page sideways.
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+  const box = (await page.locator('.journey').boundingBox())!;
+  expect(box.x).toBeGreaterThanOrEqual(0);
+  expect(box.x + box.width).toBeLessThanOrEqual(390);
+  // The bar has its key in view, the rest scrolls, and the buttons can be reached and hit.
+  await expect(page.locator('.fork-bar')).toBeInViewport();
+  expect(await body.evaluate((element) => element.scrollHeight > element.clientHeight)).toBe(true);
+  await expect(controls).toBeInViewport({ ratio: 1 });
+  for (const button of [back, next]) {
+    const target = (await button.boundingBox())!;
+    expect(target.height).toBeGreaterThanOrEqual(MIN_TARGET_PX);
+  }
+
+  expect(errors).toEqual([]);
+});
+
+interface Colours {
+  /** Coral pixels in the top third of the view, where the head is. */
+  coralAtHead: number;
+  /** Teal to blue pixels anywhere: an organ wearing the clearance accent. */
+  cool: number;
+  /** Warm white pixels: the lit line and the dose. */
+  line: number;
+}
+
+/**
+ * Count the journey's colours in the middle of the canvas, where the body
+ * stands. The panel and the organ list are left out, since they wear the
+ * same coral and teal.
+ */
+async function colours(page: Page): Promise<Colours> {
+  const box = (await page.locator('.stage-canvas').boundingBox())!;
+  const clip = { x: box.x + box.width * 0.3, y: box.y, width: box.width * 0.4, height: box.height };
+  const png = (await page.screenshot({ clip })).toString('base64');
+  return page.evaluate(async (base64) => {
+    const blob = await (await fetch(`data:image/png;base64,${base64}`)).blob();
+    const bitmap = await createImageBitmap(blob);
+    const context = new OffscreenCanvas(bitmap.width, bitmap.height).getContext('2d')!;
+    context.drawImage(bitmap, 0, 0);
+    const { data, width, height } = context.getImageData(0, 0, bitmap.width, bitmap.height);
+    const count = { coralAtHead: 0, cool: 0, line: 0 };
+    for (let y = 0; y < height; y += 1) {
+      for (let x = 0; x < width; x += 1) {
+        const at = 4 * (y * width + x);
+        const [r, g, b] = [data[at], data[at + 1], data[at + 2]];
+        const max = Math.max(r, g, b);
+        const spread = max - Math.min(r, g, b);
+        const value = max / 255;
+        const saturation = max === 0 ? 0 : spread / max;
+        let hue = 0;
+        if (spread > 0) {
+          if (max === r) hue = ((g - b) / spread) * 60;
+          else if (max === g) hue = (2 + (b - r) / spread) * 60;
+          else hue = (4 + (r - g) / spread) * 60;
+          if (hue < 0) hue += 360;
+        }
+        if (value > 0.55 && saturation > 0.35 && (hue < 20 || hue > 340) && y < height / 3) count.coralAtHead += 1;
+        if (value > 0.35 && saturation > 0.3 && hue >= 150 && hue < 240) count.cool += 1;
+        if (r > 235 && g > 215 && b > 170 && b < 240 && r - b > 20) count.line += 1;
+      }
+    }
+    return count;
+  }, png);
+}
+
+test('lights the organ each step is about, and grows the line as the dose travels', async ({ page }) => {
+  // Reading the picture is the slow part: in CI one reading takes several seconds, and this check
+  // takes a dozen. It has run there in 84 to 108 s, too close to the usual 120 s to leave it at that.
+  test.setTimeout(300_000);
+  // Without motion a step shows its end at once, so the picture can be read without waiting on it.
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const errors = await openJourney(page);
+  const { current, rail } = panel(page);
+  /** Show a step, wait until the picture shows more than `least` of one colour, and read it. */
+  const at = async (step: number, colour: keyof Colours, least: number): Promise<Colours> => {
+    await rail(step).click();
+    await onStep(current, step);
+    let seen!: Colours;
+    await expect.poll(async () => (seen = await colours(page))[colour], { ...SLOW, message: `${colour} at step ${step}` }).toBeGreaterThan(least);
+    return seen;
+  };
+
+  // The stomach step: nothing coral, nothing teal, and a first stretch of line.
+  const first = await at(2, 'line', 40);
+  expect(first.coralAtHead).toBeLessThan(20);
+  expect(first.cool).toBeLessThan(20);
+
+  // The fork: the liver wears teal, the colour of clearance.
+  const fork = await at(FORK.step, 'cool', 150);
+  expect(fork.coralAtHead).toBeLessThan(20);
+
+  // Site of action: the brain wears coral, and nothing wears teal.
+  const action = await at(ACTION.step, 'coralAtHead', 400);
+  expect(action.cool).toBeLessThan(20);
+
+  // Excretion: the kidneys wear teal, the brain has let go of its coral, and the whole route is lit.
+  const last = await at(LAST.step, 'cool', 80);
+  expect(last.coralAtHead).toBeLessThan(20);
+  expect(last.line).toBeGreaterThan(first.line * 3);
+
+  // With motion back on, a step by hand moves the dose, and the line grows behind it. The growth is
+  // measured from where the step before ends, read while nothing moves. A reading taken once the dose
+  // has set off races it: the dose travels for 3.2 s, and one reading in CI can take longer than that.
+  await rail(3).click();
+  await onStep(current, 3);
+  let rest!: Colours;
+  await expect
+    .poll(async () => (rest = await colours(page)).line, { ...SLOW, message: 'the line at the end of step 3' })
+    .toBeLessThan(last.line / 2); // the frame that showed the whole route has gone
+  expect(rest.line).toBeGreaterThan(first.line);
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await rail(4).click();
+  await onStep(current, 4);
+  // The stretch to the liver adds about 115 warm-white pixels by its end, and none if the dose stays put.
+  await expect
+    .poll(async () => (await colours(page)).line, { ...SLOW, message: 'the line once the dose has travelled step 4' })
+    .toBeGreaterThan(rest.line + 60);
+
+  expect(errors).toEqual([]);
+});

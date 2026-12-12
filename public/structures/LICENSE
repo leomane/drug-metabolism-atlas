@@ -1,0 +1,33 @@
+Drug Metabolism Atlas — public/structures/
+==========================================
+
+The drawings in this folder are CC BY 4.0.
+https://creativecommons.org/licenses/by/4.0/
+
+Source and changes
+------------------
+
+Each SVG is drawn by pipeline/structures.py from a structure published by
+ChEBI (EMBL-EBI), which is itself CC BY 4.0:
+
+  codeine   CHEBI:16714   https://www.ebi.ac.uk/chebi/CHEBI:16714
+  morphine  CHEBI:17303   https://www.ebi.ac.uk/chebi/CHEBI:17303
+
+ChEBI asks to be cited as: Malik A, Hastings J, Muthukrishnan V, et al.
+ChEBI: re-engineered for a sustainable future. Nucleic Acids Research (2025).
+
+The SMILES, molecular formula, average mass and InChIKey of each molecule are
+recorded in data/codeine.json with the date they were read. The build parses
+the SMILES and stops unless all three of ChEBI's own keys agree with it.
+
+What we changed, from ChEBI's own depictions:
+
+  - Both molecules are laid out on one set of coordinates, shared through
+    their maximum common substructure, so the skeleton sits still between the
+    two drawings and only the group that changes moves.
+  - The group that the reaction removes, and the atom it is removed from, are
+    coloured with the page's accent (#FF7A6B). Everything else is drawn in one
+    ink (#E8ECF1) rather than per-element colours, on no background.
+  - The drawings are made with RDKit (BSD-3-Clause), not with ChEBI's images.
+
+Nothing in this folder is a reproduction of a ChEBI image.

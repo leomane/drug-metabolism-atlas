@@ -2,7 +2,8 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { Color, SRGBColorSpace } from 'three/webgpu';
 import { describe, expect, it } from 'vitest';
-import { DRAW_ORDER, FADED, HIGHLIGHT, HUES, RESERVED, drawOrder, glassMaterial } from './bodyLook';
+import { ACCENTS } from './accents';
+import { DRAW_ORDER, FADED, HIGHLIGHT, HUES, JOURNEY_FADE, type View, drawOrder, glassMaterial, partLook } from './bodyLook';
 
 const groups = (
   JSON.parse(readFileSync(resolve(__dirname, '../../pipeline/anatomy_parts.json'), 'utf8')) as {
@@ -28,13 +29,25 @@ describe('body look', () => {
     expect([...DRAW_ORDER].sort()).toEqual(ids);
   });
 
-  it('keeps coral and teal free for Step 2', () => {
+  it('keeps coral and teal for the journey alone', () => {
     for (const [id, hex] of Object.entries(HUES)) {
       const { hue, saturation } = hsl(hex);
       if (saturation < 0.25) continue; // a neutral reads as neither
-      for (const [name, reserved] of Object.entries(RESERVED)) {
-        expect(hueGap(hue, hsl(reserved).hue), `${id} is too close to ${name}`).toBeGreaterThanOrEqual(30);
+      for (const [name, accent] of Object.entries(ACCENTS)) {
+        expect(hueGap(hue, hsl(accent).hue), `${id} is too close to ${name}`).toBeGreaterThanOrEqual(30);
       }
+    }
+  });
+
+  it('starts every part in its own hue, whether or not it has an accent to take', () => {
+    expect(glassMaterial('brain', 'organ', 'coral').mark.value).toBe(0);
+    expect(glassMaterial('liver', 'organ').mark.value).toBe(0);
+  });
+
+  it('keeps the accents the canvas wears in step with the ones the page wears', () => {
+    const css = readFileSync(resolve(__dirname, '../index.css'), 'utf8');
+    for (const [name, hex] of Object.entries(ACCENTS)) {
+      expect(css, name).toContain(`--${name}: #${hex.toString(16).padStart(6, '0')};`);
     }
   });
 
@@ -72,5 +85,45 @@ describe('body look', () => {
   it('refuses a part it does not know', () => {
     expect(() => glassMaterial('gallbladder', 'organ')).toThrow('no hue for part "gallbladder"');
     expect(() => drawOrder('gallbladder')).toThrow('no draw order for part "gallbladder"');
+  });
+});
+
+describe('what a part looks like, given what the view is about', () => {
+  const liver = { id: 'liver', kind: 'organ' } as const;
+  const stomach = { id: 'stomach', kind: 'organ' } as const;
+  const portal = { id: 'hepatic_portal_vein', kind: 'vessel' } as const;
+  const skin = { id: 'skin', kind: 'shell' } as const;
+  /** The journey on a step that lights the liver, with nothing picked. */
+  const onLiver: View = { selected: null, hover: null, stepParts: ['liver'], journeyOver: false };
+
+  it('lights the parts of the step on show, in their accent, and steps the rest back', () => {
+    expect(partLook(liver, onLiver)).toEqual({ highlight: HIGHLIGHT.step, fade: 1, mark: 1 });
+    expect(partLook(stomach, onLiver)).toEqual({ highlight: HIGHLIGHT.none, fade: JOURNEY_FADE, mark: 0 });
+    expect(partLook(portal, onLiver).fade).toBe(JOURNEY_FADE);
+  });
+
+  it('never fades the skeleton or the skin, which frame the body', () => {
+    expect(partLook(skin, onLiver).fade).toBe(1);
+    expect(partLook(skin, { ...onLiver, selected: 'stomach' }).fade).toBe(1);
+  });
+
+  it('gives the view to a selected part, over the step', () => {
+    const picked = { ...onLiver, selected: 'stomach' };
+    expect(partLook(stomach, picked)).toEqual({ highlight: HIGHLIGHT.selected, fade: 1, mark: 0 });
+    // The step's own part stays lit and in its accent, but fades like any other.
+    expect(partLook(liver, picked)).toEqual({ highlight: HIGHLIGHT.step, fade: FADED, mark: 1 });
+    expect(FADED).toBeLessThan(JOURNEY_FADE);
+  });
+
+  it('lifts a hovered part a little, and never dims a lit one by hovering it', () => {
+    expect(partLook(stomach, { ...onLiver, hover: 'stomach' }).highlight).toBe(HIGHLIGHT.hover);
+    expect(partLook(liver, { ...onLiver, hover: 'liver' }).highlight).toBe(HIGHLIGHT.step);
+    expect(partLook(liver, { ...onLiver, selected: 'liver' }).highlight).toBe(HIGHLIGHT.selected);
+  });
+
+  it('brings the whole body back once a played journey is over, with its last parts still marked', () => {
+    const over = { ...onLiver, journeyOver: true };
+    expect(partLook(stomach, over).fade).toBe(1);
+    expect(partLook(liver, over)).toEqual({ highlight: HIGHLIGHT.step, fade: 1, mark: 1 });
   });
 });

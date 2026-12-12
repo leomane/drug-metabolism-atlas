@@ -3,25 +3,25 @@
  * by kind, and a fixed draw order.
  *
  * Hues come from the lavender and gold families plus neutrals. Coral and
- * teal are kept free: from Step 2 they mark a drug's site of action (coral)
- * and its site of clearance (teal).
+ * teal are spent only by the journey: a part takes its accent while the
+ * journey marks it, coral where the drug acts and teal where the body
+ * clears it, and its own hue the rest of the time.
  *
  * Every layer is transparent with depth writes off, so the draw order alone
  * decides how layers blend. A fixed order per part (shells behind, organs
  * from back to front, vessels, then the skin) means nothing re-sorts as the
  * camera turns, so nothing flickers.
  *
- * Each material also carries two uniforms the scene drives each frame:
- * `highlight` brightens a hovered or selected part, and `fade` dims the
- * others while one is selected.
+ * Each material also carries three uniforms the scene drives each frame:
+ * `highlight` brightens a part that is hovered, selected or lit by the
+ * journey, `fade` dims the parts the view is not about, and `mark` swaps a
+ * part to its journey accent. partLook() says where each should be.
  */
 
 import { MeshPhysicalNodeMaterial } from 'three/webgpu';
 import { color, float, mix, normalView, positionViewDirection, uniform } from 'three/tsl';
+import { ACCENTS, type AccentName } from './accents';
 import type { PartKind } from './heroBody';
-
-/** Accents kept free for Step 2; keep in step with --coral and --teal in index.css. */
-export const RESERVED = { coral: 0xff7a6b, teal: 0x2dd4bf } as const;
 
 /** Placeholder hue per part, keyed by group id from pipeline/anatomy_parts.json. */
 export const HUES: Record<string, number> = {
@@ -33,16 +33,24 @@ export const HUES: Record<string, number> = {
   spleen: 0x9a90c8, // lavender grey
   kidney: 0xa595ee, // mid lavender
   liver: 0xf5c451, // gold
+  oesophagus: 0xf7dc94, // pale gold, with the stomach it leads to
   stomach: 0xf7dc94, // pale gold
   pancreas: 0xeee3c6, // ivory
   small_intestine: 0xdcc79c, // sand
   large_intestine: 0xd9a441, // amber
-  // Vessels: one cool neutral for the portal route and the liver's outflow
+  // Vessels: one cool neutral. Arteries and veins look alike on purpose, because
+  // the atlas has no red-and-blue colour code to explain and the accents are spoken
+  // for. Step 2's moving dose shows which way the drug travels.
   hepatic_portal_vein: 0xc9d3e0,
   superior_mesenteric_vein: 0xc9d3e0,
   splenic_vein: 0xc9d3e0,
   hepatic_vein: 0xc9d3e0,
   inferior_vena_cava: 0xc9d3e0,
+  aorta: 0xc9d3e0,
+  brachiocephalic_artery: 0xc9d3e0,
+  carotid_artery: 0xc9d3e0,
+  vertebral_artery: 0xc9d3e0,
+  renal_artery: 0xc9d3e0,
   // Shells
   skin: 0xe8ecf1,
   skeleton_axial: 0xe9e2d0, // bone
@@ -61,9 +69,15 @@ export const DRAW_ORDER: readonly string[] = [
   'brain',
   'heart',
   'liver',
+  'oesophagus',
   'stomach',
   'large_intestine',
   'small_intestine',
+  'aorta',
+  'brachiocephalic_artery',
+  'carotid_artery',
+  'vertebral_artery',
+  'renal_artery',
   'inferior_vena_cava',
   'hepatic_vein',
   'splenic_vein',
@@ -89,10 +103,12 @@ const GLASS: Record<PartKind | 'skin', GlassSettings> = {
   skin: { face: 0, rim: 0.16, glow: 0.3, clearcoat: 0 }, // a silhouette glow only
 };
 
-/** Highlight levels: a hovered part, and the selected one. */
-export const HIGHLIGHT = { none: 0, hover: 0.55, selected: 1 } as const;
+/** Highlight levels: a hovered part, one the journey step on show lights, and the selected one. */
+export const HIGHLIGHT = { none: 0, hover: 0.55, step: 0.85, selected: 1 } as const;
 /** Strength of the other organs and vessels while one part is selected. */
 export const FADED = 0.3;
+/** Strength of the organs and vessels a journey step is not about, while that step is on show. */
+export const JOURNEY_FADE = 0.42;
 
 /** At full highlight: added face opacity, an even glow over the surface, and extra rim glow. */
 const LIFT = { face: 0.2, fill: 0.35, rim: 0.8 } as const;
@@ -100,14 +116,21 @@ const LIFT = { face: 0.2, fill: 0.35, rim: 0.8 } as const;
 /** A part's material and the uniforms that change its look at run time. */
 export interface Glass {
   material: MeshPhysicalNodeMaterial;
-  /** 0 at rest, HIGHLIGHT.hover when hovered, 1 when selected. */
+  /** 0 at rest, up to 1 when selected: one of the HIGHLIGHT levels. */
   highlight: { value: number };
-  /** 1 at full strength; FADED while another part is selected. */
+  /** 1 at full strength; FADED or JOURNEY_FADE while the view is about other parts. */
   fade: { value: number };
+  /** 0 for the part's own hue, 1 for its journey accent; 0 for a part with no accent. */
+  mark: { value: number };
 }
 
-/** A Fresnel glass material: nearly clear facing the camera, bright at the rim. */
-export function glassMaterial(id: string, kind: PartKind): Glass {
+/**
+ * A Fresnel glass material: nearly clear facing the camera, bright at the rim.
+ *
+ * `accent` is the hue the part takes while the journey marks it, from
+ * ACCENTS. A part with no accent keeps its own hue whatever `mark` says.
+ */
+export function glassMaterial(id: string, kind: PartKind, accent?: AccentName): Glass {
   const hue = HUES[id];
   if (hue === undefined) throw new Error(`no hue for part "${id}"`);
   const settings = GLASS[id === 'skin' ? 'skin' : kind];
@@ -125,11 +148,44 @@ export function glassMaterial(id: string, kind: PartKind): Glass {
   material.name = id;
   const highlight = uniform(HIGHLIGHT.none);
   const fade = uniform(1);
+  const mark = uniform(0);
   const face = float(settings.face).add(highlight.mul(LIFT.face));
   material.opacityNode = mix(face, float(settings.rim), fresnel).mul(fade);
   const glow = fresnel.mul(float(settings.glow).add(highlight.mul(LIFT.rim))).add(highlight.mul(LIFT.fill));
-  material.emissiveNode = color(hue).mul(glow);
-  return { material, highlight, fade };
+  const shown = accent ? mix(color(hue), color(ACCENTS[accent]), mark) : color(hue);
+  material.emissiveNode = shown.mul(glow);
+  return { material, highlight, fade, mark };
+}
+
+/** What the look of every part depends on, beyond the part itself. */
+export interface View {
+  /** The part the reader picked, which owns the view while it is picked. */
+  selected: string | null;
+  /** The part under the pointer, or the one focused in the organ list. */
+  hover: string | null;
+  /** The parts the journey step on show lights up. */
+  stepParts: readonly string[];
+  /** True once a played journey has run out, when the whole body comes back. */
+  journeyOver: boolean;
+}
+
+/**
+ * Where a part's three uniforms should be, given what the view is about.
+ *
+ * A part the step on show lights is bright and wears its accent. A selected
+ * part owns the view and fades every other organ and vessel; with nothing
+ * selected the step does the same, more gently, until a played journey is
+ * over. The skeleton and the skin never fade: they are the frame.
+ */
+export function partLook(part: { id: string; kind: PartKind }, view: View): { highlight: number; fade: number; mark: number } {
+  const inStep = view.stepParts.includes(part.id);
+  const picked = part.id === view.selected ? HIGHLIGHT.selected : part.id === view.hover ? HIGHLIGHT.hover : HIGHLIGHT.none;
+  let fade = 1;
+  if (part.kind !== 'shell') {
+    if (view.selected !== null) fade = part.id === view.selected ? 1 : FADED;
+    else if (!view.journeyOver && !inStep) fade = JOURNEY_FADE;
+  }
+  return { highlight: Math.max(inStep ? HIGHLIGHT.step : HIGHLIGHT.none, picked), fade, mark: inStep ? 1 : 0 };
 }
 
 /** The fixed renderOrder for a part. */
