@@ -1,3 +1,347 @@
+# Step 2 report
+
+Drug Metabolism Atlas, Step 2 (the codeine journey). Branch
+`claude/project-thread-moqpn3`, 11 and 12 December 2026.
+
+Step 2 is built, checked and deployed to a preview channel (see Preview,
+below). A dose of codeine now travels through the hero body in
+nine steps, from the oesophagus to the brain and the kidneys, along a line
+built from the body's own meshes. Each step has a caption and links to the
+sources behind it. The journey plays by itself at a pace set for reading
+and stops at the liver, where a bar drawn to scale shows what the dose
+becomes: about 60% codeine-6-glucuronide, 5 to 10% morphine, 5 to 10%
+norcodeine, and a remainder the sources do not assign, which gets a band
+with no number on it. Codeine and morphine are drawn side by side with the
+one group that differs marked. A first visit to the step2 preview
+transfers 2.23 MB of the 5 MB budget.
+
+After Tony's look at the preview on 12 December the journey was laid out
+again for phones, in four small tasks: see "The phone layout", below.
+
+One rule governs all of it, and it is written in `data/codeine.json`: if a
+value is not in that file with a source, the app does not show it. A claim
+without a source fails the tests, and so fails CI.
+
+## What was built
+
+| Task | What | Main files | Checked by | Commit |
+| --- | --- | --- | --- | --- |
+| 1. Settle the data | `data/codeine.json` at schema 0.2: nine route steps, each tied to hero-body parts and to sources. The old `basis` field is retired. Hepatic and renal clearance are labelled apart. A CYP2D6 aside names the commonest phenotype and the two extremes. A sex-differences block is drafted, graded finding by finding, and not shown. The gene-drug pair comes from CPIC (CC0), and `data/` moved from CC BY-SA 4.0 to CC BY 4.0 on Tony's go-ahead. | `data/codeine.json`, `src/journey/journey.ts`, `src/journey/validate.ts`, `data/LICENSE` | `validateJourney` in Vitest: an unsourced claim, an unknown source key, a part the body lacks, shares over 100% or a numbered remainder each fail | `3ff1ac7`, `407d933`, `9eb2347`, `6438bcc` |
+| 2. Give the dose vessels to travel | The body had no arteries, so morphine left the liver and arrived at the brain through nothing. Added the oesophagus, the aorta in four pieces, the brachiocephalic trunk, the carotid, vertebral and renal arteries: 25 parts, 662 meshes. Arteries share the veins' neutral colour on purpose. | `pipeline/anatomy_parts.json`, `public/anatomy/hero-body.<hash>.glb` | pytest; the gaps between vessels measured and listed in `public/anatomy/LICENSE` | `eb3b470` |
+| 3. Draw the route | `route_path.py` builds the path from the meshes: an organ's area-weighted centre, or a vessel's centreline taken slice by slice. Nothing is drawn freehand. Three paths (trunk, to the brain, to the kidneys) fork at the aortic arch, not at the heart. Where the model has no geometry the path bridges, and every bridge must say why or the build fails: 63 mm of carotid in the neck, 5 mm between the aorta and the right renal artery, and the lap through the lungs. Bridges are drawn dashed. | `pipeline/route_path.py`, `pipeline/route_path.json`, `src/journey/codeine-path.json`, `src/journey/path.ts`, `src/scene/routeLine.ts` | The committed path equals a rebuild; every point is inside the body; each step's points sit in that step's own parts | `b2f03dc` |
+| 4. Play it | The dose travels each stretch in 3.2 s, the line lights up behind it, the step's parts brighten and the rest of the body steps back. A panel carries the step's title, caption, notes and sources, with a rail, Back, Play and Next. Space plays and pauses; the arrow keys step. Under reduced motion there is no Play button and each step shows where it ends. | `src/journey/steps.ts`, `src/journey/player.ts`, `src/scene/GlassScene.ts`, `src/scene/SceneView.tsx` | Vitest on the pure clock; Playwright | `11dcd26` |
+| 5. The fork | A bar of 100 with one band per branch. A range is drawn to its larger figure and the tail above the smaller one is hatched, so "5 to 10%" never passes for 10%. The remainder takes what is left and carries no number. Nothing computes a share. Under it, each branch's enzyme, reaction and reason, then the CYP2D6 aside. | `src/journey/fork.ts`, `src/scene/ForkView.tsx` | Vitest; Playwright measures the bands at 10, 60, 10 and 20 | `7163092`, `1832fe0` |
+| 6. Before and after | Codeine and morphine drawn by RDKit at build time, in one orientation, with the one group that changes marked in coral in both. Structures are ChEBI's. The script stops unless formula, mass and InChIKey all match ChEBI, because a mistyped SMILES still parses and would be drawn confidently and wrongly. | `pipeline/structures.py`, `public/structures/` | pytest: a rebuild gives the same files; a swapped structure is refused | `40b1a74` |
+| Review | Fable 5.2 re-read every claim against its source and the code against its tests. See "What the review changed". | `data/codeine.json`, `src/journey/player.ts` | 16 new tests on the clock | `3f12e98` |
+| 7. Check it in a browser | Six Playwright checks on the production build: it plays, leaves each step up long enough to read, stops at the fork and plays again; every step says what the data file says; the fork is to scale; nothing moves under reduced motion; it fits a phone; and the picture agrees with the words, by counting coral, teal and warm-white pixels in a screenshot. | `e2e/journey.spec.ts` | Ten deliberate faults, each caught | `aa84b3e` |
+| 8. Report and tidy | This report and the simplification pass below. | `docs/REPORT.md` | Fifteen more deliberate faults, each caught | `2085aa8` |
+| Show it | Preview channel `step2`, deployed from Tony's PC on his word. | none | Checks below | |
+| After the preview | Two changes Tony asked for on 12 December. While the journey plays, the bar of the step on show fills as that step's time runs, and the steps behind the dose stay lit, so a step at rest reads as counting. A lit organ is now drawn at full strength and in front of the organs around it, and the rest of the body steps back to 30% (it was 85% and 42%). | `src/journey/player.ts`, `src/scene/bodyLook.ts`, `src/scene/SceneView.tsx`, `src/index.css` | 10 new unit tests, the cue checked in the browser, 13 deliberate faults each caught | `b15ab33` |
+| Phones 1. The sheet | Under 720 px wide the title is one line, the model has its own area, and a sheet of fixed height under it carries the step: its caption and sources always, its notes or the fork's figure one tap away. | `src/index.css`, `src/scene/SceneView.tsx` | Three browser checks at phone sizes | `886367f` |
+| Phones 2. The list and the fork | The organ list waits behind an Organs button in the title's row, which names the part picked. The fork's figure opens by itself once the dose has reached the liver, so the arrival is seen first. | `src/scene/SceneView.tsx`, `src/journey/player.ts`, `src/index.css` | A fourth browser check. Tasks 1 and 2: 24 deliberate faults, 23 caught; the other broke a line that did nothing, and that line is gone | `d0e6a27`, `b76a09e` |
+| Phones 3. Touch, narrow phones, sideways | A finger's tap may wobble 10 px; a swipe turns the body as far as on a laptop; nothing is cut at 320 px wide; a phone on its side gets the model on the left and the step beside it. | `src/scene/cameraMath.ts`, `src/scene/GlassScene.ts`, `src/index.css` | Four more browser checks. 25 deliberate faults, 24 caught; the other is now pinned by a unit test | `8727974`, `16ebb25`, `c1fa96f` |
+| Phones 4. Report and tidy | "The phone layout", below, and a second simplification pass over what tasks 1 to 3 added. Nothing a reader sees changes. | `docs/REPORT.md`, `src/index.css`, `src/scene/SceneView.tsx`, the tests | 146 unit tests and all 14 browser checks, drawn both ways | `487bd31` |
+
+**Preview.** https://drug-metabolism-atlas--step2-1y0cxjfn.web.app. First
+deployed from `ea2bfb6` on 11 December 2026, and refreshed twice on
+12 December on Tony's word: from `c2da23b` (the progress cue and the lit
+organ) and from `82a0616` (the phone layout, tasks 1 to 3). It expires on
+19 December 2026. On it, checked from Tony's PC after each deploy: `/` and
+`/drug/codeine` return 200 HTML; the GLB comes back as `model/gltf-binary`
+with brotli and `public, max-age=31536000, immutable`; a missing `.glb` or
+`.js` is a 404; `/anatomy/LICENSE` is `text/plain`; both structure
+drawings come back as `image/svg+xml`. All 14 Playwright checks pass
+against it, in 5.2 minutes. The live site was not touched. The tidy in
+phone task 4 is not on it, and changes nothing a reader sees.
+
+## Measurements
+
+| What | Result |
+| --- | --- |
+| Hero body GLB | 2,592,624 bytes, 25 parts, 566,122 triangles |
+| First visit, step2 preview | 2.23 MB in 8 requests (budget 5 MB; Step 1 was 2.19 MB). The GLB is 1.93 MB of it. |
+| First visit, `vite preview` (GLB uncompressed) | 2.95 MB in 8 requests (Step 1 was 2.90 MB) |
+| Script the page loads up front | 64.41 kB minified, 24.71 kB gzip (62.51 and 24.04 before the phone layout). It includes the data file (34 kB on disk) and the path (9 kB). A Playwright check fails over 150 kB. |
+| Scene code chunk | 1,048.64 kB minified, 289.40 kB gzip |
+| The path | 131 points in three paths, 9,180 bytes |
+| The two structure drawings | 13.8 kB and 13.4 kB, loaded only when the fork is reached |
+| Drawn each frame | 37 draw calls, 574k triangles (Step 1: 20 and 560k). The line and the dose are 9 tubes and 2 spheres. |
+| First frame with the body | 0.9 to 1.0 s, headless and software-rendered. Frame rate on a real GPU has not been measured in Step 2; that is for Tony to judge on the preview. |
+| The journey, played through | 36 s to the fork, where it waits, then 62 s to the end, at 200 words a minute |
+| Tests | 146 Vitest, 42 pytest, 14 Playwright (about 5.5 minutes) |
+
+## What the review changed
+
+Tasks 1 to 6 were written by other models. Before task 7, Fable 5.2 read
+the sources again and checked each claim in the app against them.
+
+- **One rule was wrong and was reversed.** The remainder band had been kept
+  from naming unchanged codeine. The FDA label says about 90% of a dose
+  leaves by the kidneys and about a tenth of that is codeine itself, so
+  unchanged codeine is part of the remainder, and the band now says so.
+- **The two main sources disagree, and the app now says that.** NCBI's
+  summary puts codeine-6-glucuronide at about 60%; the FDA label says 70
+  to 80%. The bar stays on NCBI's figures, because mixing the two would
+  erase the remainder, and the branch's text gives both.
+- Smaller corrections: codeine-6-glucuronide and norcodeine are "thought
+  to be mostly inactive", not inactive; normal metabolisers are the
+  commonest group, not "most people"; the ultrarapid warning names the
+  label's ages; only morphine is claimed to be metabolised further.
+- **The journey was paced for reading.** Every step used to last 3.2 s,
+  too short to read. A step now stays up for its own reading time, and
+  the journey stops at the fork until Play is pressed. The screen reader's
+  live region stays quiet while it plays and speaks when it stops.
+- The measuring in task 7 then found a real fault: under reduced motion
+  the last step showed the whole body instead of the kidneys.
+
+## Decisions during Step 2
+
+- **`data/` is CC BY 4.0** and nothing non-commercial is left in it. The
+  gene-drug pair is CPIC's (CC0), not a ClinPGx annotation. OpenStax
+  (CC BY-NC-SA) was replaced by the SEER Training Modules.
+- **RDKit runs at build time.** RDKit.js is a 7.5 MB file (2.4 MB
+  compressed), to draw two molecules that never change.
+- **Structures come from ChEBI** (CC BY 4.0). PubChem cannot be reached
+  from the build container.
+- **The dose forks at the aortic arch.** Two lines leaving the heart read
+  as two doses. The step across the heart is dashed, because a solid line
+  from the right ventricle to the left atrium is a picture of a hole in
+  the heart.
+- **Where a structure is paired, the path takes the right-hand one**, and
+  the vertebral arteries are lit at the site-of-action step but not
+  travelled. Both are written into the path file.
+- **The slow turn waits for the journey to end.** Before that it would
+  carry the dose out of view.
+- **The journey's clock is the wall clock, not the frame count**, so a
+  slow renderer makes the dose jump instead of making the captions crawl.
+  One tick adds at most a second, so a tab left in the background comes
+  back to the step it was on.
+
+## Simplification pass
+
+At the end of Step 2, four read-only reviews went over everything the step
+added, looking for repeats, needless complexity, wasted work and rules
+stated in the wrong place. They raised several dozen points. Most were
+applied in `2085aa8`; the ones that were not are at the end of this
+section.
+
+Three were faults, not tidying:
+
+- **A stretch of line was drawn twice.** The brain and kidney paths share
+  the way from the heart to the aortic arch. The kidney path's first tube
+  ran from the heart, over the brain path's. The test counted tubes, and
+  the count was the same either way. Paths are now cut where they leave a
+  shared stretch, and the test checks where each tube starts.
+- **Two sentences on screen were outside the source rule.** They lived in
+  TypeScript, not in the data file. "The CYP2D6 branch moves most" and
+  "the trip from liver to brain takes seconds" had no source. The first is
+  now `fork.applies_to` in the data file, sourced, and worded as NCBI and
+  the FDA label word their figures: approximate, for people in general.
+  The second is gone. The pace note now describes the player and puts no
+  figure on the body; a test fails if a number comes back.
+- **The organ list ran over the hint line** in a window under about
+  760 px tall.
+
+The rest made things smaller:
+
+- The panel's height is one flex rule on the part that gives way, in place
+  of a container query and a hand-measured constant.
+- A step carries its own duration, accent and merged sources, worked out
+  once. The player, the scene and the panel no longer redo it.
+- The scene no longer mirrors the player's state, and the rule for how a
+  part looks (lit, faded, in its accent) is a pure function with tests.
+- The page takes coral and teal from the stylesheet. A test keeps the
+  stylesheet and the canvas in step.
+- One lookup for a source key; one mount helper in `App.test.tsx`; one
+  pair of helpers for both Playwright files.
+- Removed as dead: `restartsAt`, `holdsAt`, `stepSeconds`, two fields of a
+  fork band, the route line's own `dispose` (the scene frees it with the
+  body), an argument of `runs()`, an attribute and a class nothing styled,
+  and a constant in the pipeline tests. No file was deleted.
+
+Left alone as not worth the change: a few parameters that only tests
+vary, two small refactors that reach into Step 1's code, and sharing one
+page between the Playwright checks. Left for Step 4, when a second drug
+gives them a shape to fit:
+
+- `SceneView`, `ForkView` and `GlassScene` import the codeine journey
+  directly. They should be handed a journey.
+- `pipeline/route_path.json` is keyed by codeine's step numbers, though
+  the geometry belongs to the body.
+- The data file and the path ride in the first script (45 kB). Load them
+  per drug.
+- The dose's labels and two aria-labels name codeine in code.
+- `validateJourney` runs in the tests only. It could also run in the
+  build.
+- Each of the line's nine tubes compiles its own small shader. Uniforms
+  would make that two.
+
+## The phone layout
+
+Tony's verdict on the first preview was that the phone site was "pretty
+much unusable": the title took the top quarter of the screen and the step
+panel covered 46% of what was left, on top of the organs it described. He
+chose a bottom sheet, built before Step 3 as four small tasks. He also said
+phones matter from here on, so every later step includes a phone check.
+
+| Screen | Before | Now |
+| --- | --- | --- |
+| iPhone, upright (390 by 664) | Title 26% of the screen; panel over 46% of the rest | The model's own area is 57% of the screen |
+| Small Android phone (360 by 640) | The same | 55% |
+| Narrowest phone (320 by 568) | The same | 47%, and no step's sources cut off |
+| Phone on its side (844 by 390) | The wide window's layout, with a 143 px title | 51%, the step beside the model |
+| Small phone on its side (667 by 375) | A model 89 px tall | 51% |
+| Smallest phone on its side (568 by 320) | Not measured | 47% |
+
+For the upright phones "before" is the first preview. For a phone on its
+side it is the layout after tasks 1 and 2, which had not yet dealt with it.
+
+How it works:
+
+- **The model has its own area.** The canvas ends where the sheet begins,
+  so the scene frames the body in what is left with no camera arithmetic,
+  and the organ a step lights is never behind that step's caption.
+- **The sheet is one height on every step**, so Back and Next never move.
+  It carries the caption and its sources. A step's notes, and the fork's
+  figure, open over the model at a tap and close again; every step starts
+  closed. The fork opens by itself, but only once the dose has reached the
+  liver (about 3.3 s), because the arrival is the thing to see first.
+- **The organ list is behind an Organs button** in the title's row. The
+  button names the part picked. Picking a part closes the list and the
+  sheet, since the model is then the thing to look at.
+- **On its side** there is no height to stack anything, so the sheet stands
+  beside the model with everything in it shown, as in a wide window.
+- **Touch.** A finger's tap may end 10 px from where it began (a mouse
+  keeps 5); a tap that wobbled 6 px used to select nothing. A swipe turned
+  the body by the height of the model's area, so the 120 px that turn a
+  laptop's view 77 degrees turned a phone's 114; both are now 77. A second
+  tap on Next is a tap and not a zoom, the page is told not to rubber-band
+  or pull to reload, and a button is lit while pressed, not for ever after.
+- **No new words.** A phone shows the captions the data file has. Shorter
+  ones for small screens would be new claims, each needing a source.
+
+It is all one stylesheet and two pieces of state. The stylesheet has three
+blocks: what a small screen needs either way up, the upright arrangement,
+and the sideways one. The component keeps one state for the sheet and one
+for the list, and an arrangement that needs neither ignores it.
+
+**Checked by** 8 of the 14 browser checks: the per-step check at three
+phone sizes, the notes and the fork's figure, the organ list, two sideways
+sizes, and touch in an emulated phone. Across the three tasks 49 faults
+were put in on purpose; 47 were caught. One of the other two broke a line
+that did nothing, and that line was removed. The last set a whole turn to
+480 px of swipe instead of 560: the browser check tells a whole turn from a
+wrong one by what a tap finds afterwards, and it still found the liver, so
+a unit test now states the turn in degrees.
+
+**CI found a real fault that this machine could not see.** On the smallest
+phone on its side the credit ended 12 px past the model's area, under the
+sheet, on both runs of two pushes. GitHub's browser draws text hinted,
+every letter a whole number of pixels wide, which makes that fifty-letter
+line 300 px long where this machine draws 280, and the credit had been
+sized to fit by its font size alone. On its side its box now ends where
+the model's area does and it takes a second line when it must; upright it
+is sized with more to spare (`c1fa96f`). The rule this leaves: never make
+text fit by arithmetic on its font size; bound its box. To see what CI
+sees, run the checks with the headless shell and
+`--font-render-hinting=full`. All 14 pass both ways.
+
+**CI also found a fault in a check, and the first fix was not enough.**
+One of the two runs of `3445967`, a commit that changed words only, failed
+the touch check: the tapped button was not counted as hovered. The check
+tapped Next and asked the browser whether the button was hovered, as it is
+on a phone. The first fix (`522aad4`) waited for that instead of reading
+it once, because here the hover always settles on the button about 0.3 s
+after the tap. One of the next two runs failed the same way: there it
+never settled. The reason, reproduced here afterwards: the test browser
+has a mouse pointer nobody sees as well as the finger, and any change of
+layout hands the hover back to whatever lies under that pointer, for good.
+Here the step's own change of layout comes before the browser returns the
+hover to the tapped button; on a slow runner it can come after. So what an
+emulated phone counts as hovered after a tap is nothing a check can stand
+on. The check now rests that pointer on the button, which is then hovered
+for certain, and asserts that it looks as at rest, there and again after a
+tap (`23de3a8`). Two faults put in on purpose are each caught: the hover
+look given outside `@media (hover: hover)`, and a button lit by focus
+after a tap. The app was never at fault. The rule: do not wait for what an
+emulation settles by its own timing; arrange the state so it is certain.
+
+**Second simplification pass** (phone task 4). Tasks 1 to 3 added about
+1,300 lines, more than half of them tests. Read through once more for
+repeats, dead code and needless complexity, they gave up only small
+things, and nothing a reader sees changes: two declarations in the
+sideways block that restated the default; the narrowest phone's rule,
+which repeated the upright rule's long condition where a width is enough;
+the selected part's label, looked up three times per render where once
+will do; and helpers the tests had each written out again (the sheet's
+state in four unit tests, a box and "does the page fit the screen" in the
+browser checks). Left alone on purpose: the browser checks stay in one
+file of 900 lines, since splitting it would move code and remove none; and
+the Organs button's place in the title's row still rests on the title's
+measured width (11.4rem), which a longer title would have to change.
+
+## Known limits, carried forward
+
+- **Frame rate is still unmeasured on real hardware.** Tony looked at the
+  step2 preview on 12 December and liked what he saw, but nobody has read
+  `?stats` on a real GPU, desktop or phone. The two changes made after
+  that look (the progress cue and the stronger lit organ) have been on the
+  preview since; Tony has not yet said whether the lit organ is now right.
+- **The phone layout has had one look and no measurements.** Tony looked
+  at the mobile version on the step2 preview on 12 December and said it
+  looks good. Which phone and browser he used was not recorded. What is
+  known to be open:
+  - The automated touch checks drive an emulated phone in a headless
+    browser. Whether Safari on an iPhone has been tried is not known.
+  - Nobody has measured frame rate on a phone.
+  - Small parts are hard to hit with a finger, and some cannot be hit at
+    all: at the first view on an iPhone nine parts each show under 350
+    square pixels (from the oesophagus at 36 to the carotid artery at 324),
+    and the kidneys and five vessels are wholly behind other organs. The
+    Organs list reaches every one, so no tap tolerance was added.
+  - A 320 px phone whose browser leaves it about 450 px of height gives the
+    model a third of the screen (152 px). Nothing is cut there.
+  - On a small phone on its side (under about 670 px wide) the longest
+    steps' sources are a short scroll down the sheet.
+  - Upright, the credit stays on one line by its size, not by its box: at
+    320 px and wider it ends at least 12 px short of the screen's edge in
+    either kind of text drawing. A browser set to a larger minimum font
+    size could still cut its end off.
+  - Closed at the fork, the caption is five lines and its sources are one
+    scroll down, until the figure opens.
+  - In a wide window the organ list's entries are 23 px tall, one short of
+    the 24 px WCAG 2.2 asks of a pointer target. On a phone they pass.
+- **One browser check has failed once in CI for a reason not yet known.**
+  On one of the two runs of `a8e34c9` the picture check found the dose
+  standing at the start of step 4 for 45 s, with motion on. It has not
+  happened here. The check now waits for the page to say the dose has
+  arrived (`data-dose` on the stage) before it reads the picture, and
+  reports how many frames were drawn if it never does, so a second failure
+  would say whether the page stopped drawing or the journey stopped moving.
+- **Two things are still Tony's call:** the reading pace, and that the
+  thesis sentence in the data file appears nowhere on screen.
+- **The sex-differences block is not shown.** Liu 2021 was read in full.
+  Park 2021, Trenaman 2021 and Niesters 2010 were read as abstracts and
+  must be read in full first.
+- **The shares of morphine's own metabolites have no source yet.** The
+  app says morphine is glucuronidated further and gives no figure.
+- **The model's gaps are drawn, not hidden:** no carotid through the
+  middle of the neck, no vessels for the lap through the lungs, and no
+  veins to bring the dose back from the brain or the kidneys, so the line
+  shows one lap of a circulation that goes round many times. Only the
+  brain stands for the central nervous system.
+- Step 1's limits still hold: no lung surface, seams in the liver, small
+  gaps between vessels close up.
+
+## Commands added in Step 2
+
+```sh
+uv run --directory pipeline python route_path.py   # rebuild the dose's path from the meshes
+uv run --directory pipeline python structures.py   # redraw codeine and morphine, after checking them against ChEBI
+npm run e2e                                        # now also the six journey checks (about 3 minutes)
+npx playwright test e2e/journey.spec.ts -g "fork"  # one journey check by name
+```
+
 # Step 1 report
 
 Drug Metabolism Atlas, Step 1 (hero glass body). Branch
@@ -74,6 +418,7 @@ same results.
   the trachea 0.2 to 0.3 mm short of the bronchi. BodyParts3D has no
   sigmoid colon, so the large intestine has a gap above the rectum.
 - On phones, the organ row along the bottom overlaps the pelvis (Polish).
+  Fixed in Step 2: on a phone the list now waits behind a button.
 - `firebase.json` sets no Content-Security-Policy or
   Cross-Origin-Opener-Policy. Adding one needs Google Fonts and
   `wasm-unsafe-eval` (the meshopt decoder) allowed.
@@ -106,7 +451,7 @@ Cut into its own file, the hero body should cost about 2 to 4 MB.
 | 1. Scaffold | Vite 7, SolidJS 1.9 and TypeScript 5.9 (strict). One page on `#0b0f14`: title in Space Grotesk, tagline in Space Mono, the four accents as CSS variables (`--teal`, `--gold`, `--coral`, `--lavender`). | `index.html`, `src/App.tsx`, `src/index.css`, `vite.config.ts`, `tsconfig*.json` | Build and a screenshot |
 | 2. Glass sphere | three.js r186 `WebGPURenderer`. It uses WebGPU on a hardware adapter and WebGL 2 otherwise, and falls back to WebGL 2 if the GPU device is lost. A Fresnel glass sphere with a lavender graticule turns slowly and stops under reduced motion. A `ResizeObserver` refits the camera. `dispose()` frees everything. The scene is a lazy chunk. | `src/scene/GlassScene.ts`, `src/scene/SceneView.tsx` | Headless Chrome (WebGL 2): the canvas tracks its host through a resize, spin is about 0.125 rad/s, and 0 geometries and textures remain after dispose |
 | 3. Folders | `src/`, `pipeline/` (its own uv project, Python 3.12, `build_atlas.py` stub), `data/` (`codeine.json`), `public/anatomy/` (`.gitkeep`), `docs/` | `pipeline/pyproject.toml`, `pipeline/uv.lock` | `uv run` |
-| 4. Licences | MIT at the root. CC BY 4.0 in `public/anatomy/` with the BodyParts3D credit and Mitsuhashi et al. 2009. CC BY-SA 4.0 in `data/`. `ATTRIBUTION.md` lists every source with its licence and citation, and says DrugBank is never used. | `LICENSE`, `public/anatomy/LICENSE`, `data/LICENSE`, `ATTRIBUTION.md` | Each licence read at its source on 11 Dec 2026 |
+| 4. Licences | MIT at the root. CC BY 4.0 in `public/anatomy/` with the BodyParts3D credit and Mitsuhashi et al. 2009. CC BY 4.0 in `data/` (CC BY-SA 4.0 until 11 Dec 2026). `ATTRIBUTION.md` lists every source with its licence and citation, and says DrugBank is never used. | `LICENSE`, `public/anatomy/LICENSE`, `data/LICENSE`, `ATTRIBUTION.md` | Each licence read at its source on 11 Dec 2026 |
 | 5. Tests | Vitest (jsdom): the shell shows the title and tagline; the scene reports its renderer and is disposed on unmount. pytest: the stub runs and points at the right paths. ESLint 10 with typescript-eslint and eslint-plugin-solid. | `src/App.test.tsx`, `pipeline/tests/test_build_atlas.py`, `eslint.config.js`, `vitest.config.ts` | 2 Vitest and 1 pytest pass. Removing the dispose call makes the test fail. |
 | 6. CI | GitHub Actions on every push and pull request. Web job: `npm ci`, typecheck, lint, test, build. Pipeline job: pytest through uv on the lock file. Actions pinned to commit SHAs, read-only token. | `.github/workflows/ci.yml` | Run 48712165702, both jobs green |
 | 7. Hosting | Firebase Hosting on the existing site `drug-metabolism-atlas`: `dist/` as public, SPA rewrite to `/index.html`, `no-cache` on everything except Vite's hashed `/assets/**` (one year, immutable), `LICENSE` files as `text/plain`. | `firebase.json`, `.firebaserc` | firebase-tools 15.39.0 config schemas, the Hosting emulator, then the real preview channel |

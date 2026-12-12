@@ -33,6 +33,31 @@ export function fitDistance(size: Size3, fovDeg: number, aspect: number, margin:
   return margin * Math.max(size.y / 2 / tanV, halfWidth / tanH) + halfWidth;
 }
 
+/**
+ * How far a press may move, in CSS pixels, and still be a tap or a click
+ * rather than a drag. A fingertip rolls as it lands and lifts, so anything
+ * that is not a mouse gets twice the room.
+ */
+export function tapSlop(pointerType: string): number {
+  return pointerType === 'mouse' ? 5 : 10;
+}
+
+/** The height of the stage in a laptop window, in CSS pixels: where a drag turns the body at its full speed. */
+export const ROTATE_REFERENCE_PX = 560;
+
+/**
+ * The turning speed for a stage of a given height, as a share of full speed.
+ *
+ * OrbitControls turns the view once round for a drag as long as the stage is
+ * tall, so on a short stage, a phone's, the same swipe would turn the body
+ * further. This slows it there, so a drag of one length turns the body by
+ * one angle on any stage up to the reference height. Taller stages keep
+ * full speed.
+ */
+export function rotateSpeedFor(stageHeight: number): number {
+  return Math.min(1, stageHeight / ROTATE_REFERENCE_PX);
+}
+
 /** Slow in, slow out; 0 at t = 0, 1 at t = 1. */
 export function easeInOutCubic(t: number): number {
   const c = Math.min(1, Math.max(0, t));

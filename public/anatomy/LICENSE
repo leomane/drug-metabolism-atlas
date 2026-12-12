@@ -36,16 +36,21 @@ Source and changes:
 
   Changes made here, by pipeline/build_anatomy.py from the list in
   pipeline/anatomy_parts.json (https://github.com/leomane/drug-metabolism-atlas):
-  - Subset: 648 of BodyParts3D's 2,234 meshes, chosen by FJ id, in 19
-    parts: brain, heart, lungs, liver, stomach, pancreas, spleen, small
-    intestine, large intestine, kidneys, and trachea with the main
-    bronchi; the hepatic portal, superior mesenteric and splenic veins,
-    the hepatic veins and the inferior vena cava; and the skin, the axial
-    skeleton with the limb girdles, and the bones of the free limbs.
-    pipeline/anatomy_parts.json lists every FJ id with its name.
+  - Subset: 662 of BodyParts3D's 2,234 meshes, chosen by FJ id, in 25
+    parts: brain, heart, lungs, liver, oesophagus, stomach, pancreas,
+    spleen, small intestine, large intestine, kidneys, and trachea with
+    the main bronchi; the hepatic portal, superior mesenteric and splenic
+    veins, the hepatic veins and the inferior vena cava; the aorta, the
+    brachiocephalic trunk, the carotid, vertebral and renal arteries; and
+    the skin, the axial skeleton with the limb girdles, and the bones of
+    the free limbs. pipeline/anatomy_parts.json lists every FJ id with
+    its name.
   - Left out: FJ3082 and FJ3201 (duplicates of FJ1853 and FJ2772),
-    FJ2629 (overlaps FJ1895, the pancreas), and FJ2041 and FJ2044 (lung
-    arteries that sit beside the right kidney, outside either lung).
+    FJ2629 (overlaps FJ1895, the pancreas), FJ2041 and FJ2044 (lung
+    arteries that sit beside the right kidney, outside either lung),
+    FJ3427 (a descending aorta that spans the same length as FJ1931 and
+    FJ1932 together), and FJ3576 and FJ3476 (renal artery trunks that
+    overlap FJ2038 and FJ2046).
   - Merged: each part's meshes are joined into one mesh, and vertices no
     triangle uses are dropped.
   - Inner walls removed: in the liver, brain and heart, triangles where

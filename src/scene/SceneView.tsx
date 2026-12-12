@@ -1,5 +1,11 @@
-import { createSignal, For, onCleanup, onMount, Show } from 'solid-js';
-import type { Backend, FrameStats, GlassScene, PartSummary } from './GlassScene';
+import { createEffect, createMemo, createSignal, For, on, onCleanup, onMount, Show } from 'solid-js';
+import type { Backend, FrameStats, GlassScene, JourneyState, PartSummary } from './GlassScene';
+import { AGENT_LABEL, PACE_NOTE, journeySteps } from '../journey/steps';
+import ForkView from './ForkView';
+
+const STEPS = journeySteps();
+/** Shown in place of the pace note when the browser asks for reduced motion. */
+const REDUCED_NOTE = 'Your browser asks for reduced motion, so nothing moves on its own. Each step shows where the dose ends up.';
 
 type Status = 'loading' | Backend | 'unavailable';
 /** The hero body: a download share from 0 to 1 while it loads, then ready or failed. */
@@ -15,6 +21,16 @@ const CREDIT_LINKS = {
   source: 'https://dbarchive.biosciencedbc.jp/en/bodyparts3d/download.html',
   licence: 'https://creativecommons.org/licenses/by/4.0/',
   changes: '/anatomy/LICENSE',
+} as const;
+
+/**
+ * The button that opens and closes a step's extra matter on a phone, where
+ * the sheet starts closed so the model shows. On the fork that matter is the
+ * figure, and closing it is how to see the body again.
+ */
+const TOGGLE = {
+  notes: { closed: 'Notes', open: 'Hide notes' },
+  fork: { closed: 'Figure', open: 'See the body' },
 } as const;
 
 /** The hover label sits this far right of and below the pointer, in CSS pixels. */
@@ -40,12 +56,49 @@ function statsLines(stats: FrameStats): string[] {
  * canvas and mirrors the selection, so keyboard and screen-reader users can
  * do everything the pointer can. Escape returns to the home view.
  *
+ * The journey plays beside it: the dose travels the route, the line lights
+ * up behind it, and a panel carries each step's caption and its sources.
+ * Space plays and pauses, the arrow keys step, and under reduced motion
+ * nothing moves on its own and each step shows where it ends. While the
+ * journey plays, the step's bar on the rail fills as its time runs, so a
+ * step at rest reads as counting rather than stuck.
+ *
+ * While the journey plays by itself the live region stays quiet, as it does
+ * for a carousel: a caption read aloud every few seconds would talk over
+ * whatever a screen-reader user was doing. It speaks when the journey stops
+ * (a pause, the fork, the end) and when a step is chosen by hand.
+ *
+ * On a phone the panel is a sheet of fixed height under the model, so the
+ * organ a step lights is never behind its own caption. A step's notes, and
+ * the fork's figure, are its extra matter: the sheet opens over the model
+ * to show them and closes again. Every step starts closed. The fork, whose
+ * figure is the step, opens by itself once the dose has reached the liver,
+ * so the arrival is seen first. In a wide window the extra matter is always
+ * shown and the button that opens it is not.
+ *
+ * The organ list is likewise put away on a phone, behind a button in the
+ * title's row that also names the part selected. Picking a part closes the
+ * list and the sheet, since the model is then the thing to look at. Escape
+ * or a press anywhere else puts the list away too.
+ *
+ * A phone on its side has no height to stack the two, so the sheet stands
+ * beside the model at full height, with its notes and the fork's figure
+ * always shown as in a wide window. All of this is the stylesheet's doing:
+ * this component keeps one state for the sheet and one for the list, and
+ * the arrangement that needs neither ignores it.
+ *
+ * The stage says what state the scene is in, for a stylesheet or a check to
+ * read: which renderer drew it, whether the body is in, which part is
+ * selected, and whether the dose is still travelling the step's stretch or
+ * has arrived (data-dose).
+ *
  * Add ?stats to the URL for an overlay with frame rate, draw calls and
  * triangles (in any build, so it works on a deployed preview too).
  */
 export default function SceneView() {
   let stage!: HTMLDivElement;
   let host!: HTMLDivElement;
+  let listToggle!: HTMLButtonElement;
   let scene: GlassScene | undefined;
   let unmounted = false;
   const [status, setStatus] = createSignal<Status>('loading');
@@ -56,9 +109,24 @@ export default function SceneView() {
   const [tip, setTip] = createSignal({ x: 0, y: 0 });
   const [announcement, setAnnouncement] = createSignal('');
   const [stats, setStats] = createSignal<FrameStats | null>(null);
+  const [journey, setJourney] = createSignal<JourneyState | null>(null);
+  /** How much of its time the step on show has had (0 to 1): the fill of its bar on the rail. */
+  const [spent, setSpent] = createSignal(1);
   const params = new URLSearchParams(window.location.search);
 
+  /** Whether the reader has opened or closed the step's extra matter; null until they do. */
+  const [opened, setOpened] = createSignal<boolean | null>(null);
+  /** Whether the organ list is out, where it is put away behind a button (a phone). */
+  const [listOpen, setListOpen] = createSignal(false);
+
   const labelOf = (id: string | null) => parts().find((part) => part.id === id)?.label;
+  const selectedLabel = createMemo(() => labelOf(selected()));
+  const step = createMemo(() => STEPS.find((candidate) => candidate.step === journey()?.step));
+  /** Which kind of extra matter the step on show has, if any. */
+  const extra = (): keyof typeof TOGGLE | null => (step()?.fork ? 'fork' : step()?.partNote || step()?.agentNote ? 'notes' : null);
+  const open = () => opened() ?? (extra() === 'fork' && journey()?.arrived === true);
+  // A new step starts as it means to be seen, whatever the reader did on the last one.
+  createEffect(on(() => step()?.step, () => setOpened(null), { defer: true }));
 
   async function start(forceWebGL: boolean): Promise<void> {
     try {
@@ -69,8 +137,23 @@ export default function SceneView() {
         onBodyProgress: (share) => setBody((state) => (typeof state === 'number' ? share : state)),
         onHover: setHovered,
         onStats: params.has('stats') ? setStats : undefined,
+        onStepTime: setSpent,
+        onJourney: (state) => {
+          const wasPlaying = journey()?.playing ?? false;
+          setJourney(state);
+          if (state.playing) {
+            if (!wasPlaying) setAnnouncement('The journey is playing.');
+            return;
+          }
+          const current = STEPS.find((candidate) => candidate.step === state.step);
+          if (!current) return;
+          const end = state.ended ? ' End of the journey.' : '';
+          setAnnouncement(`Step ${state.step} of ${STEPS.length}. ${current.title}. ${current.caption}${end}`);
+        },
         onSelect: (id) => {
           setSelected(id);
+          closeList();
+          if (id !== null) setOpened(false); // the model is the thing to look at now
           const label = labelOf(id);
           setAnnouncement(label ? `${label} selected. Press Escape to reset the view.` : 'View reset.');
         },
@@ -108,8 +191,46 @@ export default function SceneView() {
     }
   }
 
+  function moveStep(by: number): void {
+    const current = journey()?.step;
+    const index = STEPS.findIndex((candidate) => candidate.step === current);
+    const next = STEPS[Math.min(STEPS.length - 1, Math.max(0, index + by))];
+    if (next) scene?.goToStep(next.step);
+  }
+
+  function togglePlay(): void {
+    const state = journey();
+    if (!state) return;
+    if (state.playing) scene?.pauseJourney();
+    else if (state.ended) scene?.restartJourney();
+    else scene?.playJourney();
+  }
+
   function onKeyDown(event: KeyboardEvent): void {
-    if (event.key === 'Escape') scene?.select(null);
+    if (event.key === 'Escape') {
+      if (listOpen()) closeList();
+      else scene?.select(null);
+    }
+    // Let a focused button have the space bar and the arrows to itself.
+    if (event.target instanceof HTMLElement && event.target.closest('button, a, input')) return;
+    if (event.key === ' ') {
+      event.preventDefault();
+      togglePlay();
+    }
+    if (event.key === 'ArrowRight') moveStep(1);
+    if (event.key === 'ArrowLeft') moveStep(-1);
+  }
+
+  /** Put the organ list away, if it is out. Focus goes to its button, since the entry that had it is leaving the screen. */
+  function closeList(): void {
+    if (!listOpen()) return;
+    setListOpen(false);
+    listToggle.focus();
+  }
+
+  /** A press anywhere else puts the list away, as it would a menu. */
+  function onPress(event: PointerEvent): void {
+    if (listOpen() && !(event.target instanceof Element && event.target.closest('.parts, .parts-toggle'))) setListOpen(false);
   }
 
   function followPointer(event: PointerEvent): void {
@@ -119,12 +240,14 @@ export default function SceneView() {
 
   onMount(() => {
     window.addEventListener('keydown', onKeyDown);
+    window.addEventListener('pointerdown', onPress);
     void start(params.get('renderer') === 'webgl2');
   });
 
   onCleanup(() => {
     unmounted = true;
     window.removeEventListener('keydown', onKeyDown);
+    window.removeEventListener('pointerdown', onPress);
     scene?.dispose();
     scene = undefined;
   });
@@ -136,12 +259,13 @@ export default function SceneView() {
       data-renderer={status()}
       data-body={typeof body() === 'number' ? 'loading' : body()}
       data-selected={selected() ?? undefined}
+      data-dose={journey() ? (journey()?.arrived ? 'arrived' : 'travelling') : undefined}
     >
       <div
         class="stage-canvas"
         ref={host}
         role="img"
-        aria-label="A glass model of the human body, turning slowly. Use the list of organs and vessels to explore it."
+        aria-label="A glass model of the human body, with the path of the dose drawn through it. Use the list of organs and vessels to explore it."
         onPointerMove={followPointer}
       />
       <Show when={status() === 'unavailable'}>
@@ -154,7 +278,18 @@ export default function SceneView() {
         <p class="stage-note" role="alert">The anatomy model didn't load. Reload the page to try again.</p>
       </Show>
       <Show when={parts().length > 0}>
-        <nav class="parts" aria-label="Organs and vessels">
+        <button
+          type="button"
+          class="parts-toggle"
+          ref={listToggle}
+          aria-expanded={listOpen()}
+          aria-controls="parts"
+          aria-label={selectedLabel() ? `Organs and vessels. ${selectedLabel()} selected.` : 'Organs and vessels'}
+          onClick={() => setListOpen(!listOpen())}
+        >
+          <span>{selectedLabel() ?? 'Organs'}</span>
+        </button>
+        <nav class="parts" id="parts" aria-label="Organs and vessels" data-open={listOpen() ? '' : undefined}>
           <For each={LIST_GROUPS}>
             {(group) => (
               <section>
@@ -184,13 +319,99 @@ export default function SceneView() {
               </section>
             )}
           </For>
-          <button type="button" class="parts-reset" onClick={() => scene?.select(null)}>
+          <button
+            type="button"
+            class="parts-reset"
+            onClick={() => {
+              scene?.select(null);
+              closeList(); // the scene says nothing when the view is already home
+            }}
+          >
             Reset view
           </button>
         </nav>
         <p class="stage-hint" aria-hidden="true">
           Drag to turn · Scroll to zoom · Click an organ
         </p>
+      </Show>
+      <Show when={step()}>
+        {(current) => (
+          <aside class="journey" aria-label="The journey, step by step" data-open={open() ? '' : undefined}>
+            <ol class="journey-rail" style={{ '--spent': spent() }}>
+              <For each={STEPS}>
+                {(entry, index) => (
+                  <li>
+                    <button
+                      type="button"
+                      data-step={entry.step}
+                      data-passed={index() < STEPS.indexOf(current()) ? '' : undefined}
+                      aria-current={entry.step === current().step ? 'step' : undefined}
+                      aria-label={`Step ${entry.step}: ${entry.title}`}
+                      onClick={() => scene?.goToStep(entry.step)}
+                    />
+                  </li>
+                )}
+              </For>
+            </ol>
+            <div class="journey-body">
+              <p class="journey-count">
+                Step {current().step} of {STEPS.length}
+                <span data-accent={current().accent}>{AGENT_LABEL[current().agent]}</span>
+              </p>
+              <div class="journey-head">
+                <h2 data-accent={current().accent}>{current().title}</h2>
+                <Show when={extra()}>
+                  {(kind) => (
+                    <button
+                      type="button"
+                      class="journey-toggle"
+                      aria-expanded={open()}
+                      aria-controls="journey-extra"
+                      onClick={() => setOpened(!open())}
+                    >
+                      {TOGGLE[kind()][open() ? 'open' : 'closed']}
+                    </button>
+                  )}
+                </Show>
+              </div>
+              <p class="journey-caption">{current().caption}</p>
+              <div class="journey-extra" id="journey-extra">
+                <Show when={current().partNote}>{(note) => <p class="journey-note">{note()}</p>}</Show>
+                <Show when={current().agentNote}>{(note) => <p class="journey-note">{note()}</p>}</Show>
+                <Show when={current().fork}>
+                  <ForkView />
+                </Show>
+              </div>
+              <p class="journey-sources">
+                <For each={current().sources}>
+                  {(source) => (
+                    <a href={source.url} target="_blank" rel="noopener">
+                      {source.title}
+                    </a>
+                  )}
+                </For>
+              </p>
+            </div>
+            <div class="journey-controls">
+              <button type="button" onClick={() => moveStep(-1)} disabled={current().step === STEPS[0].step}>
+                Back
+              </button>
+              <Show when={!journey()?.reducedMotion}>
+                <button type="button" class="journey-play" onClick={togglePlay}>
+                  {journey()?.playing ? 'Pause' : journey()?.ended ? 'Play again' : 'Play'}
+                </button>
+              </Show>
+              <button
+                type="button"
+                onClick={() => moveStep(1)}
+                disabled={current().step === STEPS[STEPS.length - 1].step}
+              >
+                Next
+              </button>
+            </div>
+            <p class="journey-pace">{journey()?.reducedMotion ? REDUCED_NOTE : PACE_NOTE}</p>
+          </aside>
+        )}
       </Show>
       <Show when={labelOf(hovered())}>
         {(label) => (

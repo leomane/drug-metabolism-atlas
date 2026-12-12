@@ -1,5 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { approach, easeInOutCubic, fitDistance, lerpAngle, lerpOrbit, listOrder } from './cameraMath';
+import {
+  ROTATE_REFERENCE_PX,
+  approach,
+  easeInOutCubic,
+  fitDistance,
+  lerpAngle,
+  lerpOrbit,
+  listOrder,
+  rotateSpeedFor,
+  tapSlop,
+} from './cameraMath';
 
 const tanHalf = (deg: number) => Math.tan((deg * Math.PI) / 360);
 
@@ -16,6 +26,28 @@ describe('camera maths', () => {
     const expected = 1.1 * (0.25 / (tanHalf(35) * aspect)) + 0.25;
     expect(fitDistance(size, 35, aspect, 1.1)).toBeCloseTo(expected, 10);
     expect(fitDistance(size, 35, aspect, 1.1)).toBeGreaterThan(fitDistance(size, 35, 16 / 9, 1.1));
+  });
+
+  it('gives a finger or a pen more room than a mouse before a press counts as a drag', () => {
+    expect(tapSlop('mouse')).toBe(5);
+    expect(tapSlop('touch')).toBe(10);
+    expect(tapSlop('pen')).toBe(10);
+    // A browser that does not say what pressed gets the forgiving answer.
+    expect(tapSlop('')).toBe(10);
+  });
+
+  it('turns the body by the same angle for the same drag on a short stage as on a laptop', () => {
+    // OrbitControls turns 2π for a drag as long as the stage is tall, times the speed.
+    const radiansPerPixel = (height: number) => ((2 * Math.PI) / height) * rotateSpeedFor(height);
+    const laptop = radiansPerPixel(ROTATE_REFERENCE_PX);
+    expect(rotateSpeedFor(ROTATE_REFERENCE_PX)).toBe(1);
+    for (const phone of [378, 330, 282]) expect(radiansPerPixel(phone)).toBeCloseTo(laptop, 12);
+    // In a reader's terms: a swipe of 120 px, a third of a phone's width, turns the body 77 degrees,
+    // a little over a fifth of the way round. (Left to the stage's own height, a phone's 378 px, it is 114.)
+    expect((radiansPerPixel(378) * 120 * 180) / Math.PI).toBeCloseTo(77.1, 1);
+    // A taller stage is not sped up, and a stage with no height yet does not divide by it.
+    expect(rotateSpeedFor(1080)).toBe(1);
+    expect(rotateSpeedFor(0)).toBe(0);
   });
 
   it('eases in and out, and clamps outside 0 to 1', () => {

@@ -13,6 +13,9 @@ const target = process.env.ATLAS_URL;
 export default defineConfig({
   testDir: 'e2e',
   timeout: 120_000,
+  // One at a time: the scene is drawn in software, and two pages sharing the
+  // processor would make the first-frame time and the journey's pace mean less.
+  workers: 1,
   forbidOnly: !!process.env.CI,
   reporter: process.env.CI ? [['github'], ['list']] : 'list',
   use: {

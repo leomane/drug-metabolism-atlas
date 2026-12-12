@@ -1,0 +1,126 @@
+{
+  "schema": "route-path-0.1",
+  "drug": "codeine",
+  "how_to_read_this_file": "Where the dose travels through the hero body. Each leg names the BodyParts3D meshes it passes through, in order, and route_path.py turns them into a centreline: 'centre' is a mesh's area-weighted centroid, and an axis entry slices the mesh along that axis and takes the centre of each slice, which follows a vessel down its length. Nothing here is invented geometry: every point is the centre of real mesh. Where two meshes do not meet, the build records the gap in 'bridges' and the app says so. Leg ids and step numbers must match data/codeine.json.",
+  "paths": [
+    {
+      "id": "trunk",
+      "label": "Swallowed, through the gut and liver, back to the heart",
+      "legs": [
+        {
+          "step": 1,
+          "id": "swallow",
+          "through": [{ "fj": "FJ2563", "axis": "y", "from": "max" }]
+        },
+        {
+          "step": 2,
+          "id": "stomach",
+          "through": [{ "fj": "FJ2564", "at": "centre" }]
+        },
+        {
+          "step": 3,
+          "id": "absorb",
+          "through": [
+            { "fj": "FJ2573", "at": "centre" },
+            { "part": "small_intestine", "at": "centre" }
+          ]
+        },
+        {
+          "step": 4,
+          "id": "portal",
+          "through": [
+            { "fj": "FJ3647", "axis": "y", "from": "min" },
+            { "fj": "FJ1853", "axis": "y", "from": "min" }
+          ]
+        },
+        {
+          "step": 5,
+          "id": "fork",
+          "through": [{ "part": "liver", "at": "centre" }]
+        },
+        {
+          "step": 6,
+          "id": "outflow",
+          "through": [
+            { "fj": "FJ2416", "axis": "x", "from": "min" },
+            {
+              "part": "inferior_vena_cava",
+              "axis": "y",
+              "from": "min",
+              "after_near": "FJ2416"
+            }
+          ]
+        },
+        {
+          "step": 7,
+          "id": "heart_lungs",
+          "through": [
+            { "fj": "FJ2439", "at": "centre" },
+            { "fj": "FJ2428", "at": "centre", "half": "x_min" },
+            {
+              "fj": "FJ2438",
+              "at": "centre",
+              "gap": "The lap through the lungs is not drawn: BodyParts3D has no pulmonary arteries or veins, and this body's lung meshes are the airway tree, which carries air, not blood. Every drop leaving the right ventricle goes through the lungs before it reaches the left atrium; there is no direct connection, and this line stands in for that lap."
+            },
+            { "fj": "FJ2428", "at": "centre", "half": "x_max" },
+            { "fj": "FJ2428", "at": "meets", "to": "FJ3413" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "to_brain",
+      "label": "Out of the heart to the brain",
+      "branches_from": "trunk",
+      "legs": [
+        {
+          "step": 8,
+          "id": "action",
+          "through": [
+            { "fj": "FJ3413", "axis": "y", "from": "min" },
+            { "fj": "FJ3411", "axis": "z", "from": "max", "until_near": "FJ3417" },
+            { "fj": "FJ3417", "axis": "y", "from": "min" },
+            { "fj": "FJ3564", "axis": "y", "from": "min" },
+            {
+              "fj": "FJ1682",
+              "axis": "y",
+              "from": "min",
+              "gap": "BodyParts3D has no mesh for the carotid through the middle of the neck, so the common and internal carotid arteries do not meet. The missing stretch contains the carotid bifurcation, where the common carotid divides into the internal and external carotid arteries."
+            },
+            { "part": "brain", "at": "centre" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "to_kidney",
+      "label": "Out of the heart to the kidneys",
+      "branches_from": "trunk",
+      "legs": [
+        {
+          "step": 9,
+          "id": "excretion",
+          "through": [
+            { "fj": "FJ3413", "axis": "y", "from": "min" },
+            { "fj": "FJ3411", "axis": "z", "from": "max" },
+            { "fj": "FJ1931", "axis": "y", "from": "max" },
+            { "fj": "FJ1932", "axis": "y", "from": "max", "until_near": "FJ2038" },
+            {
+              "fj": "FJ2038",
+              "axis": "x",
+              "from": "max",
+              "gap": "The right renal artery's mesh starts a few millimetres off the aorta it branches from."
+            },
+            { "fj": "FJ3147", "at": "centre" }
+          ]
+        }
+      ]
+    }
+  ],
+  "one_side_only": "The body is symmetrical and the dose is not: where a structure is paired, the path takes the right-hand one (the right common and internal carotid arteries, the right renal artery and the right kidney). Both sides are lit by the step; only one is travelled. The two sides are not mirror images at the top: only the right common carotid comes off the brachiocephalic trunk, while the left leaves the arch of the aorta directly.",
+  "not_travelled": [
+    "The vertebral arteries are lit by the site-of-action step but not travelled. They are not a spare route: they supply the brainstem, which is where codeine suppresses cough and depresses breathing, and where part of its pain relief is set.",
+    "The splenic vein joins the superior mesenteric vein to form the portal vein. It drains the spleen, the pancreas and part of the stomach, not the small intestine, so a dose absorbed from the gut does not travel it.",
+    "This is one lap. Blood leaving the brain and the kidneys returns to the right side of the heart and goes round again, over and over, for as long as the drug is in the body. The path stops at the brain and the kidneys because the model has no veins to bring it back."
+  ]
+}

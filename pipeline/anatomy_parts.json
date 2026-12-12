@@ -19,11 +19,46 @@
     }
   },
   "excluded": [
-    {"fj": "FJ3082", "name": "Pre-hepatic portal vein", "reason": "Duplicate of FJ1853 (same triangles and bounds)."},
-    {"fj": "FJ2629", "name": "Parenchyma of pancreas", "reason": "Same bounds as FJ1895 Pancreas, and overlaps it."},
-    {"fj": "FJ3201", "name": "Hyoid bone", "reason": "Duplicate of FJ2772 (same triangles and bounds)."},
-    {"fj": "FJ2041", "name": "Right anterior segmental artery", "reason": "Tagged as part of the right lung, but it sits beside the upper half of the right kidney, 7 cm below the lowest point of either lung's tree."},
-    {"fj": "FJ2044", "name": "Right anterior segmental artery", "reason": "Same as FJ2041, which it joins."}
+    {
+      "fj": "FJ3082",
+      "name": "Pre-hepatic portal vein",
+      "reason": "Duplicate of FJ1853 (same triangles and bounds)."
+    },
+    {
+      "fj": "FJ2629",
+      "name": "Parenchyma of pancreas",
+      "reason": "Same bounds as FJ1895 Pancreas, and overlaps it."
+    },
+    {
+      "fj": "FJ3201",
+      "name": "Hyoid bone",
+      "reason": "Duplicate of FJ2772 (same triangles and bounds)."
+    },
+    {
+      "fj": "FJ2041",
+      "name": "Right anterior segmental artery",
+      "reason": "Tagged as part of the right lung, but it sits beside the upper half of the right kidney, 7 cm below the lowest point of either lung's tree."
+    },
+    {
+      "fj": "FJ2044",
+      "name": "Right anterior segmental artery",
+      "reason": "Same as FJ2041, which it joins."
+    },
+    {
+      "fj": "FJ3427",
+      "name": "Descending aorta",
+      "reason": "Spans the same length as FJ1931 and FJ1932 together, which are used instead."
+    },
+    {
+      "fj": "FJ3576",
+      "name": "Trunk of right renal artery",
+      "reason": "Overlaps FJ2038 Right renal artery; one is enough."
+    },
+    {
+      "fj": "FJ3476",
+      "name": "Trunk of left renal artery",
+      "reason": "Overlaps FJ2046 Left renal artery; one is enough."
+    }
   ],
   "groups": [
     {
@@ -33,40 +68,142 @@
       "drop_shared_walls": true,
       "note": "Outer surface only: the side and top of the frontal, parietal, temporal and occipital lobes, plus the cerebellum and brainstem. Deep, medial and underside parts are left out. The superior temporal gyrus meshes are added by id because this manifest does not list them under the brain concept (FMA50801).",
       "parts": [
-        {"fj": "FJ1732", "name": "Left angular gyrus"},
-        {"fj": "FJ1733", "name": "Right angular gyrus"},
-        {"fj": "FJ1744", "name": "Left inferior frontal gyrus"},
-        {"fj": "FJ1745", "name": "Right inferior frontal gyrus"},
-        {"fj": "FJ1746", "name": "Left inferior temporal gyrus"},
-        {"fj": "FJ1747", "name": "Right inferior temporal gyrus"},
-        {"fj": "FJ1769", "name": "Medulla oblongata"},
-        {"fj": "FJ1770", "name": "Midbrain"},
-        {"fj": "FJ1775", "name": "Pons"},
-        {"fj": "FJ1781", "name": "Cerebellum"},
-        {"fj": "FJ1787", "name": "Left middle frontal gyrus"},
-        {"fj": "FJ1788", "name": "Right middle frontal gyrus"},
-        {"fj": "FJ1789", "name": "Left middle temporal gyrus"},
-        {"fj": "FJ1790", "name": "Right middle temporal gyrus"},
-        {"fj": "FJ1791", "name": "Left occipital lobe"},
-        {"fj": "FJ1792", "name": "Right occipital lobe"},
-        {"fj": "FJ1797", "name": "Left postcentral gyrus"},
-        {"fj": "FJ1798", "name": "Right postcentral gyrus"},
-        {"fj": "FJ1800", "name": "Left precentral gyrus"},
-        {"fj": "FJ1801", "name": "Right precentral gyrus"},
-        {"fj": "FJ1817", "name": "Midbrain"},
-        {"fj": "FJ1822", "name": "Pons"},
-        {"fj": "FJ1830", "name": "Cerebellum"},
-        {"fj": "FJ1831", "name": "Medulla oblongata"},
-        {"fj": "FJ1833", "name": "Left superior frontal gyrus"},
-        {"fj": "FJ1834", "name": "Right superior frontal gyrus"},
-        {"fj": "FJ1835", "name": "Left superior parietal lobule"},
-        {"fj": "FJ1836", "name": "Right superior parietal lobule"},
-        {"fj": "FJ1837", "name": "Anterior part of left superior temporal gyrus"},
-        {"fj": "FJ1838", "name": "Anterior part of right superior temporal gyrus"},
-        {"fj": "FJ1839", "name": "Posterior part of left superior temporal gyrus"},
-        {"fj": "FJ1840", "name": "Posterior part of right superior temporal gyrus"},
-        {"fj": "FJ1841", "name": "Left supramarginal gyrus"},
-        {"fj": "FJ1842", "name": "Right supramarginal gyrus"}
+        {
+          "fj": "FJ1732",
+          "name": "Left angular gyrus"
+        },
+        {
+          "fj": "FJ1733",
+          "name": "Right angular gyrus"
+        },
+        {
+          "fj": "FJ1744",
+          "name": "Left inferior frontal gyrus"
+        },
+        {
+          "fj": "FJ1745",
+          "name": "Right inferior frontal gyrus"
+        },
+        {
+          "fj": "FJ1746",
+          "name": "Left inferior temporal gyrus"
+        },
+        {
+          "fj": "FJ1747",
+          "name": "Right inferior temporal gyrus"
+        },
+        {
+          "fj": "FJ1769",
+          "name": "Medulla oblongata"
+        },
+        {
+          "fj": "FJ1770",
+          "name": "Midbrain"
+        },
+        {
+          "fj": "FJ1775",
+          "name": "Pons"
+        },
+        {
+          "fj": "FJ1781",
+          "name": "Cerebellum"
+        },
+        {
+          "fj": "FJ1787",
+          "name": "Left middle frontal gyrus"
+        },
+        {
+          "fj": "FJ1788",
+          "name": "Right middle frontal gyrus"
+        },
+        {
+          "fj": "FJ1789",
+          "name": "Left middle temporal gyrus"
+        },
+        {
+          "fj": "FJ1790",
+          "name": "Right middle temporal gyrus"
+        },
+        {
+          "fj": "FJ1791",
+          "name": "Left occipital lobe"
+        },
+        {
+          "fj": "FJ1792",
+          "name": "Right occipital lobe"
+        },
+        {
+          "fj": "FJ1797",
+          "name": "Left postcentral gyrus"
+        },
+        {
+          "fj": "FJ1798",
+          "name": "Right postcentral gyrus"
+        },
+        {
+          "fj": "FJ1800",
+          "name": "Left precentral gyrus"
+        },
+        {
+          "fj": "FJ1801",
+          "name": "Right precentral gyrus"
+        },
+        {
+          "fj": "FJ1817",
+          "name": "Midbrain"
+        },
+        {
+          "fj": "FJ1822",
+          "name": "Pons"
+        },
+        {
+          "fj": "FJ1830",
+          "name": "Cerebellum"
+        },
+        {
+          "fj": "FJ1831",
+          "name": "Medulla oblongata"
+        },
+        {
+          "fj": "FJ1833",
+          "name": "Left superior frontal gyrus"
+        },
+        {
+          "fj": "FJ1834",
+          "name": "Right superior frontal gyrus"
+        },
+        {
+          "fj": "FJ1835",
+          "name": "Left superior parietal lobule"
+        },
+        {
+          "fj": "FJ1836",
+          "name": "Right superior parietal lobule"
+        },
+        {
+          "fj": "FJ1837",
+          "name": "Anterior part of left superior temporal gyrus"
+        },
+        {
+          "fj": "FJ1838",
+          "name": "Anterior part of right superior temporal gyrus"
+        },
+        {
+          "fj": "FJ1839",
+          "name": "Posterior part of left superior temporal gyrus"
+        },
+        {
+          "fj": "FJ1840",
+          "name": "Posterior part of right superior temporal gyrus"
+        },
+        {
+          "fj": "FJ1841",
+          "name": "Left supramarginal gyrus"
+        },
+        {
+          "fj": "FJ1842",
+          "name": "Right supramarginal gyrus"
+        }
       ]
     },
     {
@@ -76,9 +213,18 @@
       "drop_shared_walls": true,
       "note": "Walls only: no valves, papillary muscles or coronary vessels.",
       "parts": [
-        {"fj": "FJ2438", "name": "Wall of left atrium"},
-        {"fj": "FJ2439", "name": "Wall of right atrium"},
-        {"fj": "FJ2428", "name": "Wall of ventricle"}
+        {
+          "fj": "FJ2438",
+          "name": "Wall of left atrium"
+        },
+        {
+          "fj": "FJ2439",
+          "name": "Wall of right atrium"
+        },
+        {
+          "fj": "FJ2428",
+          "name": "Wall of ventricle"
+        }
       ]
     },
     {
@@ -87,284 +233,1118 @@
       "kind": "organ",
       "note": "Segmental bronchial trees and segmental pulmonary arteries and veins of both lungs. This BodyParts3D set has no lung surface or lobe mesh.",
       "parts": [
-        {"fj": "FJ2449", "name": "Lateral segmental bronchial tree"},
-        {"fj": "FJ2451", "name": "Medial segmental bronchial tree"},
-        {"fj": "FJ2452", "name": "Right anterior basal segmental bronchial tree"},
-        {"fj": "FJ2453", "name": "Right anterior segmental bronchial tree"},
-        {"fj": "FJ2454", "name": "Right apical segmental bronchial tree"},
-        {"fj": "FJ2455", "name": "Right lateral basal segmental bronchial tree"},
-        {"fj": "FJ2456", "name": "Right medial basal segmental bronchial tree"},
-        {"fj": "FJ2457", "name": "Right posterior basal segmental bronchial tree"},
-        {"fj": "FJ2458", "name": "Right posterior segmental bronchial tree"},
-        {"fj": "FJ2459", "name": "Right superior segmental bronchial tree"},
-        {"fj": "FJ2470", "name": "Right posterior basal segmental bronchial tree"},
-        {"fj": "FJ2481", "name": "Right posterior basal segmental bronchial tree"},
-        {"fj": "FJ2486", "name": "Right posterior basal segmental bronchial tree"},
-        {"fj": "FJ2487", "name": "Right posterior basal segmental bronchial tree"},
-        {"fj": "FJ2488", "name": "Right medial basal segmental bronchial tree"},
-        {"fj": "FJ2489", "name": "Right posterior basal segmental bronchial tree"},
-        {"fj": "FJ2490", "name": "Right lateral basal segmental bronchial tree"},
-        {"fj": "FJ2491", "name": "Right lateral basal segmental bronchial tree"},
-        {"fj": "FJ2492", "name": "Right lateral basal segmental bronchial tree"},
-        {"fj": "FJ2493", "name": "Right anterior basal segmental bronchial tree"},
-        {"fj": "FJ2494", "name": "Right anterior basal segmental bronchial tree"},
-        {"fj": "FJ2495", "name": "Right superior segmental bronchial tree"},
-        {"fj": "FJ2496", "name": "Right superior segmental bronchial tree"},
-        {"fj": "FJ2497", "name": "Right superior segmental bronchial tree"},
-        {"fj": "FJ2498", "name": "Right superior segmental bronchial tree"},
-        {"fj": "FJ2499", "name": "Right superior segmental bronchial tree"},
-        {"fj": "FJ2500", "name": "Right superior segmental bronchial tree"},
-        {"fj": "FJ2501", "name": "Right superior segmental bronchial tree"},
-        {"fj": "FJ2502", "name": "Right superior segmental bronchial tree"},
-        {"fj": "FJ2503", "name": "Lateral segmental bronchial tree"},
-        {"fj": "FJ2504", "name": "Lateral segmental bronchial tree"},
-        {"fj": "FJ2505", "name": "Lateral segmental bronchial tree"},
-        {"fj": "FJ2506", "name": "Medial segmental bronchial tree"},
-        {"fj": "FJ2507", "name": "Medial segmental bronchial tree"},
-        {"fj": "FJ2508", "name": "Medial segmental bronchial tree"},
-        {"fj": "FJ2509", "name": "Right anterior segmental bronchial tree"},
-        {"fj": "FJ2510", "name": "Right anterior segmental bronchial tree"},
-        {"fj": "FJ2511", "name": "Right anterior segmental bronchial tree"},
-        {"fj": "FJ2512", "name": "Right anterior segmental bronchial tree"},
-        {"fj": "FJ2513", "name": "Right anterior segmental bronchial tree"},
-        {"fj": "FJ2514", "name": "Right anterior segmental bronchial tree"},
-        {"fj": "FJ2515", "name": "Right posterior segmental bronchial tree"},
-        {"fj": "FJ2516", "name": "Right posterior segmental bronchial tree"},
-        {"fj": "FJ2517", "name": "Right posterior segmental bronchial tree"},
-        {"fj": "FJ2518", "name": "Right posterior segmental bronchial tree"},
-        {"fj": "FJ2519", "name": "Right posterior segmental bronchial tree"},
-        {"fj": "FJ2520", "name": "Right apical segmental bronchial tree"},
-        {"fj": "FJ2521", "name": "Right apical segmental bronchial tree"},
-        {"fj": "FJ2522", "name": "Right apical segmental bronchial tree"},
-        {"fj": "FJ2523", "name": "Right apical segmental bronchial tree"},
-        {"fj": "FJ2524", "name": "Right apical segmental bronchial tree"},
-        {"fj": "FJ2525", "name": "Right apical segmental bronchial tree"},
-        {"fj": "FJ2526", "name": "Right apical segmental bronchial tree"},
-        {"fj": "FJ2967", "name": "Apical part of right apical segmental artery"},
-        {"fj": "FJ2968", "name": "Apical part of right posterior segmental artery"},
-        {"fj": "FJ2969", "name": "Apical part of right posterior segmental artery"},
-        {"fj": "FJ2970", "name": "Posterior part of right posterior segmental artery"},
-        {"fj": "FJ2971", "name": "Posterior part of right posterior segmental artery"},
-        {"fj": "FJ2972", "name": "Posterior part of right posterior segmental artery"},
-        {"fj": "FJ2973", "name": "Right upper lobar artery"},
-        {"fj": "FJ2974", "name": "Posterior branch of right anterior segmental artery"},
-        {"fj": "FJ2975", "name": "Anterior branch of right anterior segmental artery"},
-        {"fj": "FJ2976", "name": "Anterior branch of right anterior segmental artery"},
-        {"fj": "FJ2977", "name": "Anterior branch of right anterior segmental artery"},
-        {"fj": "FJ2978", "name": "Anterior part of right apical segmental artery"},
-        {"fj": "FJ2979", "name": "Anterior branch of right anterior segmental artery"},
-        {"fj": "FJ2980", "name": "Posterior branch of right anterior segmental artery"},
-        {"fj": "FJ2981", "name": "Posterior branch of right anterior segmental artery"},
-        {"fj": "FJ2982", "name": "Anterior branch of lateral segmental artery"},
-        {"fj": "FJ2983", "name": "Posterior branch of lateral segmental artery"},
-        {"fj": "FJ2984", "name": "Posterior branch of lateral segmental artery"},
-        {"fj": "FJ2985", "name": "Anterior branch of lateral segmental artery"},
-        {"fj": "FJ2986", "name": "Superior branch of medial segmental artery"},
-        {"fj": "FJ2987", "name": "Inferior branch of medial segmental artery"},
-        {"fj": "FJ2988", "name": "Inferior branch of medial segmental artery"},
-        {"fj": "FJ2989", "name": "Anterior part of right apical segmental artery"},
-        {"fj": "FJ2990", "name": "Superior branch of medial segmental artery"},
-        {"fj": "FJ2991", "name": "Lateral branch of right superior segmental artery"},
-        {"fj": "FJ2992", "name": "Lateral branch of right superior segmental artery"},
-        {"fj": "FJ2993", "name": "Lateral branch of right superior segmental artery"},
-        {"fj": "FJ2994", "name": "Medial branch of right superior segmental artery"},
-        {"fj": "FJ2995", "name": "Medial branch of right superior segmental artery"},
-        {"fj": "FJ2996", "name": "Medial branch of right superior segmental artery"},
-        {"fj": "FJ2997", "name": "Superior branch of right superior segmental artery"},
-        {"fj": "FJ2998", "name": "Superior branch of right superior segmental artery"},
-        {"fj": "FJ2999", "name": "Superior branch of right superior segmental artery"},
-        {"fj": "FJ3000", "name": "Anterior part of right apical segmental artery"},
-        {"fj": "FJ3001", "name": "Lateral branch of right anterior basal segmental artery"},
-        {"fj": "FJ3002", "name": "Basal branch of right anterior basal segmental artery"},
-        {"fj": "FJ3003", "name": "Basal branch of right anterior basal segmental artery"},
-        {"fj": "FJ3004", "name": "Lateral branch of right lateral basal segmental artery"},
-        {"fj": "FJ3005", "name": "Lateral branch of right lateral basal segmental artery"},
-        {"fj": "FJ3006", "name": "Lateral branch of right lateral basal segmental artery"},
-        {"fj": "FJ3007", "name": "Lateral branch of right lateral basal segmental artery"},
-        {"fj": "FJ3008", "name": "Mediobasal branch of right posterior basal segmental artery"},
-        {"fj": "FJ3009", "name": "Accessory subsuperior branch of right posterior basal segmental artery"},
-        {"fj": "FJ3010", "name": "Accessory subsuperior branch of right posterior basal segmental artery"},
-        {"fj": "FJ3011", "name": "Anterior part of right apical segmental artery"},
-        {"fj": "FJ3012", "name": "Mediobasal branch of right posterior basal segmental artery"},
-        {"fj": "FJ3013", "name": "Laterobasal branch of right posterior basal segmental artery"},
-        {"fj": "FJ3014", "name": "Laterobasal branch of right posterior basal segmental artery"},
-        {"fj": "FJ3015", "name": "Apical part of right apical segmental artery"},
-        {"fj": "FJ3016", "name": "Apical part of right apical segmental artery"},
-        {"fj": "FJ3017", "name": "Apical part of right apical segmental artery"},
-        {"fj": "FJ3018", "name": "Apical part of right posterior segmental artery"},
-        {"fj": "FJ3021", "name": "Inferior part of right anterior segmental vein"},
-        {"fj": "FJ3022", "name": "Right posterior segmental vein"},
-        {"fj": "FJ3023", "name": "Right posterior segmental vein"},
-        {"fj": "FJ3024", "name": "Right posterior segmental vein"},
-        {"fj": "FJ3025", "name": "Right posterior segmental vein"},
-        {"fj": "FJ3026", "name": "Right posterior segmental vein"},
-        {"fj": "FJ3027", "name": "Superior part of right anterior segmental vein"},
-        {"fj": "FJ3028", "name": "Right anterior segmental vein"},
-        {"fj": "FJ3029", "name": "Right anterior segmental vein"},
-        {"fj": "FJ3030", "name": "Superior part of medial segmental vein"},
-        {"fj": "FJ3031", "name": "Trunk of right apical segmental vein"},
-        {"fj": "FJ3032", "name": "Inferior part of medial segmental vein"},
-        {"fj": "FJ3033", "name": "Inferior part of medial segmental vein"},
-        {"fj": "FJ3034", "name": "Anterior part of lateral segmental vein"},
-        {"fj": "FJ3035", "name": "Anterior part of lateral segmental vein"},
-        {"fj": "FJ3036", "name": "Anterior part of lateral segmental vein"},
-        {"fj": "FJ3037", "name": "Posterior part of lateral segmental vein"},
-        {"fj": "FJ3038", "name": "Posterior part of lateral segmental vein"},
-        {"fj": "FJ3039", "name": "Posterior part of lateral segmental vein"},
-        {"fj": "FJ3041", "name": "Right posterior basal segmental vein"},
-        {"fj": "FJ3042", "name": "Anterior part of right apical segmental vein"},
-        {"fj": "FJ3043", "name": "Right posterior basal segmental vein"},
-        {"fj": "FJ3044", "name": "Right posterior basal segmental vein"},
-        {"fj": "FJ3045", "name": "Right posterior basal segmental vein"},
-        {"fj": "FJ3046", "name": "Right posterior basal segmental vein"},
-        {"fj": "FJ3047", "name": "Right posterior basal segmental vein"},
-        {"fj": "FJ3048", "name": "Right posterior basal segmental vein"},
-        {"fj": "FJ3049", "name": "Right anterior basal segmental vein"},
-        {"fj": "FJ3050", "name": "Right superior segmental vein"},
-        {"fj": "FJ3051", "name": "Right superior segmental vein"},
-        {"fj": "FJ3052", "name": "Right superior segmental vein"},
-        {"fj": "FJ3053", "name": "Anterior part of right apical segmental vein"},
-        {"fj": "FJ3054", "name": "Right medial basal segmental vein"},
-        {"fj": "FJ3055", "name": "Right medial basal segmental vein"},
-        {"fj": "FJ3056", "name": "Right anterior basal segmental vein"},
-        {"fj": "FJ3057", "name": "Right posterior basal segmental vein"},
-        {"fj": "FJ3058", "name": "Right posterior basal segmental vein"},
-        {"fj": "FJ3059", "name": "Right lateral basal segmental vein"},
-        {"fj": "FJ3060", "name": "Right lateral basal segmental vein"},
-        {"fj": "FJ3061", "name": "Right lateral basal segmental vein"},
-        {"fj": "FJ3062", "name": "Right lateral basal segmental vein"},
-        {"fj": "FJ3063", "name": "Right superior segmental vein"},
-        {"fj": "FJ3064", "name": "Apical part of right apical segmental vein"},
-        {"fj": "FJ3065", "name": "Right superior segmental vein"},
-        {"fj": "FJ3066", "name": "Right superior segmental vein"},
-        {"fj": "FJ3067", "name": "Apical part of right apical segmental vein"},
-        {"fj": "FJ3068", "name": "Apical part of right apical segmental vein"},
-        {"fj": "FJ3069", "name": "Right posterior segmental vein"},
-        {"fj": "FJ3070", "name": "Right posterior segmental vein"},
-        {"fj": "FJ2441", "name": "Inferior lingular bronchial tree"},
-        {"fj": "FJ2442", "name": "Left medial basal segmental bronchial tree"},
-        {"fj": "FJ2443", "name": "Left anterior segmental bronchial tree"},
-        {"fj": "FJ2444", "name": "Left apical segmental bronchial tree"},
-        {"fj": "FJ2445", "name": "Left lateral basal segmental bronchial tree"},
-        {"fj": "FJ2446", "name": "Left posterior basal segmental bronchial tree"},
-        {"fj": "FJ2447", "name": "Left posterior segmental bronchial tree"},
-        {"fj": "FJ2448", "name": "Left superior segmental bronchial tree"},
-        {"fj": "FJ2460", "name": "Left apical segmental bronchial tree"},
-        {"fj": "FJ2461", "name": "Left apical segmental bronchial tree"},
-        {"fj": "FJ2462", "name": "Left apical segmental bronchial tree"},
-        {"fj": "FJ2463", "name": "Left apical segmental bronchial tree"},
-        {"fj": "FJ2464", "name": "Left apical segmental bronchial tree"},
-        {"fj": "FJ2465", "name": "Left posterior segmental bronchial tree"},
-        {"fj": "FJ2466", "name": "Left posterior segmental bronchial tree"},
-        {"fj": "FJ2467", "name": "Left anterior segmental bronchial tree"},
-        {"fj": "FJ2468", "name": "Left anterior segmental bronchial tree"},
-        {"fj": "FJ2469", "name": "Left anterior segmental bronchial tree"},
-        {"fj": "FJ2471", "name": "Left anterior segmental bronchial tree"},
-        {"fj": "FJ2472", "name": "Left anterior segmental bronchial tree"},
-        {"fj": "FJ2473", "name": "Left anterior segmental bronchial tree"},
-        {"fj": "FJ2474", "name": "Left anterior segmental bronchial tree"},
-        {"fj": "FJ2475", "name": "Inferior lingular bronchial tree"},
-        {"fj": "FJ2476", "name": "Superior lingular bronchial tree"},
-        {"fj": "FJ2477", "name": "Superior lingular bronchial tree"},
-        {"fj": "FJ2478", "name": "Superior lingular bronchial tree"},
-        {"fj": "FJ2479", "name": "Left superior segmental bronchial tree"},
-        {"fj": "FJ2480", "name": "Left superior segmental bronchial tree"},
-        {"fj": "FJ2482", "name": "Left superior segmental bronchial tree"},
-        {"fj": "FJ2483", "name": "Left superior segmental bronchial tree"},
-        {"fj": "FJ2484", "name": "Left superior segmental bronchial tree"},
-        {"fj": "FJ2485", "name": "Left superior segmental bronchial tree"},
-        {"fj": "FJ2527", "name": "Left posterior basal segmental bronchial tree"},
-        {"fj": "FJ2528", "name": "Left posterior basal segmental bronchial tree"},
-        {"fj": "FJ2529", "name": "Left posterior basal segmental bronchial tree"},
-        {"fj": "FJ2530", "name": "Left posterior basal segmental bronchial tree"},
-        {"fj": "FJ2531", "name": "Left posterior basal segmental bronchial tree"},
-        {"fj": "FJ2532", "name": "Left lateral basal segmental bronchial tree"},
-        {"fj": "FJ2533", "name": "Left lateral basal segmental bronchial tree"},
-        {"fj": "FJ2534", "name": "Left lateral basal segmental bronchial tree"},
-        {"fj": "FJ2535", "name": "Left anterior basal segmental bronchial tree"},
-        {"fj": "FJ2536", "name": "Left anterior basal segmental bronchial tree"},
-        {"fj": "FJ2537", "name": "Left medial basal segmental bronchial tree"},
-        {"fj": "FJ2538", "name": "Left anterior basal segmental bronchial tree"},
-        {"fj": "FJ2540", "name": "Superior lingular bronchial tree"},
-        {"fj": "FJ2881", "name": "Left posterior basal segmental artery"},
-        {"fj": "FJ2882", "name": "Left lateral basal segmental artery"},
-        {"fj": "FJ2883", "name": "Left anterior basal segmental artery"},
-        {"fj": "FJ2884", "name": "Left medial basal segmental artery"},
-        {"fj": "FJ2885", "name": "Left medial basal segmental artery"},
-        {"fj": "FJ2886", "name": "Left anterior basal segmental artery"},
-        {"fj": "FJ2887", "name": "Left anterior basal segmental artery"},
-        {"fj": "FJ2888", "name": "Left superior segmental artery"},
-        {"fj": "FJ2889", "name": "Left superior segmental artery"},
-        {"fj": "FJ2890", "name": "Left superior segmental artery"},
-        {"fj": "FJ2891", "name": "Left superior segmental artery"},
-        {"fj": "FJ2892", "name": "Left posterior basal segmental artery"},
-        {"fj": "FJ2893", "name": "Left superior segmental artery"},
-        {"fj": "FJ2894", "name": "Left superior segmental artery"},
-        {"fj": "FJ2895", "name": "Left superior segmental artery"},
-        {"fj": "FJ2896", "name": "Inferior lingular artery"},
-        {"fj": "FJ2897", "name": "Inferior lingular artery"},
-        {"fj": "FJ2898", "name": "Superior lingular artery"},
-        {"fj": "FJ2899", "name": "Superior lingular artery"},
-        {"fj": "FJ2900", "name": "Superior lingular artery"},
-        {"fj": "FJ2901", "name": "Superior lingular artery"},
-        {"fj": "FJ2902", "name": "Left anterior segmental artery"},
-        {"fj": "FJ2903", "name": "Left posterior basal segmental artery"},
-        {"fj": "FJ2904", "name": "Left anterior segmental artery"},
-        {"fj": "FJ2905", "name": "Left anterior segmental artery"},
-        {"fj": "FJ2906", "name": "Left anterior segmental artery"},
-        {"fj": "FJ2907", "name": "Left anterior segmental artery"},
-        {"fj": "FJ2908", "name": "Left anterior segmental artery"},
-        {"fj": "FJ2909", "name": "Left anterior segmental artery"},
-        {"fj": "FJ2910", "name": "Left anterior segmental artery"},
-        {"fj": "FJ2911", "name": "Left posterior segmental artery"},
-        {"fj": "FJ2912", "name": "Left posterior segmental artery"},
-        {"fj": "FJ2913", "name": "Left posterior segmental artery"},
-        {"fj": "FJ2914", "name": "Left posterior basal segmental artery"},
-        {"fj": "FJ2915", "name": "Left apical segmental artery"},
-        {"fj": "FJ2916", "name": "Left apical segmental artery"},
-        {"fj": "FJ2917", "name": "Left apical segmental artery"},
-        {"fj": "FJ2918", "name": "Left apical segmental artery"},
-        {"fj": "FJ2919", "name": "Left posterior basal segmental artery"},
-        {"fj": "FJ2920", "name": "Left posterior basal segmental artery"},
-        {"fj": "FJ2921", "name": "Left lateral basal segmental artery"},
-        {"fj": "FJ2922", "name": "Left lateral basal segmental artery"},
-        {"fj": "FJ2923", "name": "Left lateral basal segmental artery"},
-        {"fj": "FJ2926", "name": "Left posterior segmental vein"},
-        {"fj": "FJ2927", "name": "Left posterior segmental vein"},
-        {"fj": "FJ2928", "name": "Left posterior segmental vein"},
-        {"fj": "FJ2929", "name": "Left posterior segmental vein"},
-        {"fj": "FJ2930", "name": "Left anterior segmental vein"},
-        {"fj": "FJ2931", "name": "Left anterior segmental vein"},
-        {"fj": "FJ2932", "name": "Left anterior segmental vein"},
-        {"fj": "FJ2934", "name": "Inferior lingular vein"},
-        {"fj": "FJ2935", "name": "Inferior lingular vein"},
-        {"fj": "FJ2936", "name": "Left apical segmental vein"},
-        {"fj": "FJ2937", "name": "Superior lingular vein"},
-        {"fj": "FJ2938", "name": "Superior lingular vein"},
-        {"fj": "FJ2939", "name": "Left posterior segmental vein"},
-        {"fj": "FJ2940", "name": "Left posterior segmental vein"},
-        {"fj": "FJ2941", "name": "Left posterior segmental vein"},
-        {"fj": "FJ2942", "name": "Left posterior segmental vein"},
-        {"fj": "FJ2943", "name": "Left posterior segmental vein"},
-        {"fj": "FJ2945", "name": "Left posterior basal segmental vein"},
-        {"fj": "FJ2946", "name": "Left posterior basal segmental vein"},
-        {"fj": "FJ2947", "name": "Left apical segmental vein"},
-        {"fj": "FJ2948", "name": "Left posterior basal segmental vein"},
-        {"fj": "FJ2949", "name": "Left posterior basal segmental vein"},
-        {"fj": "FJ2951", "name": "Left lateral basal segmental vein"},
-        {"fj": "FJ2952", "name": "Left lateral basal segmental vein"},
-        {"fj": "FJ2953", "name": "Left lateral basal segmental vein"},
-        {"fj": "FJ2954", "name": "Left lateral basal segmental vein"},
-        {"fj": "FJ2956", "name": "Left anterior basal segmental vein"},
-        {"fj": "FJ2957", "name": "Left anterior basal segmental vein"},
-        {"fj": "FJ2958", "name": "Left apical segmental vein"},
-        {"fj": "FJ2959", "name": "Left anterior basal segmental vein"},
-        {"fj": "FJ2960", "name": "Left anterior basal segmental vein"},
-        {"fj": "FJ2961", "name": "Left apical segmental vein"},
-        {"fj": "FJ2962", "name": "Left apical segmental vein"},
-        {"fj": "FJ2963", "name": "Left apical segmental vein"},
-        {"fj": "FJ2964", "name": "Left apical segmental vein"},
-        {"fj": "FJ2965", "name": "Left posterior segmental vein"}
+        {
+          "fj": "FJ2449",
+          "name": "Lateral segmental bronchial tree"
+        },
+        {
+          "fj": "FJ2451",
+          "name": "Medial segmental bronchial tree"
+        },
+        {
+          "fj": "FJ2452",
+          "name": "Right anterior basal segmental bronchial tree"
+        },
+        {
+          "fj": "FJ2453",
+          "name": "Right anterior segmental bronchial tree"
+        },
+        {
+          "fj": "FJ2454",
+          "name": "Right apical segmental bronchial tree"
+        },
+        {
+          "fj": "FJ2455",
+          "name": "Right lateral basal segmental bronchial tree"
+        },
+        {
+          "fj": "FJ2456",
+          "name": "Right medial basal segmental bronchial tree"
+        },
+        {
+          "fj": "FJ2457",
+          "name": "Right posterior basal segmental bronchial tree"
+        },
+        {
+          "fj": "FJ2458",
+          "name": "Right posterior segmental bronchial tree"
+        },
+        {
+          "fj": "FJ2459",
+          "name": "Right superior segmental bronchial tree"
+        },
+        {
+          "fj": "FJ2470",
+          "name": "Right posterior basal segmental bronchial tree"
+        },
+        {
+          "fj": "FJ2481",
+          "name": "Right posterior basal segmental bronchial tree"
+        },
+        {
+          "fj": "FJ2486",
+          "name": "Right posterior basal segmental bronchial tree"
+        },
+        {
+          "fj": "FJ2487",
+          "name": "Right posterior basal segmental bronchial tree"
+        },
+        {
+          "fj": "FJ2488",
+          "name": "Right medial basal segmental bronchial tree"
+        },
+        {
+          "fj": "FJ2489",
+          "name": "Right posterior basal segmental bronchial tree"
+        },
+        {
+          "fj": "FJ2490",
+          "name": "Right lateral basal segmental bronchial tree"
+        },
+        {
+          "fj": "FJ2491",
+          "name": "Right lateral basal segmental bronchial tree"
+        },
+        {
+          "fj": "FJ2492",
+          "name": "Right lateral basal segmental bronchial tree"
+        },
+        {
+          "fj": "FJ2493",
+          "name": "Right anterior basal segmental bronchial tree"
+        },
+        {
+          "fj": "FJ2494",
+          "name": "Right anterior basal segmental bronchial tree"
+        },
+        {
+          "fj": "FJ2495",
+          "name": "Right superior segmental bronchial tree"
+        },
+        {
+          "fj": "FJ2496",
+          "name": "Right superior segmental bronchial tree"
+        },
+        {
+          "fj": "FJ2497",
+          "name": "Right superior segmental bronchial tree"
+        },
+        {
+          "fj": "FJ2498",
+          "name": "Right superior segmental bronchial tree"
+        },
+        {
+          "fj": "FJ2499",
+          "name": "Right superior segmental bronchial tree"
+        },
+        {
+          "fj": "FJ2500",
+          "name": "Right superior segmental bronchial tree"
+        },
+        {
+          "fj": "FJ2501",
+          "name": "Right superior segmental bronchial tree"
+        },
+        {
+          "fj": "FJ2502",
+          "name": "Right superior segmental bronchial tree"
+        },
+        {
+          "fj": "FJ2503",
+          "name": "Lateral segmental bronchial tree"
+        },
+        {
+          "fj": "FJ2504",
+          "name": "Lateral segmental bronchial tree"
+        },
+        {
+          "fj": "FJ2505",
+          "name": "Lateral segmental bronchial tree"
+        },
+        {
+          "fj": "FJ2506",
+          "name": "Medial segmental bronchial tree"
+        },
+        {
+          "fj": "FJ2507",
+          "name": "Medial segmental bronchial tree"
+        },
+        {
+          "fj": "FJ2508",
+          "name": "Medial segmental bronchial tree"
+        },
+        {
+          "fj": "FJ2509",
+          "name": "Right anterior segmental bronchial tree"
+        },
+        {
+          "fj": "FJ2510",
+          "name": "Right anterior segmental bronchial tree"
+        },
+        {
+          "fj": "FJ2511",
+          "name": "Right anterior segmental bronchial tree"
+        },
+        {
+          "fj": "FJ2512",
+          "name": "Right anterior segmental bronchial tree"
+        },
+        {
+          "fj": "FJ2513",
+          "name": "Right anterior segmental bronchial tree"
+        },
+        {
+          "fj": "FJ2514",
+          "name": "Right anterior segmental bronchial tree"
+        },
+        {
+          "fj": "FJ2515",
+          "name": "Right posterior segmental bronchial tree"
+        },
+        {
+          "fj": "FJ2516",
+          "name": "Right posterior segmental bronchial tree"
+        },
+        {
+          "fj": "FJ2517",
+          "name": "Right posterior segmental bronchial tree"
+        },
+        {
+          "fj": "FJ2518",
+          "name": "Right posterior segmental bronchial tree"
+        },
+        {
+          "fj": "FJ2519",
+          "name": "Right posterior segmental bronchial tree"
+        },
+        {
+          "fj": "FJ2520",
+          "name": "Right apical segmental bronchial tree"
+        },
+        {
+          "fj": "FJ2521",
+          "name": "Right apical segmental bronchial tree"
+        },
+        {
+          "fj": "FJ2522",
+          "name": "Right apical segmental bronchial tree"
+        },
+        {
+          "fj": "FJ2523",
+          "name": "Right apical segmental bronchial tree"
+        },
+        {
+          "fj": "FJ2524",
+          "name": "Right apical segmental bronchial tree"
+        },
+        {
+          "fj": "FJ2525",
+          "name": "Right apical segmental bronchial tree"
+        },
+        {
+          "fj": "FJ2526",
+          "name": "Right apical segmental bronchial tree"
+        },
+        {
+          "fj": "FJ2967",
+          "name": "Apical part of right apical segmental artery"
+        },
+        {
+          "fj": "FJ2968",
+          "name": "Apical part of right posterior segmental artery"
+        },
+        {
+          "fj": "FJ2969",
+          "name": "Apical part of right posterior segmental artery"
+        },
+        {
+          "fj": "FJ2970",
+          "name": "Posterior part of right posterior segmental artery"
+        },
+        {
+          "fj": "FJ2971",
+          "name": "Posterior part of right posterior segmental artery"
+        },
+        {
+          "fj": "FJ2972",
+          "name": "Posterior part of right posterior segmental artery"
+        },
+        {
+          "fj": "FJ2973",
+          "name": "Right upper lobar artery"
+        },
+        {
+          "fj": "FJ2974",
+          "name": "Posterior branch of right anterior segmental artery"
+        },
+        {
+          "fj": "FJ2975",
+          "name": "Anterior branch of right anterior segmental artery"
+        },
+        {
+          "fj": "FJ2976",
+          "name": "Anterior branch of right anterior segmental artery"
+        },
+        {
+          "fj": "FJ2977",
+          "name": "Anterior branch of right anterior segmental artery"
+        },
+        {
+          "fj": "FJ2978",
+          "name": "Anterior part of right apical segmental artery"
+        },
+        {
+          "fj": "FJ2979",
+          "name": "Anterior branch of right anterior segmental artery"
+        },
+        {
+          "fj": "FJ2980",
+          "name": "Posterior branch of right anterior segmental artery"
+        },
+        {
+          "fj": "FJ2981",
+          "name": "Posterior branch of right anterior segmental artery"
+        },
+        {
+          "fj": "FJ2982",
+          "name": "Anterior branch of lateral segmental artery"
+        },
+        {
+          "fj": "FJ2983",
+          "name": "Posterior branch of lateral segmental artery"
+        },
+        {
+          "fj": "FJ2984",
+          "name": "Posterior branch of lateral segmental artery"
+        },
+        {
+          "fj": "FJ2985",
+          "name": "Anterior branch of lateral segmental artery"
+        },
+        {
+          "fj": "FJ2986",
+          "name": "Superior branch of medial segmental artery"
+        },
+        {
+          "fj": "FJ2987",
+          "name": "Inferior branch of medial segmental artery"
+        },
+        {
+          "fj": "FJ2988",
+          "name": "Inferior branch of medial segmental artery"
+        },
+        {
+          "fj": "FJ2989",
+          "name": "Anterior part of right apical segmental artery"
+        },
+        {
+          "fj": "FJ2990",
+          "name": "Superior branch of medial segmental artery"
+        },
+        {
+          "fj": "FJ2991",
+          "name": "Lateral branch of right superior segmental artery"
+        },
+        {
+          "fj": "FJ2992",
+          "name": "Lateral branch of right superior segmental artery"
+        },
+        {
+          "fj": "FJ2993",
+          "name": "Lateral branch of right superior segmental artery"
+        },
+        {
+          "fj": "FJ2994",
+          "name": "Medial branch of right superior segmental artery"
+        },
+        {
+          "fj": "FJ2995",
+          "name": "Medial branch of right superior segmental artery"
+        },
+        {
+          "fj": "FJ2996",
+          "name": "Medial branch of right superior segmental artery"
+        },
+        {
+          "fj": "FJ2997",
+          "name": "Superior branch of right superior segmental artery"
+        },
+        {
+          "fj": "FJ2998",
+          "name": "Superior branch of right superior segmental artery"
+        },
+        {
+          "fj": "FJ2999",
+          "name": "Superior branch of right superior segmental artery"
+        },
+        {
+          "fj": "FJ3000",
+          "name": "Anterior part of right apical segmental artery"
+        },
+        {
+          "fj": "FJ3001",
+          "name": "Lateral branch of right anterior basal segmental artery"
+        },
+        {
+          "fj": "FJ3002",
+          "name": "Basal branch of right anterior basal segmental artery"
+        },
+        {
+          "fj": "FJ3003",
+          "name": "Basal branch of right anterior basal segmental artery"
+        },
+        {
+          "fj": "FJ3004",
+          "name": "Lateral branch of right lateral basal segmental artery"
+        },
+        {
+          "fj": "FJ3005",
+          "name": "Lateral branch of right lateral basal segmental artery"
+        },
+        {
+          "fj": "FJ3006",
+          "name": "Lateral branch of right lateral basal segmental artery"
+        },
+        {
+          "fj": "FJ3007",
+          "name": "Lateral branch of right lateral basal segmental artery"
+        },
+        {
+          "fj": "FJ3008",
+          "name": "Mediobasal branch of right posterior basal segmental artery"
+        },
+        {
+          "fj": "FJ3009",
+          "name": "Accessory subsuperior branch of right posterior basal segmental artery"
+        },
+        {
+          "fj": "FJ3010",
+          "name": "Accessory subsuperior branch of right posterior basal segmental artery"
+        },
+        {
+          "fj": "FJ3011",
+          "name": "Anterior part of right apical segmental artery"
+        },
+        {
+          "fj": "FJ3012",
+          "name": "Mediobasal branch of right posterior basal segmental artery"
+        },
+        {
+          "fj": "FJ3013",
+          "name": "Laterobasal branch of right posterior basal segmental artery"
+        },
+        {
+          "fj": "FJ3014",
+          "name": "Laterobasal branch of right posterior basal segmental artery"
+        },
+        {
+          "fj": "FJ3015",
+          "name": "Apical part of right apical segmental artery"
+        },
+        {
+          "fj": "FJ3016",
+          "name": "Apical part of right apical segmental artery"
+        },
+        {
+          "fj": "FJ3017",
+          "name": "Apical part of right apical segmental artery"
+        },
+        {
+          "fj": "FJ3018",
+          "name": "Apical part of right posterior segmental artery"
+        },
+        {
+          "fj": "FJ3021",
+          "name": "Inferior part of right anterior segmental vein"
+        },
+        {
+          "fj": "FJ3022",
+          "name": "Right posterior segmental vein"
+        },
+        {
+          "fj": "FJ3023",
+          "name": "Right posterior segmental vein"
+        },
+        {
+          "fj": "FJ3024",
+          "name": "Right posterior segmental vein"
+        },
+        {
+          "fj": "FJ3025",
+          "name": "Right posterior segmental vein"
+        },
+        {
+          "fj": "FJ3026",
+          "name": "Right posterior segmental vein"
+        },
+        {
+          "fj": "FJ3027",
+          "name": "Superior part of right anterior segmental vein"
+        },
+        {
+          "fj": "FJ3028",
+          "name": "Right anterior segmental vein"
+        },
+        {
+          "fj": "FJ3029",
+          "name": "Right anterior segmental vein"
+        },
+        {
+          "fj": "FJ3030",
+          "name": "Superior part of medial segmental vein"
+        },
+        {
+          "fj": "FJ3031",
+          "name": "Trunk of right apical segmental vein"
+        },
+        {
+          "fj": "FJ3032",
+          "name": "Inferior part of medial segmental vein"
+        },
+        {
+          "fj": "FJ3033",
+          "name": "Inferior part of medial segmental vein"
+        },
+        {
+          "fj": "FJ3034",
+          "name": "Anterior part of lateral segmental vein"
+        },
+        {
+          "fj": "FJ3035",
+          "name": "Anterior part of lateral segmental vein"
+        },
+        {
+          "fj": "FJ3036",
+          "name": "Anterior part of lateral segmental vein"
+        },
+        {
+          "fj": "FJ3037",
+          "name": "Posterior part of lateral segmental vein"
+        },
+        {
+          "fj": "FJ3038",
+          "name": "Posterior part of lateral segmental vein"
+        },
+        {
+          "fj": "FJ3039",
+          "name": "Posterior part of lateral segmental vein"
+        },
+        {
+          "fj": "FJ3041",
+          "name": "Right posterior basal segmental vein"
+        },
+        {
+          "fj": "FJ3042",
+          "name": "Anterior part of right apical segmental vein"
+        },
+        {
+          "fj": "FJ3043",
+          "name": "Right posterior basal segmental vein"
+        },
+        {
+          "fj": "FJ3044",
+          "name": "Right posterior basal segmental vein"
+        },
+        {
+          "fj": "FJ3045",
+          "name": "Right posterior basal segmental vein"
+        },
+        {
+          "fj": "FJ3046",
+          "name": "Right posterior basal segmental vein"
+        },
+        {
+          "fj": "FJ3047",
+          "name": "Right posterior basal segmental vein"
+        },
+        {
+          "fj": "FJ3048",
+          "name": "Right posterior basal segmental vein"
+        },
+        {
+          "fj": "FJ3049",
+          "name": "Right anterior basal segmental vein"
+        },
+        {
+          "fj": "FJ3050",
+          "name": "Right superior segmental vein"
+        },
+        {
+          "fj": "FJ3051",
+          "name": "Right superior segmental vein"
+        },
+        {
+          "fj": "FJ3052",
+          "name": "Right superior segmental vein"
+        },
+        {
+          "fj": "FJ3053",
+          "name": "Anterior part of right apical segmental vein"
+        },
+        {
+          "fj": "FJ3054",
+          "name": "Right medial basal segmental vein"
+        },
+        {
+          "fj": "FJ3055",
+          "name": "Right medial basal segmental vein"
+        },
+        {
+          "fj": "FJ3056",
+          "name": "Right anterior basal segmental vein"
+        },
+        {
+          "fj": "FJ3057",
+          "name": "Right posterior basal segmental vein"
+        },
+        {
+          "fj": "FJ3058",
+          "name": "Right posterior basal segmental vein"
+        },
+        {
+          "fj": "FJ3059",
+          "name": "Right lateral basal segmental vein"
+        },
+        {
+          "fj": "FJ3060",
+          "name": "Right lateral basal segmental vein"
+        },
+        {
+          "fj": "FJ3061",
+          "name": "Right lateral basal segmental vein"
+        },
+        {
+          "fj": "FJ3062",
+          "name": "Right lateral basal segmental vein"
+        },
+        {
+          "fj": "FJ3063",
+          "name": "Right superior segmental vein"
+        },
+        {
+          "fj": "FJ3064",
+          "name": "Apical part of right apical segmental vein"
+        },
+        {
+          "fj": "FJ3065",
+          "name": "Right superior segmental vein"
+        },
+        {
+          "fj": "FJ3066",
+          "name": "Right superior segmental vein"
+        },
+        {
+          "fj": "FJ3067",
+          "name": "Apical part of right apical segmental vein"
+        },
+        {
+          "fj": "FJ3068",
+          "name": "Apical part of right apical segmental vein"
+        },
+        {
+          "fj": "FJ3069",
+          "name": "Right posterior segmental vein"
+        },
+        {
+          "fj": "FJ3070",
+          "name": "Right posterior segmental vein"
+        },
+        {
+          "fj": "FJ2441",
+          "name": "Inferior lingular bronchial tree"
+        },
+        {
+          "fj": "FJ2442",
+          "name": "Left medial basal segmental bronchial tree"
+        },
+        {
+          "fj": "FJ2443",
+          "name": "Left anterior segmental bronchial tree"
+        },
+        {
+          "fj": "FJ2444",
+          "name": "Left apical segmental bronchial tree"
+        },
+        {
+          "fj": "FJ2445",
+          "name": "Left lateral basal segmental bronchial tree"
+        },
+        {
+          "fj": "FJ2446",
+          "name": "Left posterior basal segmental bronchial tree"
+        },
+        {
+          "fj": "FJ2447",
+          "name": "Left posterior segmental bronchial tree"
+        },
+        {
+          "fj": "FJ2448",
+          "name": "Left superior segmental bronchial tree"
+        },
+        {
+          "fj": "FJ2460",
+          "name": "Left apical segmental bronchial tree"
+        },
+        {
+          "fj": "FJ2461",
+          "name": "Left apical segmental bronchial tree"
+        },
+        {
+          "fj": "FJ2462",
+          "name": "Left apical segmental bronchial tree"
+        },
+        {
+          "fj": "FJ2463",
+          "name": "Left apical segmental bronchial tree"
+        },
+        {
+          "fj": "FJ2464",
+          "name": "Left apical segmental bronchial tree"
+        },
+        {
+          "fj": "FJ2465",
+          "name": "Left posterior segmental bronchial tree"
+        },
+        {
+          "fj": "FJ2466",
+          "name": "Left posterior segmental bronchial tree"
+        },
+        {
+          "fj": "FJ2467",
+          "name": "Left anterior segmental bronchial tree"
+        },
+        {
+          "fj": "FJ2468",
+          "name": "Left anterior segmental bronchial tree"
+        },
+        {
+          "fj": "FJ2469",
+          "name": "Left anterior segmental bronchial tree"
+        },
+        {
+          "fj": "FJ2471",
+          "name": "Left anterior segmental bronchial tree"
+        },
+        {
+          "fj": "FJ2472",
+          "name": "Left anterior segmental bronchial tree"
+        },
+        {
+          "fj": "FJ2473",
+          "name": "Left anterior segmental bronchial tree"
+        },
+        {
+          "fj": "FJ2474",
+          "name": "Left anterior segmental bronchial tree"
+        },
+        {
+          "fj": "FJ2475",
+          "name": "Inferior lingular bronchial tree"
+        },
+        {
+          "fj": "FJ2476",
+          "name": "Superior lingular bronchial tree"
+        },
+        {
+          "fj": "FJ2477",
+          "name": "Superior lingular bronchial tree"
+        },
+        {
+          "fj": "FJ2478",
+          "name": "Superior lingular bronchial tree"
+        },
+        {
+          "fj": "FJ2479",
+          "name": "Left superior segmental bronchial tree"
+        },
+        {
+          "fj": "FJ2480",
+          "name": "Left superior segmental bronchial tree"
+        },
+        {
+          "fj": "FJ2482",
+          "name": "Left superior segmental bronchial tree"
+        },
+        {
+          "fj": "FJ2483",
+          "name": "Left superior segmental bronchial tree"
+        },
+        {
+          "fj": "FJ2484",
+          "name": "Left superior segmental bronchial tree"
+        },
+        {
+          "fj": "FJ2485",
+          "name": "Left superior segmental bronchial tree"
+        },
+        {
+          "fj": "FJ2527",
+          "name": "Left posterior basal segmental bronchial tree"
+        },
+        {
+          "fj": "FJ2528",
+          "name": "Left posterior basal segmental bronchial tree"
+        },
+        {
+          "fj": "FJ2529",
+          "name": "Left posterior basal segmental bronchial tree"
+        },
+        {
+          "fj": "FJ2530",
+          "name": "Left posterior basal segmental bronchial tree"
+        },
+        {
+          "fj": "FJ2531",
+          "name": "Left posterior basal segmental bronchial tree"
+        },
+        {
+          "fj": "FJ2532",
+          "name": "Left lateral basal segmental bronchial tree"
+        },
+        {
+          "fj": "FJ2533",
+          "name": "Left lateral basal segmental bronchial tree"
+        },
+        {
+          "fj": "FJ2534",
+          "name": "Left lateral basal segmental bronchial tree"
+        },
+        {
+          "fj": "FJ2535",
+          "name": "Left anterior basal segmental bronchial tree"
+        },
+        {
+          "fj": "FJ2536",
+          "name": "Left anterior basal segmental bronchial tree"
+        },
+        {
+          "fj": "FJ2537",
+          "name": "Left medial basal segmental bronchial tree"
+        },
+        {
+          "fj": "FJ2538",
+          "name": "Left anterior basal segmental bronchial tree"
+        },
+        {
+          "fj": "FJ2540",
+          "name": "Superior lingular bronchial tree"
+        },
+        {
+          "fj": "FJ2881",
+          "name": "Left posterior basal segmental artery"
+        },
+        {
+          "fj": "FJ2882",
+          "name": "Left lateral basal segmental artery"
+        },
+        {
+          "fj": "FJ2883",
+          "name": "Left anterior basal segmental artery"
+        },
+        {
+          "fj": "FJ2884",
+          "name": "Left medial basal segmental artery"
+        },
+        {
+          "fj": "FJ2885",
+          "name": "Left medial basal segmental artery"
+        },
+        {
+          "fj": "FJ2886",
+          "name": "Left anterior basal segmental artery"
+        },
+        {
+          "fj": "FJ2887",
+          "name": "Left anterior basal segmental artery"
+        },
+        {
+          "fj": "FJ2888",
+          "name": "Left superior segmental artery"
+        },
+        {
+          "fj": "FJ2889",
+          "name": "Left superior segmental artery"
+        },
+        {
+          "fj": "FJ2890",
+          "name": "Left superior segmental artery"
+        },
+        {
+          "fj": "FJ2891",
+          "name": "Left superior segmental artery"
+        },
+        {
+          "fj": "FJ2892",
+          "name": "Left posterior basal segmental artery"
+        },
+        {
+          "fj": "FJ2893",
+          "name": "Left superior segmental artery"
+        },
+        {
+          "fj": "FJ2894",
+          "name": "Left superior segmental artery"
+        },
+        {
+          "fj": "FJ2895",
+          "name": "Left superior segmental artery"
+        },
+        {
+          "fj": "FJ2896",
+          "name": "Inferior lingular artery"
+        },
+        {
+          "fj": "FJ2897",
+          "name": "Inferior lingular artery"
+        },
+        {
+          "fj": "FJ2898",
+          "name": "Superior lingular artery"
+        },
+        {
+          "fj": "FJ2899",
+          "name": "Superior lingular artery"
+        },
+        {
+          "fj": "FJ2900",
+          "name": "Superior lingular artery"
+        },
+        {
+          "fj": "FJ2901",
+          "name": "Superior lingular artery"
+        },
+        {
+          "fj": "FJ2902",
+          "name": "Left anterior segmental artery"
+        },
+        {
+          "fj": "FJ2903",
+          "name": "Left posterior basal segmental artery"
+        },
+        {
+          "fj": "FJ2904",
+          "name": "Left anterior segmental artery"
+        },
+        {
+          "fj": "FJ2905",
+          "name": "Left anterior segmental artery"
+        },
+        {
+          "fj": "FJ2906",
+          "name": "Left anterior segmental artery"
+        },
+        {
+          "fj": "FJ2907",
+          "name": "Left anterior segmental artery"
+        },
+        {
+          "fj": "FJ2908",
+          "name": "Left anterior segmental artery"
+        },
+        {
+          "fj": "FJ2909",
+          "name": "Left anterior segmental artery"
+        },
+        {
+          "fj": "FJ2910",
+          "name": "Left anterior segmental artery"
+        },
+        {
+          "fj": "FJ2911",
+          "name": "Left posterior segmental artery"
+        },
+        {
+          "fj": "FJ2912",
+          "name": "Left posterior segmental artery"
+        },
+        {
+          "fj": "FJ2913",
+          "name": "Left posterior segmental artery"
+        },
+        {
+          "fj": "FJ2914",
+          "name": "Left posterior basal segmental artery"
+        },
+        {
+          "fj": "FJ2915",
+          "name": "Left apical segmental artery"
+        },
+        {
+          "fj": "FJ2916",
+          "name": "Left apical segmental artery"
+        },
+        {
+          "fj": "FJ2917",
+          "name": "Left apical segmental artery"
+        },
+        {
+          "fj": "FJ2918",
+          "name": "Left apical segmental artery"
+        },
+        {
+          "fj": "FJ2919",
+          "name": "Left posterior basal segmental artery"
+        },
+        {
+          "fj": "FJ2920",
+          "name": "Left posterior basal segmental artery"
+        },
+        {
+          "fj": "FJ2921",
+          "name": "Left lateral basal segmental artery"
+        },
+        {
+          "fj": "FJ2922",
+          "name": "Left lateral basal segmental artery"
+        },
+        {
+          "fj": "FJ2923",
+          "name": "Left lateral basal segmental artery"
+        },
+        {
+          "fj": "FJ2926",
+          "name": "Left posterior segmental vein"
+        },
+        {
+          "fj": "FJ2927",
+          "name": "Left posterior segmental vein"
+        },
+        {
+          "fj": "FJ2928",
+          "name": "Left posterior segmental vein"
+        },
+        {
+          "fj": "FJ2929",
+          "name": "Left posterior segmental vein"
+        },
+        {
+          "fj": "FJ2930",
+          "name": "Left anterior segmental vein"
+        },
+        {
+          "fj": "FJ2931",
+          "name": "Left anterior segmental vein"
+        },
+        {
+          "fj": "FJ2932",
+          "name": "Left anterior segmental vein"
+        },
+        {
+          "fj": "FJ2934",
+          "name": "Inferior lingular vein"
+        },
+        {
+          "fj": "FJ2935",
+          "name": "Inferior lingular vein"
+        },
+        {
+          "fj": "FJ2936",
+          "name": "Left apical segmental vein"
+        },
+        {
+          "fj": "FJ2937",
+          "name": "Superior lingular vein"
+        },
+        {
+          "fj": "FJ2938",
+          "name": "Superior lingular vein"
+        },
+        {
+          "fj": "FJ2939",
+          "name": "Left posterior segmental vein"
+        },
+        {
+          "fj": "FJ2940",
+          "name": "Left posterior segmental vein"
+        },
+        {
+          "fj": "FJ2941",
+          "name": "Left posterior segmental vein"
+        },
+        {
+          "fj": "FJ2942",
+          "name": "Left posterior segmental vein"
+        },
+        {
+          "fj": "FJ2943",
+          "name": "Left posterior segmental vein"
+        },
+        {
+          "fj": "FJ2945",
+          "name": "Left posterior basal segmental vein"
+        },
+        {
+          "fj": "FJ2946",
+          "name": "Left posterior basal segmental vein"
+        },
+        {
+          "fj": "FJ2947",
+          "name": "Left apical segmental vein"
+        },
+        {
+          "fj": "FJ2948",
+          "name": "Left posterior basal segmental vein"
+        },
+        {
+          "fj": "FJ2949",
+          "name": "Left posterior basal segmental vein"
+        },
+        {
+          "fj": "FJ2951",
+          "name": "Left lateral basal segmental vein"
+        },
+        {
+          "fj": "FJ2952",
+          "name": "Left lateral basal segmental vein"
+        },
+        {
+          "fj": "FJ2953",
+          "name": "Left lateral basal segmental vein"
+        },
+        {
+          "fj": "FJ2954",
+          "name": "Left lateral basal segmental vein"
+        },
+        {
+          "fj": "FJ2956",
+          "name": "Left anterior basal segmental vein"
+        },
+        {
+          "fj": "FJ2957",
+          "name": "Left anterior basal segmental vein"
+        },
+        {
+          "fj": "FJ2958",
+          "name": "Left apical segmental vein"
+        },
+        {
+          "fj": "FJ2959",
+          "name": "Left anterior basal segmental vein"
+        },
+        {
+          "fj": "FJ2960",
+          "name": "Left anterior basal segmental vein"
+        },
+        {
+          "fj": "FJ2961",
+          "name": "Left apical segmental vein"
+        },
+        {
+          "fj": "FJ2962",
+          "name": "Left apical segmental vein"
+        },
+        {
+          "fj": "FJ2963",
+          "name": "Left apical segmental vein"
+        },
+        {
+          "fj": "FJ2964",
+          "name": "Left apical segmental vein"
+        },
+        {
+          "fj": "FJ2965",
+          "name": "Left posterior segmental vein"
+        }
       ]
     },
     {
@@ -374,16 +1354,58 @@
       "drop_shared_walls": true,
       "note": "Caudate lobe (segment I), segments II to VIII (VIII is two meshes) and segment IX, the paracaval part of the caudate region, which is not one of the eight standard Couinaud segments.",
       "parts": [
-        {"fj": "FJ2816", "name": "Caudate lobe of liver"},
-        {"fj": "FJ2818", "name": "Hepatovenous segment II"},
-        {"fj": "FJ2819", "name": "Hepatovenous segment III"},
-        {"fj": "FJ2820", "name": "Hepatovenous segment IV"},
-        {"fj": "FJ2821", "name": "Hepatovenous segment V"},
-        {"fj": "FJ2822", "name": "Hepatovenous segment VI"},
-        {"fj": "FJ2409", "name": "Hepatovenous segment VII"},
-        {"fj": "FJ2823", "name": "Hepatovenous segment VIII"},
-        {"fj": "FJ2824", "name": "Hepatovenous segment VIII"},
-        {"fj": "FJ1858", "name": "Hepatovenous segment IX"}
+        {
+          "fj": "FJ2816",
+          "name": "Caudate lobe of liver"
+        },
+        {
+          "fj": "FJ2818",
+          "name": "Hepatovenous segment II"
+        },
+        {
+          "fj": "FJ2819",
+          "name": "Hepatovenous segment III"
+        },
+        {
+          "fj": "FJ2820",
+          "name": "Hepatovenous segment IV"
+        },
+        {
+          "fj": "FJ2821",
+          "name": "Hepatovenous segment V"
+        },
+        {
+          "fj": "FJ2822",
+          "name": "Hepatovenous segment VI"
+        },
+        {
+          "fj": "FJ2409",
+          "name": "Hepatovenous segment VII"
+        },
+        {
+          "fj": "FJ2823",
+          "name": "Hepatovenous segment VIII"
+        },
+        {
+          "fj": "FJ2824",
+          "name": "Hepatovenous segment VIII"
+        },
+        {
+          "fj": "FJ1858",
+          "name": "Hepatovenous segment IX"
+        }
+      ]
+    },
+    {
+      "id": "oesophagus",
+      "label": "Oesophagus",
+      "kind": "organ",
+      "note": "The muscular tube from the pharynx to the stomach, so a swallowed dose has somewhere to travel.",
+      "parts": [
+        {
+          "fj": "FJ2563",
+          "name": "Esophagus"
+        }
       ]
     },
     {
@@ -391,7 +1413,10 @@
       "label": "Stomach",
       "kind": "organ",
       "parts": [
-        {"fj": "FJ2564", "name": "Stomach"}
+        {
+          "fj": "FJ2564",
+          "name": "Stomach"
+        }
       ]
     },
     {
@@ -399,7 +1424,10 @@
       "label": "Pancreas",
       "kind": "organ",
       "parts": [
-        {"fj": "FJ1895", "name": "Pancreas"}
+        {
+          "fj": "FJ1895",
+          "name": "Pancreas"
+        }
       ]
     },
     {
@@ -407,7 +1435,10 @@
       "label": "Spleen",
       "kind": "organ",
       "parts": [
-        {"fj": "FJ2561", "name": "Spleen"}
+        {
+          "fj": "FJ2561",
+          "name": "Spleen"
+        }
       ]
     },
     {
@@ -416,61 +1447,226 @@
       "kind": "organ",
       "note": "Duodenum, jejunum and ileum.",
       "parts": [
-        {"fj": "FJ2573", "name": "Duodenum"},
-        {"fj": "FJ2574", "name": "Proximal part of ileum"},
-        {"fj": "FJ2575", "name": "Proximal part of ileum"},
-        {"fj": "FJ2576", "name": "Middle part of ileum"},
-        {"fj": "FJ2577", "name": "Middle part of ileum"},
-        {"fj": "FJ2578", "name": "Middle part of ileum"},
-        {"fj": "FJ2579", "name": "Middle part of ileum"},
-        {"fj": "FJ2580", "name": "Middle part of ileum"},
-        {"fj": "FJ2581", "name": "Middle part of ileum"},
-        {"fj": "FJ2582", "name": "Middle part of ileum"},
-        {"fj": "FJ2583", "name": "Middle part of ileum"},
-        {"fj": "FJ2584", "name": "Middle part of ileum"},
-        {"fj": "FJ2585", "name": "Proximal part of ileum"},
-        {"fj": "FJ2586", "name": "Middle part of ileum"},
-        {"fj": "FJ2587", "name": "Distal part of ileum"},
-        {"fj": "FJ2588", "name": "Distal part of ileum"},
-        {"fj": "FJ2589", "name": "Distal part of ileum"},
-        {"fj": "FJ2590", "name": "Distal part of ileum"},
-        {"fj": "FJ2591", "name": "Distal part of ileum"},
-        {"fj": "FJ2592", "name": "Distal part of ileum"},
-        {"fj": "FJ2593", "name": "Distal part of ileum"},
-        {"fj": "FJ2594", "name": "Distal part of ileum"},
-        {"fj": "FJ2595", "name": "Distal part of ileum"},
-        {"fj": "FJ2596", "name": "Proximal part of ileum"},
-        {"fj": "FJ2597", "name": "Distal part of ileum"},
-        {"fj": "FJ2598", "name": "Distal part of ileum"},
-        {"fj": "FJ2600", "name": "Proximal part of ileum"},
-        {"fj": "FJ2601", "name": "Proximal part of ileum"},
-        {"fj": "FJ2602", "name": "Proximal part of ileum"},
-        {"fj": "FJ2603", "name": "Proximal part of ileum"},
-        {"fj": "FJ2604", "name": "Proximal part of ileum"},
-        {"fj": "FJ2605", "name": "Proximal part of ileum"},
-        {"fj": "FJ2606", "name": "Proximal part of jejunum"},
-        {"fj": "FJ2607", "name": "Middle part of jejunum"},
-        {"fj": "FJ2608", "name": "Middle part of jejunum"},
-        {"fj": "FJ2609", "name": "Middle part of jejunum"},
-        {"fj": "FJ2610", "name": "Middle part of jejunum"},
-        {"fj": "FJ2611", "name": "Distal part of jejunum"},
-        {"fj": "FJ2612", "name": "Distal part of jejunum"},
-        {"fj": "FJ2613", "name": "Distal part of jejunum"},
-        {"fj": "FJ2614", "name": "Distal part of jejunum"},
-        {"fj": "FJ2615", "name": "Distal part of jejunum"},
-        {"fj": "FJ2616", "name": "Distal part of jejunum"},
-        {"fj": "FJ2617", "name": "Proximal part of jejunum"},
-        {"fj": "FJ2618", "name": "Distal part of jejunum"},
-        {"fj": "FJ2619", "name": "Distal part of jejunum"},
-        {"fj": "FJ2620", "name": "Distal part of jejunum"},
-        {"fj": "FJ2621", "name": "Distal part of jejunum"},
-        {"fj": "FJ2622", "name": "Proximal part of jejunum"},
-        {"fj": "FJ2623", "name": "Proximal part of jejunum"},
-        {"fj": "FJ2624", "name": "Proximal part of jejunum"},
-        {"fj": "FJ2625", "name": "Proximal part of jejunum"},
-        {"fj": "FJ2626", "name": "Proximal part of jejunum"},
-        {"fj": "FJ2627", "name": "Proximal part of jejunum"},
-        {"fj": "FJ2628", "name": "Middle part of jejunum"}
+        {
+          "fj": "FJ2573",
+          "name": "Duodenum"
+        },
+        {
+          "fj": "FJ2574",
+          "name": "Proximal part of ileum"
+        },
+        {
+          "fj": "FJ2575",
+          "name": "Proximal part of ileum"
+        },
+        {
+          "fj": "FJ2576",
+          "name": "Middle part of ileum"
+        },
+        {
+          "fj": "FJ2577",
+          "name": "Middle part of ileum"
+        },
+        {
+          "fj": "FJ2578",
+          "name": "Middle part of ileum"
+        },
+        {
+          "fj": "FJ2579",
+          "name": "Middle part of ileum"
+        },
+        {
+          "fj": "FJ2580",
+          "name": "Middle part of ileum"
+        },
+        {
+          "fj": "FJ2581",
+          "name": "Middle part of ileum"
+        },
+        {
+          "fj": "FJ2582",
+          "name": "Middle part of ileum"
+        },
+        {
+          "fj": "FJ2583",
+          "name": "Middle part of ileum"
+        },
+        {
+          "fj": "FJ2584",
+          "name": "Middle part of ileum"
+        },
+        {
+          "fj": "FJ2585",
+          "name": "Proximal part of ileum"
+        },
+        {
+          "fj": "FJ2586",
+          "name": "Middle part of ileum"
+        },
+        {
+          "fj": "FJ2587",
+          "name": "Distal part of ileum"
+        },
+        {
+          "fj": "FJ2588",
+          "name": "Distal part of ileum"
+        },
+        {
+          "fj": "FJ2589",
+          "name": "Distal part of ileum"
+        },
+        {
+          "fj": "FJ2590",
+          "name": "Distal part of ileum"
+        },
+        {
+          "fj": "FJ2591",
+          "name": "Distal part of ileum"
+        },
+        {
+          "fj": "FJ2592",
+          "name": "Distal part of ileum"
+        },
+        {
+          "fj": "FJ2593",
+          "name": "Distal part of ileum"
+        },
+        {
+          "fj": "FJ2594",
+          "name": "Distal part of ileum"
+        },
+        {
+          "fj": "FJ2595",
+          "name": "Distal part of ileum"
+        },
+        {
+          "fj": "FJ2596",
+          "name": "Proximal part of ileum"
+        },
+        {
+          "fj": "FJ2597",
+          "name": "Distal part of ileum"
+        },
+        {
+          "fj": "FJ2598",
+          "name": "Distal part of ileum"
+        },
+        {
+          "fj": "FJ2600",
+          "name": "Proximal part of ileum"
+        },
+        {
+          "fj": "FJ2601",
+          "name": "Proximal part of ileum"
+        },
+        {
+          "fj": "FJ2602",
+          "name": "Proximal part of ileum"
+        },
+        {
+          "fj": "FJ2603",
+          "name": "Proximal part of ileum"
+        },
+        {
+          "fj": "FJ2604",
+          "name": "Proximal part of ileum"
+        },
+        {
+          "fj": "FJ2605",
+          "name": "Proximal part of ileum"
+        },
+        {
+          "fj": "FJ2606",
+          "name": "Proximal part of jejunum"
+        },
+        {
+          "fj": "FJ2607",
+          "name": "Middle part of jejunum"
+        },
+        {
+          "fj": "FJ2608",
+          "name": "Middle part of jejunum"
+        },
+        {
+          "fj": "FJ2609",
+          "name": "Middle part of jejunum"
+        },
+        {
+          "fj": "FJ2610",
+          "name": "Middle part of jejunum"
+        },
+        {
+          "fj": "FJ2611",
+          "name": "Distal part of jejunum"
+        },
+        {
+          "fj": "FJ2612",
+          "name": "Distal part of jejunum"
+        },
+        {
+          "fj": "FJ2613",
+          "name": "Distal part of jejunum"
+        },
+        {
+          "fj": "FJ2614",
+          "name": "Distal part of jejunum"
+        },
+        {
+          "fj": "FJ2615",
+          "name": "Distal part of jejunum"
+        },
+        {
+          "fj": "FJ2616",
+          "name": "Distal part of jejunum"
+        },
+        {
+          "fj": "FJ2617",
+          "name": "Proximal part of jejunum"
+        },
+        {
+          "fj": "FJ2618",
+          "name": "Distal part of jejunum"
+        },
+        {
+          "fj": "FJ2619",
+          "name": "Distal part of jejunum"
+        },
+        {
+          "fj": "FJ2620",
+          "name": "Distal part of jejunum"
+        },
+        {
+          "fj": "FJ2621",
+          "name": "Distal part of jejunum"
+        },
+        {
+          "fj": "FJ2622",
+          "name": "Proximal part of jejunum"
+        },
+        {
+          "fj": "FJ2623",
+          "name": "Proximal part of jejunum"
+        },
+        {
+          "fj": "FJ2624",
+          "name": "Proximal part of jejunum"
+        },
+        {
+          "fj": "FJ2625",
+          "name": "Proximal part of jejunum"
+        },
+        {
+          "fj": "FJ2626",
+          "name": "Proximal part of jejunum"
+        },
+        {
+          "fj": "FJ2627",
+          "name": "Proximal part of jejunum"
+        },
+        {
+          "fj": "FJ2628",
+          "name": "Middle part of jejunum"
+        }
       ]
     },
     {
@@ -479,15 +1675,42 @@
       "kind": "organ",
       "note": "Ileocecal junction, appendix, ascending, transverse and descending colon, rectum and the three taeniae coli. No sigmoid colon or separate cecum mesh. FMA lists the ileocecal junction (FJ2599) under both the ileum and the cecum; it sits in the cecum's place, so it goes here.",
       "parts": [
-        {"fj": "FJ2599", "name": "Ileocecal junction"},
-        {"fj": "FJ2565", "name": "Appendix"},
-        {"fj": "FJ2566", "name": "Ascending colon"},
-        {"fj": "FJ2572", "name": "Transverse colon"},
-        {"fj": "FJ2567", "name": "Descending colon"},
-        {"fj": "FJ2571", "name": "Rectum"},
-        {"fj": "FJ2568", "name": "Taenia libera"},
-        {"fj": "FJ2569", "name": "Taenia mesocolica"},
-        {"fj": "FJ2570", "name": "Taenia omentalis"}
+        {
+          "fj": "FJ2599",
+          "name": "Ileocecal junction"
+        },
+        {
+          "fj": "FJ2565",
+          "name": "Appendix"
+        },
+        {
+          "fj": "FJ2566",
+          "name": "Ascending colon"
+        },
+        {
+          "fj": "FJ2572",
+          "name": "Transverse colon"
+        },
+        {
+          "fj": "FJ2567",
+          "name": "Descending colon"
+        },
+        {
+          "fj": "FJ2571",
+          "name": "Rectum"
+        },
+        {
+          "fj": "FJ2568",
+          "name": "Taenia libera"
+        },
+        {
+          "fj": "FJ2569",
+          "name": "Taenia mesocolica"
+        },
+        {
+          "fj": "FJ2570",
+          "name": "Taenia omentalis"
+        }
       ]
     },
     {
@@ -495,8 +1718,14 @@
       "label": "Kidneys",
       "kind": "organ",
       "parts": [
-        {"fj": "FJ3147", "name": "Right kidney"},
-        {"fj": "FJ3145", "name": "Left kidney"}
+        {
+          "fj": "FJ3147",
+          "name": "Right kidney"
+        },
+        {
+          "fj": "FJ3145",
+          "name": "Left kidney"
+        }
       ]
     },
     {
@@ -505,9 +1734,18 @@
       "kind": "organ",
       "note": "The airway the lungs' bronchial trees branch from, so the trees read as connected.",
       "parts": [
-        {"fj": "FJ2541", "name": "Trachea"},
-        {"fj": "FJ2539", "name": "Right main bronchus proper"},
-        {"fj": "FJ2450", "name": "Left main bronchus"}
+        {
+          "fj": "FJ2541",
+          "name": "Trachea"
+        },
+        {
+          "fj": "FJ2539",
+          "name": "Right main bronchus proper"
+        },
+        {
+          "fj": "FJ2450",
+          "name": "Left main bronchus"
+        }
       ]
     },
     {
@@ -515,7 +1753,10 @@
       "label": "Hepatic portal vein",
       "kind": "vessel",
       "parts": [
-        {"fj": "FJ1853", "name": "Hepatic portal vein"}
+        {
+          "fj": "FJ1853",
+          "name": "Hepatic portal vein"
+        }
       ]
     },
     {
@@ -523,7 +1764,10 @@
       "label": "Superior mesenteric vein",
       "kind": "vessel",
       "parts": [
-        {"fj": "FJ3647", "name": "Superior mesenteric vein"}
+        {
+          "fj": "FJ3647",
+          "name": "Superior mesenteric vein"
+        }
       ]
     },
     {
@@ -531,7 +1775,10 @@
       "label": "Splenic vein",
       "kind": "vessel",
       "parts": [
-        {"fj": "FJ3641", "name": "Splenic vein"}
+        {
+          "fj": "FJ3641",
+          "name": "Splenic vein"
+        }
       ]
     },
     {
@@ -540,9 +1787,18 @@
       "kind": "vessel",
       "note": "Right, middle and left hepatic veins.",
       "parts": [
-        {"fj": "FJ2416", "name": "Right hepatic vein"},
-        {"fj": "FJ2414", "name": "Middle hepatic vein"},
-        {"fj": "FJ2415", "name": "Left hepatic vein"}
+        {
+          "fj": "FJ2416",
+          "name": "Right hepatic vein"
+        },
+        {
+          "fj": "FJ2414",
+          "name": "Middle hepatic vein"
+        },
+        {
+          "fj": "FJ2415",
+          "name": "Left hepatic vein"
+        }
       ]
     },
     {
@@ -550,8 +1806,106 @@
       "label": "Inferior vena cava",
       "kind": "vessel",
       "parts": [
-        {"fj": "FJ3441", "name": "Inferior vena cava"},
-        {"fj": "FJ3659", "name": "Inferior vena cava"}
+        {
+          "fj": "FJ3441",
+          "name": "Inferior vena cava"
+        },
+        {
+          "fj": "FJ3659",
+          "name": "Inferior vena cava"
+        }
+      ]
+    },
+    {
+      "id": "aorta",
+      "label": "Aorta",
+      "kind": "vessel",
+      "note": "Ascending aorta, arch, descending thoracic aorta and abdominal aorta, which meet end to end within 1 mm. The parent 'Descending aorta' mesh FJ3427 covers the same ground as the last two and is left out.",
+      "parts": [
+        {
+          "fj": "FJ3413",
+          "name": "Ascending aorta"
+        },
+        {
+          "fj": "FJ3411",
+          "name": "Arch of aorta"
+        },
+        {
+          "fj": "FJ1931",
+          "name": "Descending thoracic aorta"
+        },
+        {
+          "fj": "FJ1932",
+          "name": "Abdominal aorta"
+        }
+      ]
+    },
+    {
+      "id": "brachiocephalic_artery",
+      "label": "Brachiocephalic trunk",
+      "kind": "vessel",
+      "note": "The first branch of the arch, so the right common carotid has something to arise from.",
+      "parts": [
+        {
+          "fj": "FJ3417",
+          "name": "Brachiocephalic artery"
+        }
+      ]
+    },
+    {
+      "id": "carotid_artery",
+      "label": "Carotid arteries",
+      "kind": "vessel",
+      "note": "Right and left common and internal carotid arteries. BodyParts3D has no mesh for the 6 cm of each artery in the neck, so a gap shows between the common and internal segments.",
+      "parts": [
+        {
+          "fj": "FJ3564",
+          "name": "Right common carotid artery"
+        },
+        {
+          "fj": "FJ3483",
+          "name": "Left common carotid artery"
+        },
+        {
+          "fj": "FJ1682",
+          "name": "Right internal carotid artery"
+        },
+        {
+          "fj": "FJ1682M",
+          "name": "Left internal carotid artery"
+        }
+      ]
+    },
+    {
+      "id": "vertebral_artery",
+      "label": "Vertebral arteries",
+      "kind": "vessel",
+      "note": "With the internal carotids, the two main suppliers of blood to the brain.",
+      "parts": [
+        {
+          "fj": "FJ1725",
+          "name": "Right vertebral artery"
+        },
+        {
+          "fj": "FJ1725M",
+          "name": "Left vertebral artery"
+        }
+      ]
+    },
+    {
+      "id": "renal_artery",
+      "label": "Renal arteries",
+      "kind": "vessel",
+      "note": "The branches of the abdominal aorta that carry blood to each kidney.",
+      "parts": [
+        {
+          "fj": "FJ2038",
+          "name": "Right renal artery"
+        },
+        {
+          "fj": "FJ2046",
+          "name": "Left renal artery"
+        }
       ]
     },
     {
@@ -559,7 +1913,10 @@
       "label": "Skin",
       "kind": "shell",
       "parts": [
-        {"fj": "FJ2810", "name": "Skin"}
+        {
+          "fj": "FJ2810",
+          "name": "Skin"
+        }
       ]
     },
     {
@@ -568,124 +1925,478 @@
       "kind": "shell",
       "note": "Skull, hyoid, vertebrae, intervertebral discs, sacrum, ribs, costal cartilages 1 to 7, sternum, clavicles, scapulae and hip bones. No coccyx mesh.",
       "parts": [
-        {"fj": "FJ2772", "name": "Hyoid bone"},
-        {"fj": "FJ3152", "name": "Right hip bone"},
-        {"fj": "FJ3153", "name": "Xiphoid process"},
-        {"fj": "FJ3154", "name": "Tenth thoracic vertebra"},
-        {"fj": "FJ3155", "name": "Eleventh thoracic vertebra"},
-        {"fj": "FJ3156", "name": "Twelfth thoracic vertebra"},
-        {"fj": "FJ3157", "name": "First lumbar vertebra"},
-        {"fj": "FJ3158", "name": "First thoracic vertebra"},
-        {"fj": "FJ3159", "name": "Second lumbar vertebra"},
-        {"fj": "FJ3160", "name": "Second thoracic vertebra"},
-        {"fj": "FJ3161", "name": "Third cervical vertebra"},
-        {"fj": "FJ3162", "name": "Third lumbar vertebra"},
-        {"fj": "FJ3163", "name": "Third thoracic vertebra"},
-        {"fj": "FJ3164", "name": "Fourth cervical vertebra"},
-        {"fj": "FJ3165", "name": "Fourth lumbar vertebra"},
-        {"fj": "FJ3166", "name": "Fourth thoracic vertebra"},
-        {"fj": "FJ3167", "name": "Fifth cervical vertebra"},
-        {"fj": "FJ3168", "name": "Fifth lumbar vertebra"},
-        {"fj": "FJ3169", "name": "Fifth thoracic vertebra"},
-        {"fj": "FJ3170", "name": "Sixth cervical vertebra"},
-        {"fj": "FJ3171", "name": "Sixth thoracic vertebra"},
-        {"fj": "FJ3172", "name": "Seventh cervical vertebra"},
-        {"fj": "FJ3173", "name": "Seventh thoracic vertebra"},
-        {"fj": "FJ3174", "name": "Eighth thoracic vertebra"},
-        {"fj": "FJ3175", "name": "Ninth thoracic vertebra"},
-        {"fj": "FJ3176", "name": "Atlas"},
-        {"fj": "FJ3177", "name": "Axis"},
-        {"fj": "FJ3178", "name": "Body of sternum"},
-        {"fj": "FJ3199", "name": "Ethmoid"},
-        {"fj": "FJ3200", "name": "Frontal bone"},
-        {"fj": "FJ3202", "name": "Intervertebral disk of axis"},
-        {"fj": "FJ3203", "name": "Intervertebral disk of fourth thoracic vertebra"},
-        {"fj": "FJ3204", "name": "Intervertebral disk of fifth thoracic vertebra"},
-        {"fj": "FJ3205", "name": "Intervertebral disk of sixth thoracic vertebra"},
-        {"fj": "FJ3206", "name": "Intervertebral disk of seventh thoracic vertebra"},
-        {"fj": "FJ3207", "name": "Intervertebral disk of eighth thoracic vertebra"},
-        {"fj": "FJ3208", "name": "Intervertebral disk of ninth thoracic vertebra"},
-        {"fj": "FJ3209", "name": "Intervertebral disk of tenth thoracic vertebra"},
-        {"fj": "FJ3210", "name": "Intervertebral disk of eleventh thoracic vertebra"},
-        {"fj": "FJ3211", "name": "Intervertebral disk"},
-        {"fj": "FJ3212", "name": "Intervertebral disk of first lumbar vertebra"},
-        {"fj": "FJ3213", "name": "Intervertebral disk of third cervical vertebra"},
-        {"fj": "FJ3214", "name": "Intervertebral disk of second lumbar vertebra"},
-        {"fj": "FJ3215", "name": "Intervertebral disk of third lumbar vertebra"},
-        {"fj": "FJ3216", "name": "Intervertebral disk of fourth lumbar vertebra"},
-        {"fj": "FJ3217", "name": "Intervertebral disk of fifth lumbar vertebra"},
-        {"fj": "FJ3218", "name": "Intervertebral disk of fourth cervical vertebra"},
-        {"fj": "FJ3219", "name": "Intervertebral disk of fifth cervical vertebra"},
-        {"fj": "FJ3220", "name": "Intervertebral disk of sixth cervical vertebra"},
-        {"fj": "FJ3221", "name": "Intervertebral disk of seventh cervical vertebra"},
-        {"fj": "FJ3222", "name": "Intervertebral disk of first thoracic vertebra"},
-        {"fj": "FJ3223", "name": "Intervertebral disk of second thoracic vertebra"},
-        {"fj": "FJ3224", "name": "Intervertebral disk of third thoracic vertebra"},
-        {"fj": "FJ3225", "name": "Left tenth rib"},
-        {"fj": "FJ3226", "name": "Left eleventh rib"},
-        {"fj": "FJ3227", "name": "Left twelfth rib"},
-        {"fj": "FJ3228", "name": "Left first rib"},
-        {"fj": "FJ3229", "name": "Left second rib"},
-        {"fj": "FJ3230", "name": "Left third rib"},
-        {"fj": "FJ3231", "name": "Left fourth rib"},
-        {"fj": "FJ3232", "name": "Left fifth rib"},
-        {"fj": "FJ3233", "name": "Left sixth rib"},
-        {"fj": "FJ3234", "name": "Left seventh rib"},
-        {"fj": "FJ3235", "name": "Left eighth rib"},
-        {"fj": "FJ3236", "name": "Left ninth rib"},
-        {"fj": "FJ3237", "name": "Left clavicle"},
-        {"fj": "FJ3239", "name": "Left first costal cartilage"},
-        {"fj": "FJ3242", "name": "Left second costal cartilage"},
-        {"fj": "FJ3245", "name": "Left third costal cartilage"},
-        {"fj": "FJ3248", "name": "Left fourth costal cartilage"},
-        {"fj": "FJ3251", "name": "Left fifth costal cartilage"},
-        {"fj": "FJ3254", "name": "Left sixth costal cartilage"},
-        {"fj": "FJ3255", "name": "Left seventh costal cartilage"},
-        {"fj": "FJ3263", "name": "Left inferior nasal concha"},
-        {"fj": "FJ3265", "name": "Left lacrimal bone"},
-        {"fj": "FJ3269", "name": "Left maxilla"},
-        {"fj": "FJ3272", "name": "Left nasal bone"},
-        {"fj": "FJ3273", "name": "Left palatine bone"},
-        {"fj": "FJ3274", "name": "Left parietal bone"},
-        {"fj": "FJ3279", "name": "Left scapula"},
-        {"fj": "FJ3281", "name": "Left temporal bone"},
-        {"fj": "FJ3287", "name": "Left zygomatic bone"},
-        {"fj": "FJ3288", "name": "Left hip bone"},
-        {"fj": "FJ3289", "name": "Mandible"},
-        {"fj": "FJ3290", "name": "Manubrium"},
-        {"fj": "FJ3309", "name": "Occipital bone"},
-        {"fj": "FJ3330", "name": "Right tenth rib"},
-        {"fj": "FJ3331", "name": "Right eleventh rib"},
-        {"fj": "FJ3332", "name": "Right twelfth rib"},
-        {"fj": "FJ3333", "name": "Right first costal cartilage"},
-        {"fj": "FJ3334", "name": "Right first rib"},
-        {"fj": "FJ3335", "name": "Right second costal cartilage"},
-        {"fj": "FJ3336", "name": "Right second rib"},
-        {"fj": "FJ3337", "name": "Right third costal cartilage"},
-        {"fj": "FJ3338", "name": "Right third rib"},
-        {"fj": "FJ3339", "name": "Right fourth costal cartilage"},
-        {"fj": "FJ3340", "name": "Right fourth rib"},
-        {"fj": "FJ3341", "name": "Right fifth costal cartilage"},
-        {"fj": "FJ3342", "name": "Right fifth rib"},
-        {"fj": "FJ3343", "name": "Right sixth costal cartilage"},
-        {"fj": "FJ3344", "name": "Right sixth rib"},
-        {"fj": "FJ3345", "name": "Right seventh costal cartilage"},
-        {"fj": "FJ3346", "name": "Right seventh rib"},
-        {"fj": "FJ3347", "name": "Right eighth rib"},
-        {"fj": "FJ3348", "name": "Right ninth rib"},
-        {"fj": "FJ3362", "name": "Right clavicle"},
-        {"fj": "FJ3369", "name": "Right inferior nasal concha"},
-        {"fj": "FJ3371", "name": "Right lacrimal bone"},
-        {"fj": "FJ3375", "name": "Right maxilla"},
-        {"fj": "FJ3378", "name": "Right nasal bone"},
-        {"fj": "FJ3379", "name": "Right palatine bone"},
-        {"fj": "FJ3380", "name": "Right parietal bone"},
-        {"fj": "FJ3384", "name": "Right scapula"},
-        {"fj": "FJ3386", "name": "Right temporal bone"},
-        {"fj": "FJ3392", "name": "Right zygomatic bone"},
-        {"fj": "FJ3393", "name": "Sacrum"},
-        {"fj": "FJ3394", "name": "Sphenoid bone"},
-        {"fj": "FJ3395", "name": "Vomer"}
+        {
+          "fj": "FJ2772",
+          "name": "Hyoid bone"
+        },
+        {
+          "fj": "FJ3152",
+          "name": "Right hip bone"
+        },
+        {
+          "fj": "FJ3153",
+          "name": "Xiphoid process"
+        },
+        {
+          "fj": "FJ3154",
+          "name": "Tenth thoracic vertebra"
+        },
+        {
+          "fj": "FJ3155",
+          "name": "Eleventh thoracic vertebra"
+        },
+        {
+          "fj": "FJ3156",
+          "name": "Twelfth thoracic vertebra"
+        },
+        {
+          "fj": "FJ3157",
+          "name": "First lumbar vertebra"
+        },
+        {
+          "fj": "FJ3158",
+          "name": "First thoracic vertebra"
+        },
+        {
+          "fj": "FJ3159",
+          "name": "Second lumbar vertebra"
+        },
+        {
+          "fj": "FJ3160",
+          "name": "Second thoracic vertebra"
+        },
+        {
+          "fj": "FJ3161",
+          "name": "Third cervical vertebra"
+        },
+        {
+          "fj": "FJ3162",
+          "name": "Third lumbar vertebra"
+        },
+        {
+          "fj": "FJ3163",
+          "name": "Third thoracic vertebra"
+        },
+        {
+          "fj": "FJ3164",
+          "name": "Fourth cervical vertebra"
+        },
+        {
+          "fj": "FJ3165",
+          "name": "Fourth lumbar vertebra"
+        },
+        {
+          "fj": "FJ3166",
+          "name": "Fourth thoracic vertebra"
+        },
+        {
+          "fj": "FJ3167",
+          "name": "Fifth cervical vertebra"
+        },
+        {
+          "fj": "FJ3168",
+          "name": "Fifth lumbar vertebra"
+        },
+        {
+          "fj": "FJ3169",
+          "name": "Fifth thoracic vertebra"
+        },
+        {
+          "fj": "FJ3170",
+          "name": "Sixth cervical vertebra"
+        },
+        {
+          "fj": "FJ3171",
+          "name": "Sixth thoracic vertebra"
+        },
+        {
+          "fj": "FJ3172",
+          "name": "Seventh cervical vertebra"
+        },
+        {
+          "fj": "FJ3173",
+          "name": "Seventh thoracic vertebra"
+        },
+        {
+          "fj": "FJ3174",
+          "name": "Eighth thoracic vertebra"
+        },
+        {
+          "fj": "FJ3175",
+          "name": "Ninth thoracic vertebra"
+        },
+        {
+          "fj": "FJ3176",
+          "name": "Atlas"
+        },
+        {
+          "fj": "FJ3177",
+          "name": "Axis"
+        },
+        {
+          "fj": "FJ3178",
+          "name": "Body of sternum"
+        },
+        {
+          "fj": "FJ3199",
+          "name": "Ethmoid"
+        },
+        {
+          "fj": "FJ3200",
+          "name": "Frontal bone"
+        },
+        {
+          "fj": "FJ3202",
+          "name": "Intervertebral disk of axis"
+        },
+        {
+          "fj": "FJ3203",
+          "name": "Intervertebral disk of fourth thoracic vertebra"
+        },
+        {
+          "fj": "FJ3204",
+          "name": "Intervertebral disk of fifth thoracic vertebra"
+        },
+        {
+          "fj": "FJ3205",
+          "name": "Intervertebral disk of sixth thoracic vertebra"
+        },
+        {
+          "fj": "FJ3206",
+          "name": "Intervertebral disk of seventh thoracic vertebra"
+        },
+        {
+          "fj": "FJ3207",
+          "name": "Intervertebral disk of eighth thoracic vertebra"
+        },
+        {
+          "fj": "FJ3208",
+          "name": "Intervertebral disk of ninth thoracic vertebra"
+        },
+        {
+          "fj": "FJ3209",
+          "name": "Intervertebral disk of tenth thoracic vertebra"
+        },
+        {
+          "fj": "FJ3210",
+          "name": "Intervertebral disk of eleventh thoracic vertebra"
+        },
+        {
+          "fj": "FJ3211",
+          "name": "Intervertebral disk"
+        },
+        {
+          "fj": "FJ3212",
+          "name": "Intervertebral disk of first lumbar vertebra"
+        },
+        {
+          "fj": "FJ3213",
+          "name": "Intervertebral disk of third cervical vertebra"
+        },
+        {
+          "fj": "FJ3214",
+          "name": "Intervertebral disk of second lumbar vertebra"
+        },
+        {
+          "fj": "FJ3215",
+          "name": "Intervertebral disk of third lumbar vertebra"
+        },
+        {
+          "fj": "FJ3216",
+          "name": "Intervertebral disk of fourth lumbar vertebra"
+        },
+        {
+          "fj": "FJ3217",
+          "name": "Intervertebral disk of fifth lumbar vertebra"
+        },
+        {
+          "fj": "FJ3218",
+          "name": "Intervertebral disk of fourth cervical vertebra"
+        },
+        {
+          "fj": "FJ3219",
+          "name": "Intervertebral disk of fifth cervical vertebra"
+        },
+        {
+          "fj": "FJ3220",
+          "name": "Intervertebral disk of sixth cervical vertebra"
+        },
+        {
+          "fj": "FJ3221",
+          "name": "Intervertebral disk of seventh cervical vertebra"
+        },
+        {
+          "fj": "FJ3222",
+          "name": "Intervertebral disk of first thoracic vertebra"
+        },
+        {
+          "fj": "FJ3223",
+          "name": "Intervertebral disk of second thoracic vertebra"
+        },
+        {
+          "fj": "FJ3224",
+          "name": "Intervertebral disk of third thoracic vertebra"
+        },
+        {
+          "fj": "FJ3225",
+          "name": "Left tenth rib"
+        },
+        {
+          "fj": "FJ3226",
+          "name": "Left eleventh rib"
+        },
+        {
+          "fj": "FJ3227",
+          "name": "Left twelfth rib"
+        },
+        {
+          "fj": "FJ3228",
+          "name": "Left first rib"
+        },
+        {
+          "fj": "FJ3229",
+          "name": "Left second rib"
+        },
+        {
+          "fj": "FJ3230",
+          "name": "Left third rib"
+        },
+        {
+          "fj": "FJ3231",
+          "name": "Left fourth rib"
+        },
+        {
+          "fj": "FJ3232",
+          "name": "Left fifth rib"
+        },
+        {
+          "fj": "FJ3233",
+          "name": "Left sixth rib"
+        },
+        {
+          "fj": "FJ3234",
+          "name": "Left seventh rib"
+        },
+        {
+          "fj": "FJ3235",
+          "name": "Left eighth rib"
+        },
+        {
+          "fj": "FJ3236",
+          "name": "Left ninth rib"
+        },
+        {
+          "fj": "FJ3237",
+          "name": "Left clavicle"
+        },
+        {
+          "fj": "FJ3239",
+          "name": "Left first costal cartilage"
+        },
+        {
+          "fj": "FJ3242",
+          "name": "Left second costal cartilage"
+        },
+        {
+          "fj": "FJ3245",
+          "name": "Left third costal cartilage"
+        },
+        {
+          "fj": "FJ3248",
+          "name": "Left fourth costal cartilage"
+        },
+        {
+          "fj": "FJ3251",
+          "name": "Left fifth costal cartilage"
+        },
+        {
+          "fj": "FJ3254",
+          "name": "Left sixth costal cartilage"
+        },
+        {
+          "fj": "FJ3255",
+          "name": "Left seventh costal cartilage"
+        },
+        {
+          "fj": "FJ3263",
+          "name": "Left inferior nasal concha"
+        },
+        {
+          "fj": "FJ3265",
+          "name": "Left lacrimal bone"
+        },
+        {
+          "fj": "FJ3269",
+          "name": "Left maxilla"
+        },
+        {
+          "fj": "FJ3272",
+          "name": "Left nasal bone"
+        },
+        {
+          "fj": "FJ3273",
+          "name": "Left palatine bone"
+        },
+        {
+          "fj": "FJ3274",
+          "name": "Left parietal bone"
+        },
+        {
+          "fj": "FJ3279",
+          "name": "Left scapula"
+        },
+        {
+          "fj": "FJ3281",
+          "name": "Left temporal bone"
+        },
+        {
+          "fj": "FJ3287",
+          "name": "Left zygomatic bone"
+        },
+        {
+          "fj": "FJ3288",
+          "name": "Left hip bone"
+        },
+        {
+          "fj": "FJ3289",
+          "name": "Mandible"
+        },
+        {
+          "fj": "FJ3290",
+          "name": "Manubrium"
+        },
+        {
+          "fj": "FJ3309",
+          "name": "Occipital bone"
+        },
+        {
+          "fj": "FJ3330",
+          "name": "Right tenth rib"
+        },
+        {
+          "fj": "FJ3331",
+          "name": "Right eleventh rib"
+        },
+        {
+          "fj": "FJ3332",
+          "name": "Right twelfth rib"
+        },
+        {
+          "fj": "FJ3333",
+          "name": "Right first costal cartilage"
+        },
+        {
+          "fj": "FJ3334",
+          "name": "Right first rib"
+        },
+        {
+          "fj": "FJ3335",
+          "name": "Right second costal cartilage"
+        },
+        {
+          "fj": "FJ3336",
+          "name": "Right second rib"
+        },
+        {
+          "fj": "FJ3337",
+          "name": "Right third costal cartilage"
+        },
+        {
+          "fj": "FJ3338",
+          "name": "Right third rib"
+        },
+        {
+          "fj": "FJ3339",
+          "name": "Right fourth costal cartilage"
+        },
+        {
+          "fj": "FJ3340",
+          "name": "Right fourth rib"
+        },
+        {
+          "fj": "FJ3341",
+          "name": "Right fifth costal cartilage"
+        },
+        {
+          "fj": "FJ3342",
+          "name": "Right fifth rib"
+        },
+        {
+          "fj": "FJ3343",
+          "name": "Right sixth costal cartilage"
+        },
+        {
+          "fj": "FJ3344",
+          "name": "Right sixth rib"
+        },
+        {
+          "fj": "FJ3345",
+          "name": "Right seventh costal cartilage"
+        },
+        {
+          "fj": "FJ3346",
+          "name": "Right seventh rib"
+        },
+        {
+          "fj": "FJ3347",
+          "name": "Right eighth rib"
+        },
+        {
+          "fj": "FJ3348",
+          "name": "Right ninth rib"
+        },
+        {
+          "fj": "FJ3362",
+          "name": "Right clavicle"
+        },
+        {
+          "fj": "FJ3369",
+          "name": "Right inferior nasal concha"
+        },
+        {
+          "fj": "FJ3371",
+          "name": "Right lacrimal bone"
+        },
+        {
+          "fj": "FJ3375",
+          "name": "Right maxilla"
+        },
+        {
+          "fj": "FJ3378",
+          "name": "Right nasal bone"
+        },
+        {
+          "fj": "FJ3379",
+          "name": "Right palatine bone"
+        },
+        {
+          "fj": "FJ3380",
+          "name": "Right parietal bone"
+        },
+        {
+          "fj": "FJ3384",
+          "name": "Right scapula"
+        },
+        {
+          "fj": "FJ3386",
+          "name": "Right temporal bone"
+        },
+        {
+          "fj": "FJ3392",
+          "name": "Right zygomatic bone"
+        },
+        {
+          "fj": "FJ3393",
+          "name": "Sacrum"
+        },
+        {
+          "fj": "FJ3394",
+          "name": "Sphenoid bone"
+        },
+        {
+          "fj": "FJ3395",
+          "name": "Vomer"
+        }
       ]
     },
     {
@@ -694,130 +2405,502 @@
       "kind": "shell",
       "note": "Arm, forearm, hand, thigh, leg and foot bones, including the patellae. Dropped first if the file goes over budget.",
       "parts": [
-        {"fj": "FJ3179", "name": "Distal phalanx of left second toe"},
-        {"fj": "FJ3180", "name": "Distal phalanx of left third toe"},
-        {"fj": "FJ3181", "name": "Distal phalanx of left fourth toe"},
-        {"fj": "FJ3182", "name": "Distal phalanx of left big toe"},
-        {"fj": "FJ3183", "name": "Distal phalanx of left index finger"},
-        {"fj": "FJ3184", "name": "Distal phalanx of left little finger"},
-        {"fj": "FJ3185", "name": "Distal phalanx of left little toe"},
-        {"fj": "FJ3186", "name": "Distal phalanx of left middle finger"},
-        {"fj": "FJ3187", "name": "Distal phalanx of left ring finger"},
-        {"fj": "FJ3188", "name": "Distal phalanx of left thumb"},
-        {"fj": "FJ3189", "name": "Distal phalanx of right second toe"},
-        {"fj": "FJ3190", "name": "Distal phalanx of right third toe"},
-        {"fj": "FJ3191", "name": "Distal phalanx of right fourth toe"},
-        {"fj": "FJ3192", "name": "Distal phalanx of right big toe"},
-        {"fj": "FJ3193", "name": "Distal phalanx of right index finger"},
-        {"fj": "FJ3194", "name": "Distal phalanx of right little finger"},
-        {"fj": "FJ3195", "name": "Distal phalanx of right little toe"},
-        {"fj": "FJ3196", "name": "Distal phalanx of right middle finger"},
-        {"fj": "FJ3197", "name": "Distal phalanx of right ring finger"},
-        {"fj": "FJ3198", "name": "Distal phalanx of right thumb"},
-        {"fj": "FJ3240", "name": "Left first metacarpal bone"},
-        {"fj": "FJ3241", "name": "Left first metatarsal bone"},
-        {"fj": "FJ3243", "name": "Left second metacarpal bone"},
-        {"fj": "FJ3244", "name": "Left second metatarsal bone"},
-        {"fj": "FJ3246", "name": "Left third metacarpal bone"},
-        {"fj": "FJ3247", "name": "Left third metatarsal bone"},
-        {"fj": "FJ3249", "name": "Left fourth metacarpal bone"},
-        {"fj": "FJ3250", "name": "Left fourth metatarsal bone"},
-        {"fj": "FJ3252", "name": "Left fifth metacarpal bone"},
-        {"fj": "FJ3253", "name": "Left fifth metatarsal bone"},
-        {"fj": "FJ3256", "name": "Left calcaneus"},
-        {"fj": "FJ3257", "name": "Left capitate"},
-        {"fj": "FJ3258", "name": "Left cuboid bone"},
-        {"fj": "FJ3259", "name": "Left femur"},
-        {"fj": "FJ3260", "name": "Left fibula"},
-        {"fj": "FJ3261", "name": "Left hamate"},
-        {"fj": "FJ3262", "name": "Left humerus"},
-        {"fj": "FJ3264", "name": "Left intermediate cuneiform bone"},
-        {"fj": "FJ3266", "name": "Sesamoid bone of left foot"},
-        {"fj": "FJ3267", "name": "Left lateral cuneiform bone"},
-        {"fj": "FJ3268", "name": "Left lunate"},
-        {"fj": "FJ3270", "name": "Sesamoid bone of left foot"},
-        {"fj": "FJ3271", "name": "Left medial cuneiform bone"},
-        {"fj": "FJ3275", "name": "Left patella"},
-        {"fj": "FJ3276", "name": "Left pisiform"},
-        {"fj": "FJ3277", "name": "Left radius"},
-        {"fj": "FJ3278", "name": "Left scaphoid"},
-        {"fj": "FJ3280", "name": "Left talus"},
-        {"fj": "FJ3282", "name": "Left tibia"},
-        {"fj": "FJ3283", "name": "Left trapezium"},
-        {"fj": "FJ3284", "name": "Left trapezoid"},
-        {"fj": "FJ3285", "name": "Left triquetral"},
-        {"fj": "FJ3286", "name": "Left ulna"},
-        {"fj": "FJ3291", "name": "Middle phalanx of left ring finger"},
-        {"fj": "FJ3292", "name": "Middle phalanx of right ring finger"},
-        {"fj": "FJ3293", "name": "Middle phalanx of left second toe"},
-        {"fj": "FJ3294", "name": "Middle phalanx of left third toe"},
-        {"fj": "FJ3295", "name": "Middle phalanx of left fourth toe"},
-        {"fj": "FJ3296", "name": "Middle phalanx of left index finger"},
-        {"fj": "FJ3297", "name": "Middle phalanx of left little finger"},
-        {"fj": "FJ3298", "name": "Middle phalanx of left little toe"},
-        {"fj": "FJ3299", "name": "Middle phalanx of left middle finger"},
-        {"fj": "FJ3300", "name": "Middle phalanx of right second toe"},
-        {"fj": "FJ3301", "name": "Middle phalanx of right third toe"},
-        {"fj": "FJ3302", "name": "Middle phalanx of right fourth toe"},
-        {"fj": "FJ3303", "name": "Middle phalanx of right index finger"},
-        {"fj": "FJ3304", "name": "Middle phalanx of right little finger"},
-        {"fj": "FJ3305", "name": "Middle phalanx of right little toe"},
-        {"fj": "FJ3306", "name": "Middle phalanx of right middle finger"},
-        {"fj": "FJ3307", "name": "Navicular bone of left foot"},
-        {"fj": "FJ3308", "name": "Navicular bone of right foot"},
-        {"fj": "FJ3310", "name": "Proximal phalanx of right big toe"},
-        {"fj": "FJ3311", "name": "Proximal phalanx of left third toe"},
-        {"fj": "FJ3312", "name": "Proximal phalanx of left fourth toe"},
-        {"fj": "FJ3313", "name": "Proximal phalanx of left index finger"},
-        {"fj": "FJ3314", "name": "Proximal phalanx of left little finger"},
-        {"fj": "FJ3315", "name": "Proximal phalanx of left little toe"},
-        {"fj": "FJ3316", "name": "Proximal phalanx of left middle finger"},
-        {"fj": "FJ3317", "name": "Proximal phalanx of left ring finger"},
-        {"fj": "FJ3318", "name": "Proximal phalanx of left thumb"},
-        {"fj": "FJ3319", "name": "Proximal phalanx of right second toe"},
-        {"fj": "FJ3320", "name": "Proximal phalanx of right third toe"},
-        {"fj": "FJ3321", "name": "Proximal phalanx of right fourth toe"},
-        {"fj": "FJ3322", "name": "Proximal phalanx of right index finger"},
-        {"fj": "FJ3323", "name": "Proximal phalanx of right little finger"},
-        {"fj": "FJ3324", "name": "Proximal phalanx of right little toe"},
-        {"fj": "FJ3325", "name": "Proximal phalanx of right middle finger"},
-        {"fj": "FJ3326", "name": "Proximal phalanx of right ring finger"},
-        {"fj": "FJ3327", "name": "Proximal phalanx of right thumb"},
-        {"fj": "FJ3328", "name": "Proximal phalanx of left second toe"},
-        {"fj": "FJ3329", "name": "Proximal phalanx of left big toe"},
-        {"fj": "FJ3349", "name": "Right radius"},
-        {"fj": "FJ3350", "name": "Right first metacarpal bone"},
-        {"fj": "FJ3351", "name": "Right first metatarsal bone"},
-        {"fj": "FJ3352", "name": "Right second metacarpal bone"},
-        {"fj": "FJ3353", "name": "Right second metatarsal bone"},
-        {"fj": "FJ3354", "name": "Right third metacarpal bone"},
-        {"fj": "FJ3355", "name": "Right third metatarsal bone"},
-        {"fj": "FJ3356", "name": "Right fourth metacarpal bone"},
-        {"fj": "FJ3357", "name": "Right fourth metatarsal bone"},
-        {"fj": "FJ3358", "name": "Right fifth metacarpal bone"},
-        {"fj": "FJ3359", "name": "Right fifth metatarsal bone"},
-        {"fj": "FJ3360", "name": "Right calcaneus"},
-        {"fj": "FJ3361", "name": "Right capitate"},
-        {"fj": "FJ3364", "name": "Right cuboid bone"},
-        {"fj": "FJ3365", "name": "Right femur"},
-        {"fj": "FJ3366", "name": "Right fibula"},
-        {"fj": "FJ3367", "name": "Right hamate"},
-        {"fj": "FJ3368", "name": "Right humerus"},
-        {"fj": "FJ3370", "name": "Right intermediate cuneiform bone"},
-        {"fj": "FJ3372", "name": "Sesamoid bone of right foot"},
-        {"fj": "FJ3373", "name": "Right lateral cuneiform bone"},
-        {"fj": "FJ3374", "name": "Right lunate"},
-        {"fj": "FJ3376", "name": "Sesamoid bone of right foot"},
-        {"fj": "FJ3377", "name": "Right medial cuneiform bone"},
-        {"fj": "FJ3381", "name": "Right patella"},
-        {"fj": "FJ3382", "name": "Right pisiform"},
-        {"fj": "FJ3383", "name": "Right scaphoid"},
-        {"fj": "FJ3385", "name": "Right talus"},
-        {"fj": "FJ3387", "name": "Right tibia"},
-        {"fj": "FJ3388", "name": "Right trapezium"},
-        {"fj": "FJ3389", "name": "Right trapezoid"},
-        {"fj": "FJ3390", "name": "Right triquetral"},
-        {"fj": "FJ3391", "name": "Right ulna"}
+        {
+          "fj": "FJ3179",
+          "name": "Distal phalanx of left second toe"
+        },
+        {
+          "fj": "FJ3180",
+          "name": "Distal phalanx of left third toe"
+        },
+        {
+          "fj": "FJ3181",
+          "name": "Distal phalanx of left fourth toe"
+        },
+        {
+          "fj": "FJ3182",
+          "name": "Distal phalanx of left big toe"
+        },
+        {
+          "fj": "FJ3183",
+          "name": "Distal phalanx of left index finger"
+        },
+        {
+          "fj": "FJ3184",
+          "name": "Distal phalanx of left little finger"
+        },
+        {
+          "fj": "FJ3185",
+          "name": "Distal phalanx of left little toe"
+        },
+        {
+          "fj": "FJ3186",
+          "name": "Distal phalanx of left middle finger"
+        },
+        {
+          "fj": "FJ3187",
+          "name": "Distal phalanx of left ring finger"
+        },
+        {
+          "fj": "FJ3188",
+          "name": "Distal phalanx of left thumb"
+        },
+        {
+          "fj": "FJ3189",
+          "name": "Distal phalanx of right second toe"
+        },
+        {
+          "fj": "FJ3190",
+          "name": "Distal phalanx of right third toe"
+        },
+        {
+          "fj": "FJ3191",
+          "name": "Distal phalanx of right fourth toe"
+        },
+        {
+          "fj": "FJ3192",
+          "name": "Distal phalanx of right big toe"
+        },
+        {
+          "fj": "FJ3193",
+          "name": "Distal phalanx of right index finger"
+        },
+        {
+          "fj": "FJ3194",
+          "name": "Distal phalanx of right little finger"
+        },
+        {
+          "fj": "FJ3195",
+          "name": "Distal phalanx of right little toe"
+        },
+        {
+          "fj": "FJ3196",
+          "name": "Distal phalanx of right middle finger"
+        },
+        {
+          "fj": "FJ3197",
+          "name": "Distal phalanx of right ring finger"
+        },
+        {
+          "fj": "FJ3198",
+          "name": "Distal phalanx of right thumb"
+        },
+        {
+          "fj": "FJ3240",
+          "name": "Left first metacarpal bone"
+        },
+        {
+          "fj": "FJ3241",
+          "name": "Left first metatarsal bone"
+        },
+        {
+          "fj": "FJ3243",
+          "name": "Left second metacarpal bone"
+        },
+        {
+          "fj": "FJ3244",
+          "name": "Left second metatarsal bone"
+        },
+        {
+          "fj": "FJ3246",
+          "name": "Left third metacarpal bone"
+        },
+        {
+          "fj": "FJ3247",
+          "name": "Left third metatarsal bone"
+        },
+        {
+          "fj": "FJ3249",
+          "name": "Left fourth metacarpal bone"
+        },
+        {
+          "fj": "FJ3250",
+          "name": "Left fourth metatarsal bone"
+        },
+        {
+          "fj": "FJ3252",
+          "name": "Left fifth metacarpal bone"
+        },
+        {
+          "fj": "FJ3253",
+          "name": "Left fifth metatarsal bone"
+        },
+        {
+          "fj": "FJ3256",
+          "name": "Left calcaneus"
+        },
+        {
+          "fj": "FJ3257",
+          "name": "Left capitate"
+        },
+        {
+          "fj": "FJ3258",
+          "name": "Left cuboid bone"
+        },
+        {
+          "fj": "FJ3259",
+          "name": "Left femur"
+        },
+        {
+          "fj": "FJ3260",
+          "name": "Left fibula"
+        },
+        {
+          "fj": "FJ3261",
+          "name": "Left hamate"
+        },
+        {
+          "fj": "FJ3262",
+          "name": "Left humerus"
+        },
+        {
+          "fj": "FJ3264",
+          "name": "Left intermediate cuneiform bone"
+        },
+        {
+          "fj": "FJ3266",
+          "name": "Sesamoid bone of left foot"
+        },
+        {
+          "fj": "FJ3267",
+          "name": "Left lateral cuneiform bone"
+        },
+        {
+          "fj": "FJ3268",
+          "name": "Left lunate"
+        },
+        {
+          "fj": "FJ3270",
+          "name": "Sesamoid bone of left foot"
+        },
+        {
+          "fj": "FJ3271",
+          "name": "Left medial cuneiform bone"
+        },
+        {
+          "fj": "FJ3275",
+          "name": "Left patella"
+        },
+        {
+          "fj": "FJ3276",
+          "name": "Left pisiform"
+        },
+        {
+          "fj": "FJ3277",
+          "name": "Left radius"
+        },
+        {
+          "fj": "FJ3278",
+          "name": "Left scaphoid"
+        },
+        {
+          "fj": "FJ3280",
+          "name": "Left talus"
+        },
+        {
+          "fj": "FJ3282",
+          "name": "Left tibia"
+        },
+        {
+          "fj": "FJ3283",
+          "name": "Left trapezium"
+        },
+        {
+          "fj": "FJ3284",
+          "name": "Left trapezoid"
+        },
+        {
+          "fj": "FJ3285",
+          "name": "Left triquetral"
+        },
+        {
+          "fj": "FJ3286",
+          "name": "Left ulna"
+        },
+        {
+          "fj": "FJ3291",
+          "name": "Middle phalanx of left ring finger"
+        },
+        {
+          "fj": "FJ3292",
+          "name": "Middle phalanx of right ring finger"
+        },
+        {
+          "fj": "FJ3293",
+          "name": "Middle phalanx of left second toe"
+        },
+        {
+          "fj": "FJ3294",
+          "name": "Middle phalanx of left third toe"
+        },
+        {
+          "fj": "FJ3295",
+          "name": "Middle phalanx of left fourth toe"
+        },
+        {
+          "fj": "FJ3296",
+          "name": "Middle phalanx of left index finger"
+        },
+        {
+          "fj": "FJ3297",
+          "name": "Middle phalanx of left little finger"
+        },
+        {
+          "fj": "FJ3298",
+          "name": "Middle phalanx of left little toe"
+        },
+        {
+          "fj": "FJ3299",
+          "name": "Middle phalanx of left middle finger"
+        },
+        {
+          "fj": "FJ3300",
+          "name": "Middle phalanx of right second toe"
+        },
+        {
+          "fj": "FJ3301",
+          "name": "Middle phalanx of right third toe"
+        },
+        {
+          "fj": "FJ3302",
+          "name": "Middle phalanx of right fourth toe"
+        },
+        {
+          "fj": "FJ3303",
+          "name": "Middle phalanx of right index finger"
+        },
+        {
+          "fj": "FJ3304",
+          "name": "Middle phalanx of right little finger"
+        },
+        {
+          "fj": "FJ3305",
+          "name": "Middle phalanx of right little toe"
+        },
+        {
+          "fj": "FJ3306",
+          "name": "Middle phalanx of right middle finger"
+        },
+        {
+          "fj": "FJ3307",
+          "name": "Navicular bone of left foot"
+        },
+        {
+          "fj": "FJ3308",
+          "name": "Navicular bone of right foot"
+        },
+        {
+          "fj": "FJ3310",
+          "name": "Proximal phalanx of right big toe"
+        },
+        {
+          "fj": "FJ3311",
+          "name": "Proximal phalanx of left third toe"
+        },
+        {
+          "fj": "FJ3312",
+          "name": "Proximal phalanx of left fourth toe"
+        },
+        {
+          "fj": "FJ3313",
+          "name": "Proximal phalanx of left index finger"
+        },
+        {
+          "fj": "FJ3314",
+          "name": "Proximal phalanx of left little finger"
+        },
+        {
+          "fj": "FJ3315",
+          "name": "Proximal phalanx of left little toe"
+        },
+        {
+          "fj": "FJ3316",
+          "name": "Proximal phalanx of left middle finger"
+        },
+        {
+          "fj": "FJ3317",
+          "name": "Proximal phalanx of left ring finger"
+        },
+        {
+          "fj": "FJ3318",
+          "name": "Proximal phalanx of left thumb"
+        },
+        {
+          "fj": "FJ3319",
+          "name": "Proximal phalanx of right second toe"
+        },
+        {
+          "fj": "FJ3320",
+          "name": "Proximal phalanx of right third toe"
+        },
+        {
+          "fj": "FJ3321",
+          "name": "Proximal phalanx of right fourth toe"
+        },
+        {
+          "fj": "FJ3322",
+          "name": "Proximal phalanx of right index finger"
+        },
+        {
+          "fj": "FJ3323",
+          "name": "Proximal phalanx of right little finger"
+        },
+        {
+          "fj": "FJ3324",
+          "name": "Proximal phalanx of right little toe"
+        },
+        {
+          "fj": "FJ3325",
+          "name": "Proximal phalanx of right middle finger"
+        },
+        {
+          "fj": "FJ3326",
+          "name": "Proximal phalanx of right ring finger"
+        },
+        {
+          "fj": "FJ3327",
+          "name": "Proximal phalanx of right thumb"
+        },
+        {
+          "fj": "FJ3328",
+          "name": "Proximal phalanx of left second toe"
+        },
+        {
+          "fj": "FJ3329",
+          "name": "Proximal phalanx of left big toe"
+        },
+        {
+          "fj": "FJ3349",
+          "name": "Right radius"
+        },
+        {
+          "fj": "FJ3350",
+          "name": "Right first metacarpal bone"
+        },
+        {
+          "fj": "FJ3351",
+          "name": "Right first metatarsal bone"
+        },
+        {
+          "fj": "FJ3352",
+          "name": "Right second metacarpal bone"
+        },
+        {
+          "fj": "FJ3353",
+          "name": "Right second metatarsal bone"
+        },
+        {
+          "fj": "FJ3354",
+          "name": "Right third metacarpal bone"
+        },
+        {
+          "fj": "FJ3355",
+          "name": "Right third metatarsal bone"
+        },
+        {
+          "fj": "FJ3356",
+          "name": "Right fourth metacarpal bone"
+        },
+        {
+          "fj": "FJ3357",
+          "name": "Right fourth metatarsal bone"
+        },
+        {
+          "fj": "FJ3358",
+          "name": "Right fifth metacarpal bone"
+        },
+        {
+          "fj": "FJ3359",
+          "name": "Right fifth metatarsal bone"
+        },
+        {
+          "fj": "FJ3360",
+          "name": "Right calcaneus"
+        },
+        {
+          "fj": "FJ3361",
+          "name": "Right capitate"
+        },
+        {
+          "fj": "FJ3364",
+          "name": "Right cuboid bone"
+        },
+        {
+          "fj": "FJ3365",
+          "name": "Right femur"
+        },
+        {
+          "fj": "FJ3366",
+          "name": "Right fibula"
+        },
+        {
+          "fj": "FJ3367",
+          "name": "Right hamate"
+        },
+        {
+          "fj": "FJ3368",
+          "name": "Right humerus"
+        },
+        {
+          "fj": "FJ3370",
+          "name": "Right intermediate cuneiform bone"
+        },
+        {
+          "fj": "FJ3372",
+          "name": "Sesamoid bone of right foot"
+        },
+        {
+          "fj": "FJ3373",
+          "name": "Right lateral cuneiform bone"
+        },
+        {
+          "fj": "FJ3374",
+          "name": "Right lunate"
+        },
+        {
+          "fj": "FJ3376",
+          "name": "Sesamoid bone of right foot"
+        },
+        {
+          "fj": "FJ3377",
+          "name": "Right medial cuneiform bone"
+        },
+        {
+          "fj": "FJ3381",
+          "name": "Right patella"
+        },
+        {
+          "fj": "FJ3382",
+          "name": "Right pisiform"
+        },
+        {
+          "fj": "FJ3383",
+          "name": "Right scaphoid"
+        },
+        {
+          "fj": "FJ3385",
+          "name": "Right talus"
+        },
+        {
+          "fj": "FJ3387",
+          "name": "Right tibia"
+        },
+        {
+          "fj": "FJ3388",
+          "name": "Right trapezium"
+        },
+        {
+          "fj": "FJ3389",
+          "name": "Right trapezoid"
+        },
+        {
+          "fj": "FJ3390",
+          "name": "Right triquetral"
+        },
+        {
+          "fj": "FJ3391",
+          "name": "Right ulna"
+        }
       ]
     }
   ]
