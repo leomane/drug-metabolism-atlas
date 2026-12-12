@@ -246,6 +246,20 @@ text fit by arithmetic on its font size; bound its box. To see what CI
 sees, run the checks with the headless shell and
 `--font-render-hinting=full`. All 14 pass both ways.
 
+**CI also found a fault in a check.** One of the two runs of `3445967`, a
+commit that changed words only, failed the touch check: the tapped button
+was not counted as hovered. The check tapped Next and read `:hover` once.
+Measured here in both browsers, the click arrives with the button hovered,
+within a few milliseconds the browser moves hover to whatever lies under
+its unseen mouse pointer, and 200 to 300 ms later it counts the tapped
+button as hovered again, for good. The one read usually came after that
+window; on a slow runner (8.9 minutes for the run, not 5.4) it came inside
+it. The check now waits for one look in which the button is both hovered
+and drawn as at rest (`522aad4`). The app was not at fault, and the fault
+the check exists for, a button left lit after a tap, is still caught. The
+rule is the one the picture check already left: wait for a state, never
+read once what the browser settles later.
+
 **Second simplification pass** (phone task 4). Tasks 1 to 3 added about
 1,300 lines, more than half of them tests. Read through once more for
 repeats, dead code and needless complexity, they gave up only small
