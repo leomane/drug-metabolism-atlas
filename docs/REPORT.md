@@ -3,8 +3,8 @@
 Drug Metabolism Atlas, Step 2 (the codeine journey). Branch
 `claude/project-thread-moqpn3`, 11 and 12 December 2026.
 
-Step 2 is built and checked. It has not been previewed: the preview waits
-for Tony's word. A dose of codeine now travels through the hero body in
+Step 2 is built, checked and deployed to a preview channel (see Preview,
+below). A dose of codeine now travels through the hero body in
 nine steps, from the oesophagus to the brain and the kidneys, along a line
 built from the body's own meshes. Each step has a caption and links to the
 sources behind it. The journey plays by itself at a pace set for reading
@@ -12,8 +12,8 @@ and stops at the liver, where a bar drawn to scale shows what the dose
 becomes: about 60% codeine-6-glucuronide, 5 to 10% morphine, 5 to 10%
 norcodeine, and a remainder the sources do not assign, which gets a band
 with no number on it. Codeine and morphine are drawn side by side with the
-one group that differs marked. A first visit transfers 2.95 MB of the 5 MB
-budget.
+one group that differs marked. A first visit to the step2 preview
+transfers 2.23 MB of the 5 MB budget.
 
 One rule governs all of it, and it is written in `data/codeine.json`: if a
 value is not in that file with a source, the app does not show it. A claim
@@ -32,19 +32,30 @@ without a source fails the tests, and so fails CI.
 | Review | Fable 5.2 re-read every claim against its source and the code against its tests. See "What the review changed". | `data/codeine.json`, `src/journey/player.ts` | 16 new tests on the clock | `3f12e98` |
 | 7. Check it in a browser | Six Playwright checks on the production build: it plays, leaves each step up long enough to read, stops at the fork and plays again; every step says what the data file says; the fork is to scale; nothing moves under reduced motion; it fits a phone; and the picture agrees with the words, by counting coral, teal and warm-white pixels in a screenshot. | `e2e/journey.spec.ts` | Ten deliberate faults, each caught | `aa84b3e` |
 | 8. Report and tidy | This report and the simplification pass below. | `docs/REPORT.md` | Fifteen more deliberate faults, each caught | `2085aa8` |
+| Show it | Preview channel `step2`, deployed from Tony's PC on his word. | none | Checks below | |
+
+**Preview.** https://drug-metabolism-atlas--step2-1y0cxjfn.web.app, from
+`ea2bfb6`, deployed on 11 December 2026 and expiring on 18 December 2026.
+On it: `/` and `/drug/codeine` return 200 HTML; the GLB comes back as
+`model/gltf-binary` with brotli and `public, max-age=31536000, immutable`;
+a missing `.glb` or `.js` is a 404; `/anatomy/LICENSE` is `text/plain`;
+both structure drawings come back as `image/svg+xml`. The seven Playwright
+checks pass against it, run from Tony's PC in 3.1 minutes. The live site
+was not touched.
 
 ## Measurements
 
 | What | Result |
 | --- | --- |
 | Hero body GLB | 2,592,624 bytes, 25 parts, 566,122 triangles |
-| First visit, `vite preview` (GLB uncompressed) | 2.95 MB in 8 requests (budget 5 MB; Step 1 was 2.90 MB) |
+| First visit, step2 preview | 2.23 MB in 8 requests (budget 5 MB; Step 1 was 2.19 MB). The GLB is 1.93 MB of it. |
+| First visit, `vite preview` (GLB uncompressed) | 2.95 MB in 8 requests (Step 1 was 2.90 MB) |
 | Script the page loads up front | 62.51 kB minified, 24.04 kB gzip. It includes the data file (34 kB on disk) and the path (9 kB). A Playwright check fails over 150 kB. |
 | Scene code chunk | 1,048.64 kB minified, 289.40 kB gzip |
 | The path | 131 points in three paths, 9,180 bytes |
 | The two structure drawings | 13.8 kB and 13.4 kB, loaded only when the fork is reached |
 | Drawn each frame | 37 draw calls, 574k triangles (Step 1: 20 and 560k). The line and the dose are 9 tubes and 2 spheres. |
-| First frame with the body | 0.9 to 1.0 s, headless and software-rendered. Frame rate on a real GPU has not been measured in Step 2; that is for the preview. |
+| First frame with the body | 0.9 to 1.0 s, headless and software-rendered. Frame rate on a real GPU has not been measured in Step 2; that is for Tony to judge on the preview. |
 | The journey, played through | 36 s to the fork, where it waits, then 62 s to the end, at 200 words a minute |
 | Tests | 126 Vitest, 42 pytest, 7 Playwright (3.0 minutes) |
 
@@ -156,9 +167,10 @@ gives them a shape to fit:
 
 ## Known limits, carried forward
 
-- **Not yet seen on a real GPU.** Every check in Step 2 drew in software.
-  Frame rate, and whether the reading pace feels right, are for the
-  preview.
+- **Not yet judged on a real GPU.** No check in Step 2 measured frame
+  rate on real hardware, and nobody has yet watched the journey at its
+  reading pace. Both are for Tony on the preview (`?stats` shows the frame
+  rate).
 - **Three things are Tony's call:** the reading pace; whether a step shows
   a progress cue while it rests; and that the thesis sentence in the data
   file appears nowhere on screen.
