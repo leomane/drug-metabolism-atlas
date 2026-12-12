@@ -33,6 +33,7 @@ without a source fails the tests, and so fails CI.
 | 7. Check it in a browser | Six Playwright checks on the production build: it plays, leaves each step up long enough to read, stops at the fork and plays again; every step says what the data file says; the fork is to scale; nothing moves under reduced motion; it fits a phone; and the picture agrees with the words, by counting coral, teal and warm-white pixels in a screenshot. | `e2e/journey.spec.ts` | Ten deliberate faults, each caught | `aa84b3e` |
 | 8. Report and tidy | This report and the simplification pass below. | `docs/REPORT.md` | Fifteen more deliberate faults, each caught | `2085aa8` |
 | Show it | Preview channel `step2`, deployed from Tony's PC on his word. | none | Checks below | |
+| After the preview | Two changes Tony asked for on 12 December. While the journey plays, the bar of the step on show fills as that step's time runs, and the steps behind the dose stay lit, so a step at rest reads as counting. A lit organ is now drawn at full strength and in front of the organs around it, and the rest of the body steps back to 30% (it was 85% and 42%). | `src/journey/player.ts`, `src/scene/bodyLook.ts`, `src/scene/SceneView.tsx`, `src/index.css` | 10 new unit tests, the cue checked in the browser, 13 deliberate faults each caught | `b15ab33` |
 
 **Preview.** https://drug-metabolism-atlas--step2-1y0cxjfn.web.app, from
 `ea2bfb6`, deployed on 11 December 2026 and expiring on 18 December 2026.
@@ -57,7 +58,7 @@ was not touched.
 | Drawn each frame | 37 draw calls, 574k triangles (Step 1: 20 and 560k). The line and the dose are 9 tubes and 2 spheres. |
 | First frame with the body | 0.9 to 1.0 s, headless and software-rendered. Frame rate on a real GPU has not been measured in Step 2; that is for Tony to judge on the preview. |
 | The journey, played through | 36 s to the fork, where it waits, then 62 s to the end, at 200 words a minute |
-| Tests | 126 Vitest, 42 pytest, 7 Playwright (3.0 minutes) |
+| Tests | 136 Vitest, 42 pytest, 7 Playwright (3.2 minutes) |
 
 ## What the review changed
 
@@ -167,13 +168,17 @@ gives them a shape to fit:
 
 ## Known limits, carried forward
 
-- **Not yet judged on a real GPU.** No check in Step 2 measured frame
-  rate on real hardware, and nobody has yet watched the journey at its
-  reading pace. Both are for Tony on the preview (`?stats` shows the frame
-  rate).
-- **Three things are Tony's call:** the reading pace; whether a step shows
-  a progress cue while it rests; and that the thesis sentence in the data
-  file appears nowhere on screen.
+- **Frame rate is still unmeasured on real hardware.** Tony looked at the
+  step2 preview on 12 December and liked what he saw, but nobody has read
+  `?stats` on a real GPU, desktop or phone. The two changes made after the
+  preview have not been previewed themselves.
+- **Phones do not work yet.** On a phone-sized screen the title takes the
+  top quarter, and the step panel covers 46% of what is left, on top of
+  the gut, the liver and the kidneys. How to fix it is Tony's call and is
+  open. The Playwright check "fits a phone" proves only that nothing
+  overflows.
+- **Two things are still Tony's call:** the reading pace, and that the
+  thesis sentence in the data file appears nowhere on screen.
 - **The sex-differences block is not shown.** Liu 2021 was read in full.
   Park 2021, Trenaman 2021 and Niesters 2010 were read as abstracts and
   must be read in full first.
