@@ -15,6 +15,10 @@
  *   sheet that carries the step; the notes and the fork's figure are one
  *   tap away, and the figure waits for the dose to reach the liver; the
  *   organ list waits behind a button in the title's row;
+ * - on the narrowest phone nothing a step says is cut, and on a phone held
+ *   sideways the step stands beside the model instead of under it;
+ * - a finger is not a mouse: a tap may wobble, a swipe turns the body as far
+ *   as the same swipe does on a laptop, and no button stays lit once tapped;
  * - and the picture agrees with the words: the organ a step is about is the
  *   one that lights up, and the line grows as the dose travels.
  *
@@ -119,6 +123,14 @@ const cueIsFull = (page: Page) => expect.poll(async () => (await cue(page)).fill
 
 const onStep = (current: Locator, step: number, options?: { timeout: number }) =>
   expect(current).toHaveAttribute('data-step', String(step), options);
+
+/** How many frames the page has drawn since it opened, as openJourney's script counts them. */
+const framesDrawn = (page: Page) => page.evaluate(() => (window as unknown as { __frames: { drawn: number } }).__frames.drawn);
+/** Wait until the page has drawn this many more frames: the scene moves its camera on a frame, not on the event. */
+async function afterFrames(page: Page, frames: number): Promise<void> {
+  const least = (await framesDrawn(page)) + frames;
+  await page.waitForFunction((count) => (window as unknown as { __frames: { drawn: number } }).__frames.drawn >= count, least, SLOW);
+}
 
 test('plays by itself at a pace that can be read, stops at the fork, and plays again from the end', async ({ page }) => {
   test.setTimeout(300_000);
@@ -333,17 +345,28 @@ test('moves nothing by itself under reduced motion', async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
-/** A phone held upright, as its browser shows the page: the address bar and the toolbar take the rest. */
+/**
+ * A phone held upright, as its browser shows the page: the address bar and the toolbar take the rest.
+ * `model` is the least share of the screen's height the model keeps. The narrowest phone gives up a
+ * little of it, because its captions wrap onto more lines and the sheet is a line taller for them.
+ */
 const PHONES = [
-  { name: 'an iPhone', width: 390, height: 664 },
-  { name: 'a small Android phone', width: 360, height: 640 },
+  { name: 'an iPhone', width: 390, height: 664, model: 0.5 },
+  { name: 'a small Android phone', width: 360, height: 640, model: 0.5 },
+  { name: 'the narrowest phone', width: 320, height: 568, model: 0.45 },
+];
+const NARROWEST = PHONES[2];
+/** A phone on its side: too short to stack the model and the step, so they stand side by side. */
+const SIDEWAYS = [
+  { name: 'a phone', width: 844, height: 390 },
+  { name: 'a small phone', width: 568, height: 320 },
 ];
 const NOTED = ROUTE.find((step) => !step.fork && (step.part_note || step.agent_note))!;
 const box = async (locator: Locator) => (await locator.boundingBox())!;
 
 for (const phone of PHONES) {
   test(`on ${phone.name}, keeps the model clear of the sheet at every step`, async ({ page }) => {
-    await page.setViewportSize(phone);
+    await page.setViewportSize({ width: phone.width, height: phone.height });
     const errors = await openJourney(page);
     const { current, rail, controls } = panel(page);
 
@@ -380,7 +403,7 @@ for (const phone of PHONES) {
         };
       });
       expect(seen.canvasBottom, `step ${step.step}: the model's area ends above the sheet`).toBeLessThanOrEqual(seen.sheet.top + 1);
-      expect(seen.canvasHeight, `step ${step.step}: the model has at least half the screen`).toBeGreaterThanOrEqual(phone.height / 2);
+      expect(seen.canvasHeight, `step ${step.step}: the model keeps its share of the screen`).toBeGreaterThanOrEqual(phone.height * phone.model);
       expect(seen.sheet.left).toBeGreaterThanOrEqual(0);
       expect(seen.sheet.right).toBeLessThanOrEqual(phone.width);
       controlsAt.add(seen.controlsY);
@@ -400,7 +423,7 @@ for (const phone of PHONES) {
 }
 
 test('on a phone, puts the notes and the figure one tap away, and gives the screen back', async ({ page }) => {
-  await page.setViewportSize(PHONES[0]);
+  await page.setViewportSize({ width: PHONES[0].width, height: PHONES[0].height });
   const errors = await openJourney(page);
   const { current, rail, body, controls, back, next } = panel(page);
   const sheet = page.locator('.journey');
@@ -459,7 +482,7 @@ test('on a phone, puts the notes and the figure one tap away, and gives the scre
 });
 
 test('on a phone, keeps the organ list behind a button in the title row, and names the part picked', async ({ page }) => {
-  await page.setViewportSize(PHONES[1]); // the narrower one, where the title and the button have least room
+  await page.setViewportSize({ width: NARROWEST.width, height: NARROWEST.height }); // where the title and the button have least room
   // Without motion nothing plays, so the only things that change are the ones pressed here.
   await page.emulateMedia({ reducedMotion: 'reduce' });
   const errors = await openJourney(page);
@@ -497,7 +520,7 @@ test('on a phone, keeps the organ list behind a button in the title row, and nam
   const [out, below] = [await box(list), await box(sheet)];
   expect(out.y + out.height, 'the list ends above the sheet').toBeLessThanOrEqual(below.y);
   expect(out.x).toBeGreaterThanOrEqual(0);
-  expect(out.x + out.width).toBeLessThanOrEqual(PHONES[1].width);
+  expect(out.x + out.width).toBeLessThanOrEqual(NARROWEST.width);
   await entries.last().scrollIntoViewIfNeeded();
   await expect(entries.last()).toBeInViewport({ ratio: 1 });
 
@@ -540,6 +563,200 @@ test('on a phone, keeps the organ list behind a button in the title row, and nam
   await expect(toggle).toHaveText('Organs');
 
   expect(errors).toEqual([]);
+});
+
+for (const phone of SIDEWAYS) {
+  test(`on ${phone.name} held sideways, stands the step beside the model`, async ({ page }) => {
+    await page.setViewportSize({ width: phone.width, height: phone.height });
+    // Without motion nothing plays, so the only things that change are the ones pressed here.
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    const errors = await openJourney(page);
+    const { current, rail, body, controls } = panel(page);
+    const stage = page.locator('.stage');
+    const toggle = page.locator('.parts-toggle');
+    const list = page.locator('.parts');
+
+    // The title is the phone's slim one, and the page fits the screen both ways: nothing scrolls but the step's words.
+    const masthead = await box(page.locator('.masthead'));
+    expect(masthead.height).toBeLessThanOrEqual(44);
+    const fits = () =>
+      page.evaluate(() => {
+        const root = document.documentElement;
+        return root.scrollWidth <= root.clientWidth && root.scrollHeight <= root.clientHeight;
+      });
+    expect(await fits()).toBe(true);
+    // The credit is one line under the model, and stops where the model's area does.
+    const [credit, model] = [await box(page.locator('.stage-credit')), await box(page.locator('.stage-canvas'))];
+    expect(credit.height, 'the credit is one line').toBeLessThan(24);
+    expect(credit.x).toBeGreaterThanOrEqual(model.x);
+    expect(credit.x + credit.width, "the credit ends inside the model's area").toBeLessThanOrEqual(model.x + model.width);
+    expect(credit.y + credit.height).toBeLessThanOrEqual(phone.height);
+
+    // Every step, the fork too: the sheet stands to the right of the model's own area, in one place
+    // and at one size, with its notes and the fork's figure in it and nothing to tap to get them.
+    const sheets = new Set<string>();
+    const controlsAt = new Set<string>();
+    for (const step of ROUTE) {
+      await rail(step.step).click();
+      await onStep(current, step.step);
+      const seen = await page.evaluate(() => {
+        const rect = (selector: string) => document.querySelector(selector)!.getBoundingClientRect();
+        const edges = (r: DOMRect) => [r.left, r.top, r.right, r.bottom].map(Math.round);
+        const canvas = rect('.stage-canvas');
+        return {
+          canvas: { right: canvas.right, area: canvas.width * canvas.height },
+          sheet: edges(rect('.journey')),
+          controls: edges(rect('.journey-controls')),
+          notes: Array.from(document.querySelectorAll<HTMLElement>('.journey-note'), (note) => note.offsetHeight > 0),
+          toggleHeight: document.querySelector<HTMLElement>('.journey-toggle')?.offsetHeight ?? 0,
+          figure: document.querySelector('.fork-bar')?.getBoundingClientRect().toJSON() as DOMRect | undefined,
+        };
+      });
+      const [left, top, right, bottom] = seen.sheet;
+      expect(seen.canvas.right, `step ${step.step}: the model's area ends where the sheet begins`).toBeLessThanOrEqual(left + 1);
+      expect(seen.canvas.area, `step ${step.step}: the model keeps its share of the screen`).toBeGreaterThanOrEqual(phone.width * phone.height * 0.45);
+      expect(top).toBeGreaterThanOrEqual(masthead.y + masthead.height);
+      expect(right).toBeLessThanOrEqual(phone.width);
+      expect(bottom).toBeLessThanOrEqual(phone.height);
+      expect(seen.controls[3], `step ${step.step}: Back and Next are on the sheet`).toBeLessThanOrEqual(bottom);
+      sheets.add(seen.sheet.join(' '));
+      controlsAt.add(seen.controls.join(' '));
+      const noted = [step.part_note, step.agent_note].filter(Boolean).length;
+      // (The fork's figure carries a note of its own, so there may be more than the step's.)
+      expect(seen.notes.length, `step ${step.step}: its notes`).toBeGreaterThanOrEqual(noted);
+      expect(seen.notes, `step ${step.step}: every note is shown`).not.toContain(false);
+      expect(seen.toggleHeight, `step ${step.step}: no button to ask for them`).toBe(0);
+      if (step.fork) {
+        expect(seen.figure, 'the fork has its figure').toBeDefined();
+        expect(seen.figure!.height).toBeGreaterThan(0);
+        expect(seen.figure!.left, 'the figure is inside the sheet').toBeGreaterThanOrEqual(left);
+        expect(seen.figure!.right).toBeLessThanOrEqual(right);
+      }
+    }
+    expect([...sheets], 'the sheet is in one place, at one size, on every step').toHaveLength(1);
+    expect([...controlsAt], 'Back and Next are in one place on every step').toHaveLength(1);
+
+    // The fork's figure is longer than the sheet, so it scrolls there, and the buttons stay put.
+    await rail(FORK.step).click();
+    await onStep(current, FORK.step);
+    await body.evaluate((element) => element.scrollTo(0, element.scrollHeight));
+    await expect(page.locator('.journey-sources a').last()).toBeInViewport();
+    await expect(controls).toBeInViewport({ ratio: 1 });
+    expect(await fits()).toBe(true);
+
+    // The organ list is behind its button here too, and out it stays on the screen with every entry in reach.
+    await expect(toggle).toBeVisible();
+    await expect(list).toBeHidden();
+    await toggle.click();
+    await expect(list).toBeVisible();
+    const out = await box(list);
+    expect(out.x).toBeGreaterThanOrEqual(0);
+    expect(out.x + out.width).toBeLessThanOrEqual(phone.width);
+    expect(out.y).toBeGreaterThanOrEqual(masthead.y + masthead.height);
+    expect(out.y + out.height, 'the list ends on the screen').toBeLessThanOrEqual(phone.height);
+    const entries = list.locator('li button');
+    const heights = await entries.evaluateAll((buttons) => buttons.map((entry) => entry.getBoundingClientRect().height));
+    expect(Math.min(...heights)).toBeGreaterThanOrEqual(MIN_TARGET_PX);
+    await entries.last().scrollIntoViewIfNeeded();
+    await expect(entries.last()).toBeInViewport({ ratio: 1 });
+    await list.locator('[data-part="liver"]').click();
+    await expect(stage).toHaveAttribute('data-selected', 'liver');
+    await expect(list).toBeHidden();
+    await expect(toggle).toHaveText('Liver');
+
+    expect(errors).toEqual([]);
+  });
+}
+
+test.describe('with a finger', () => {
+  // A phone's own browser: it has touch and no hover, and lays the page out at the phone's width.
+  test.use({ viewport: { width: PHONES[0].width, height: PHONES[0].height }, hasTouch: true, isMobile: true });
+
+  test('takes a tap that wobbles for a tap and a swipe for a turn, and leaves no button lit', async ({ page }) => {
+    // Without motion the body stands still, and a turn shows on the next frame instead of easing in.
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    // The kind of pointer behind each press, as the page saw it.
+    await page.addInitScript(() => {
+      const presses: string[] = [];
+      Object.assign(window, { __presses: presses });
+      addEventListener('pointerdown', (event) => presses.push(event.pointerType), true);
+    });
+    const errors = await openJourney(page);
+    const { current, next } = panel(page);
+    const stage = page.locator('.stage');
+    const cdp = await page.context().newCDPSession(page);
+    type Point = [x: number, y: number];
+    /** Put fingers down, move them, or (with no points) lift them. */
+    const fingers = (type: 'touchStart' | 'touchMove' | 'touchEnd', points: Point[]) =>
+      cdp.send('Input.dispatchTouchEvent', { type, touchPoints: points.map(([x, y], id) => ({ x, y, id })) });
+
+    // The page behaves as an app under a finger: a second tap does not zoom it, a pull at its edge
+    // does not drag it or reload it, and on the model every gesture belongs to the scene.
+    const ways = await page.evaluate(() => {
+      const [root, model] = [getComputedStyle(document.documentElement), getComputedStyle(document.querySelector('.stage-canvas canvas')!)];
+      return { hover: matchMedia('(hover: hover)').matches, page: root.touchAction, edge: root.overscrollBehaviorY, model: model.touchAction };
+    });
+    expect(ways).toEqual({ hover: false, page: 'manipulation', edge: 'none', model: 'none' });
+
+    // A point on the liver as the body first stands. Seen from behind, the stomach is at that point.
+    const canvas = await box(page.locator('.stage-canvas'));
+    const liver: Point = [Math.round(canvas.x + canvas.width * 0.45), Math.round(canvas.y + canvas.height * 0.58)];
+    /** More than a mouse may move and still click (5 px), less than a finger may and still tap (10 px). */
+    const WOBBLE = 8;
+
+    // A finger rolls as it lifts: a press that ends 8 px from where it began is still a tap.
+    await fingers('touchStart', [liver]);
+    await fingers('touchMove', [[liver[0] + WOBBLE, liver[1]]]);
+    await fingers('touchEnd', []);
+    await expect(stage).toHaveAttribute('data-selected', 'liver');
+    await page.keyboard.press('Escape');
+    await expect(stage).not.toHaveAttribute('data-selected');
+    await afterFrames(page, 2);
+
+    // A swipe turns the body and does nothing else: it selects nothing and the page stays where it is.
+    // It turns it as far as the same swipe does in a laptop's window, where 560 px is one whole turn,
+    // though the model's area here is two thirds as tall. So four swipes of 140 px bring the front
+    // round again, and a tap where the liver was finds it. (Turning by the area's own height, as the
+    // controls do untold, these four would leave the body's back to the reader.)
+    const beside = canvas.y + 40; // level with the head, and to one side of it
+    for (let swipe = 0; swipe < 4; swipe += 1) {
+      await fingers('touchStart', [[100, beside]]);
+      for (let x = 120; x <= 240; x += 20) await fingers('touchMove', [[x, beside]]);
+      await fingers('touchEnd', []);
+    }
+    await afterFrames(page, 2);
+    await expect(stage).not.toHaveAttribute('data-selected');
+    expect(await page.evaluate(() => window.scrollX + window.scrollY)).toBe(0);
+    await page.touchscreen.tap(liver[0], liver[1]);
+    await expect(stage, 'after one whole turn the liver is where it was').toHaveAttribute('data-selected', 'liver');
+    await page.keyboard.press('Escape');
+    await expect(stage).not.toHaveAttribute('data-selected');
+    await afterFrames(page, 2);
+
+    // A mouse is steadier than a finger, so the same 8 px under a mouse is a drag, and selects nothing.
+    await page.mouse.move(liver[0], liver[1]);
+    await page.mouse.down();
+    await page.mouse.move(liver[0] + WOBBLE, liver[1]);
+    await page.mouse.up();
+    expect(await page.evaluate(() => (window as unknown as { __presses: string[] }).__presses)).toEqual([...Array<string>(6).fill('touch'), 'mouse']);
+    await expect(stage).not.toHaveAttribute('data-selected');
+
+    // A phone goes on "hovering" over the last thing tapped. Next, tapped, looks as it did before:
+    // lit while the finger is on it and not after, or it would read as switched on.
+    const look = () =>
+      next.evaluate((button) => {
+        const style = getComputedStyle(button);
+        return [style.color, style.backgroundColor, style.borderTopColor].join(' ');
+      });
+    const atRest = await look();
+    const target = await box(next);
+    await page.touchscreen.tap(target.x + target.width / 2, target.y + target.height / 2);
+    await onStep(current, 2);
+    expect(await next.evaluate((button) => button.matches(':hover')), 'the browser counts the tapped button as hovered').toBe(true);
+    await expect.poll(look, { message: 'Next, tapped, looks as it did at rest' }).toBe(atRest);
+
+    expect(errors).toEqual([]);
+  });
 });
 
 interface Colours {
@@ -637,8 +854,7 @@ test('lights the organ each step is about, and grows the line as the dose travel
     .toBeLessThan(last.line / 2); // the frame that showed the whole route has gone
   expect(rest.line).toBeGreaterThan(first.line);
   await page.emulateMedia({ reducedMotion: 'no-preference' });
-  const framesDrawn = () => page.evaluate(() => (window as unknown as { __frames: { drawn: number } }).__frames.drawn);
-  const [framesBefore, setOff] = [await framesDrawn(), Date.now()];
+  const [framesBefore, setOff] = [await framesDrawn(page), Date.now()];
   await rail(4).click();
   await onStep(current, 4);
   // Nothing reads the picture while the dose travels. One CI run read it over and over for 45 s and
@@ -649,7 +865,7 @@ test('lights the organ each step is about, and grows the line as the dose travel
     .locator('.stage[data-dose="arrived"]')
     .waitFor({ state: 'attached', ...SLOW })
     .then(() => true, () => false);
-  const drawn = `${(await framesDrawn()) - framesBefore} frames drawn in ${((Date.now() - setOff) / 1000).toFixed(0)} s, page errors: ${JSON.stringify(errors)}`;
+  const drawn = `${(await framesDrawn(page)) - framesBefore} frames drawn in ${((Date.now() - setOff) / 1000).toFixed(0)} s, page errors: ${JSON.stringify(errors)}`;
   expect(arrived, `the dose reaches the end of step 4 (${drawn})`).toBe(true);
   // The stretch to the liver adds about 115 warm-white pixels by its end, and none if the dose stays put.
   await expect

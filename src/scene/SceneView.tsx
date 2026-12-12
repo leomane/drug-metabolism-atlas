@@ -81,6 +81,12 @@ function statsLines(stats: FrameStats): string[] {
  * list and the sheet, since the model is then the thing to look at. Escape
  * or a press anywhere else puts the list away too.
  *
+ * A phone on its side has no height to stack the two, so the sheet stands
+ * beside the model at full height, with its notes and the fork's figure
+ * always shown as in a wide window. All of this is the stylesheet's doing:
+ * this component keeps one state for the sheet and one for the list, and
+ * the arrangement that needs neither ignores it.
+ *
  * The stage says what state the scene is in, for a stylesheet or a check to
  * read: which renderer drew it, whether the body is in, which part is
  * selected, and whether the dose is still travelling the step's stretch or

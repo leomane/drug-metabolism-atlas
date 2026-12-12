@@ -37,7 +37,16 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { type Glass, HUES, drawOrder, glassMaterial, partLook } from './bodyLook';
 import { JourneyPlayer, type JourneyState } from '../journey/player';
 import { accentsOf, journeySteps } from '../journey/steps';
-import { type Orbit, approach, easeInOutCubic, fitDistance, lerpOrbit, listOrder } from './cameraMath';
+import {
+  type Orbit,
+  approach,
+  easeInOutCubic,
+  fitDistance,
+  lerpOrbit,
+  listOrder,
+  rotateSpeedFor,
+  tapSlop,
+} from './cameraMath';
 import { type PartKind, loadHeroBody } from './heroBody';
 import { type RouteLine, buildRouteLine } from './routeLine';
 import { FrameMeter, type FrameWindow, MARKS } from './timing';
@@ -132,8 +141,6 @@ const AUTO_ROTATE_SPEED = 1.2;
 const EASE_SECONDS = 0.9;
 /** Time constant of the highlight and fade transitions, in seconds. */
 const LOOK_SECONDS = 0.1;
-/** A press that moves less than this, in CSS pixels, is a click, not a drag. */
-const CLICK_SLOP_PX = 5;
 /** With the pointer resting, re-check what is under it this often (the view may be turning). */
 const PICK_INTERVAL_MS = 120;
 
@@ -368,7 +375,7 @@ export class GlassScene {
       'pointermove',
       (event) => {
         const start = this.pressStart;
-        if (this.pressed.size > 1 || (start && Math.hypot(event.clientX - start.x, event.clientY - start.y) >= CLICK_SLOP_PX)) {
+        if (this.pressed.size > 1 || (start && movedFrom(start, event) >= tapSlop(event.pointerType))) {
           this.atHome = false;
           this.pressStart = null;
         }
@@ -396,7 +403,7 @@ export class GlassScene {
       this.pressStart = null;
       canvas.style.cursor = this.pointerHover ? 'pointer' : 'grab';
       if (event.type !== 'pointerup' || !start) return;
-      if (Math.hypot(event.clientX - start.x, event.clientY - start.y) >= CLICK_SLOP_PX) {
+      if (movedFrom(start, event) >= tapSlop(event.pointerType)) {
         this.atHome = false;
         return;
       }
@@ -465,6 +472,7 @@ export class GlassScene {
     this.camera.aspect = width / height;
     this.camera.updateProjectionMatrix();
     this.controls.maxDistance = fitDistance(this.bodySize, FOV_DEG, this.camera.aspect, FULL_BODY_MARGIN);
+    this.controls.rotateSpeed = rotateSpeedFor(height); // a swipe turns the body no further on a phone's short stage
     // At home the torso stays framed as the stage changes shape.
     if (this.atHome && !this.tween) {
       const orbit = this.currentOrbit();
@@ -665,6 +673,11 @@ export class GlassScene {
     const { drawCalls, triangles } = this.renderer.info.render; // this frame's counts
     onStats({ ...frames, drawCalls, triangles, firstBodyFrameMs: this.firstBodyFrameMs });
   }
+}
+
+/** How far a pointer has moved from where it was pressed, in CSS pixels. */
+function movedFrom(start: { x: number; y: number }, event: PointerEvent): number {
+  return Math.hypot(event.clientX - start.x, event.clientY - start.y);
 }
 
 function cssHex(hex: number | undefined): string {

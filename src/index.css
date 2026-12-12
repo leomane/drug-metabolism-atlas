@@ -29,11 +29,27 @@ body,
   height: 100%;
 }
 
+/* Touch. A quick second tap on Next is a second tap, not a zoom; the page has
+   nothing to scroll, so a pull on it should not reload it or rubber-band; and
+   the buttons show their own pressed look, so the browser's grey flash is off.
+   Pinching the page to enlarge it still works. */
+html {
+  touch-action: manipulation;
+  overscroll-behavior: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
 body {
   background: var(--bg);
   color: var(--ink);
   font-family: var(--font-head);
   -webkit-font-smoothing: antialiased;
+}
+
+/* A long press on a control is a press, not the start of a text selection. */
+button {
+  -webkit-user-select: none;
+  user-select: none;
 }
 
 .shell {
@@ -229,7 +245,16 @@ body {
   cursor: pointer;
 }
 
-.parts button:hover,
+/* Lit under a pointer that can hover, while pressed, and when the model says the pointer is on
+   the part. A finger cannot hover: on a touch screen the look would stick to the last entry pressed,
+   which is why each hover look in this file is asked for only where hovering exists. */
+@media (hover: hover) {
+  .parts button:hover {
+    color: var(--ink);
+  }
+}
+
+.parts button:active,
 .parts button.is-hovered {
   color: var(--ink);
 }
@@ -392,7 +417,13 @@ body {
   background: rgba(232, 236, 241, 0.2);
 }
 
-.journey-rail button:hover::before {
+@media (hover: hover) {
+  .journey-rail button:hover::before {
+    background: rgba(232, 236, 241, 0.45);
+  }
+}
+
+.journey-rail button:active::before {
   background: rgba(232, 236, 241, 0.45);
 }
 
@@ -477,7 +508,14 @@ body {
   cursor: pointer;
 }
 
-.journey-controls button:hover:not(:disabled) {
+@media (hover: hover) {
+  .journey-controls button:hover:not(:disabled) {
+    color: var(--ink);
+    border-color: rgba(232, 236, 241, 0.4);
+  }
+}
+
+.journey-controls button:active:not(:disabled) {
   color: var(--ink);
   border-color: rgba(232, 236, 241, 0.4);
 }
@@ -736,17 +774,18 @@ body {
   color: var(--ink-dim);
 }
 
-/* Phones, and any window this narrow. The title shrinks to a line, the model
-   gets the room above a sheet of fixed height, and the sheet carries the step:
-   its caption and sources always, its notes or the fork's figure when opened.
-   The canvas stops where the sheet starts, so the organ a step lights is never
-   behind its own caption, and the scene frames the body in what is left. */
-@media (max-width: 720px) {
+/* Phones, and any window as small: narrow, or short and on its side. Three
+   blocks follow. The first is what a small screen needs either way up: the
+   title shrinks to a line, the organ list waits behind a button, and the step
+   is carried by a sheet with a background of its own. The second arranges
+   that upright, the sheet under the model. The third arranges it for a phone
+   on its side, the sheet beside the model.
+
+   The two arrangements never apply together. Upright is every narrow window
+   except a short one on its side, which is written out as "narrow and
+   portrait, or narrow and tall" so that it needs no `not`. */
+@media (max-width: 720px), (orientation: landscape) and (max-height: 500px) {
   .shell {
-    /* The sheet closed: the rail, a title, four lines of caption, the sources and the controls. */
-    --sheet: 14rem;
-    /* Under the sheet: the credit. */
-    --strip: 30px;
     --sheet-bg: #0e131a;
   }
 
@@ -772,12 +811,6 @@ body {
 
   .swatches {
     display: none;
-  }
-
-  .stage-canvas {
-    bottom: calc(var(--sheet) + var(--strip));
-    /* Soft at both ends: under the title, and where the legs meet the sheet. */
-    mask-image: linear-gradient(to bottom, transparent, #000 28px, #000 calc(100% - 24px), transparent);
   }
 
   /* The organ list waits behind a button in the title's row, which also names the part selected. */
@@ -828,7 +861,7 @@ body {
     outline-offset: 2px;
   }
 
-  /* Out, the list drops from that button over the model, and scrolls inside the model's area. */
+  /* Out, the list drops from that button and scrolls in the room it is given. */
   .parts {
     display: none;
     top: 4px;
@@ -836,7 +869,6 @@ body {
     left: auto;
     z-index: 3;
     transform: none;
-    max-height: calc(100% - var(--sheet) - var(--strip) - 8px);
     padding: 8px 6px;
     border: 1px solid rgba(232, 236, 241, 0.14);
     border-radius: 8px;
@@ -853,43 +885,21 @@ body {
   }
 
   .journey {
-    right: 8px;
-    left: 8px;
-    top: auto;
-    bottom: var(--strip);
-    width: auto;
-    height: var(--sheet);
-    max-height: none;
     transform: none;
+    max-height: none;
     padding: 4px 12px 10px;
     border-top: 1px solid rgba(232, 236, 241, 0.12);
     border-radius: 10px 10px 6px 6px;
     background: var(--sheet-bg);
   }
 
-  /* Opened, the sheet grows up over the model, as far as its words need. */
-  .journey[data-open] {
-    height: auto;
-    min-height: var(--sheet);
-    max-height: calc(100% - var(--strip) - 8px);
-  }
-
-  /* The fork's figure is the step, so it takes the whole stage. */
-  .journey[data-open]:has(.fork) {
-    top: 8px;
-    max-height: none;
-  }
-
-  .journey:not([data-open]) .journey-extra {
-    display: none;
-  }
-
   .journey-rail {
     margin-bottom: 0;
   }
 
-  /* The sheet's height is fixed, so its controls already stay put. Its words
-     get all the room between the rail and the controls, less a short fade. */
+  /* The sheet's height is fixed by its arrangement, so its controls already
+     stay put. Its words get all the room between the rail and the controls,
+     less a short fade. */
   .journey-body,
   .journey:has(.fork) .journey-body {
     flex: 1 1 auto;
@@ -897,7 +907,7 @@ body {
     mask-image: linear-gradient(to bottom, #000 calc(100% - 6px), transparent);
   }
 
-  /* The title and the button that opens the sheet stay in reach while the rest scrolls. */
+  /* The title, and upright the button that opens the sheet, stay in reach while the rest scrolls. */
   .journey-head {
     position: sticky;
     top: 0;
@@ -908,10 +918,6 @@ body {
   .journey h2 {
     margin: 0;
     font-size: 1.1rem;
-  }
-
-  .journey-toggle {
-    display: block;
   }
 
   .journey-caption {
@@ -944,6 +950,107 @@ body {
     bottom: 8px;
     font-size: min(0.7rem, 3vw);
     white-space: nowrap;
+  }
+}
+
+/* Upright. The model gets the room above a sheet of fixed height, and the
+   sheet carries the step: its caption and sources always, its notes or the
+   fork's figure when opened. The canvas stops where the sheet starts, so the
+   organ a step lights is never behind its own caption, and the scene frames
+   the body in what is left. */
+@media (max-width: 720px) and (orientation: portrait), (max-width: 720px) and (min-height: 500.02px) {
+  .shell {
+    /* The sheet closed: the rail, a title, four lines of caption, the sources and the controls. */
+    --sheet: 14rem;
+    /* Under the sheet: the credit. */
+    --strip: 30px;
+  }
+
+  .stage-canvas {
+    bottom: calc(var(--sheet) + var(--strip));
+    /* Soft at both ends: under the title, and where the legs meet the sheet. */
+    mask-image: linear-gradient(to bottom, transparent, #000 28px, #000 calc(100% - 24px), transparent);
+  }
+
+  /* The list stays inside the model's area, clear of the step's words and buttons. */
+  .parts {
+    max-height: calc(100% - var(--sheet) - var(--strip) - 8px);
+  }
+
+  .journey {
+    right: 8px;
+    left: 8px;
+    top: auto;
+    bottom: var(--strip);
+    width: auto;
+    height: var(--sheet);
+  }
+
+  /* Opened, the sheet grows up over the model, as far as its words need. */
+  .journey[data-open] {
+    height: auto;
+    min-height: var(--sheet);
+    max-height: calc(100% - var(--strip) - 8px);
+  }
+
+  /* The fork's figure is the step, so it takes the whole stage. */
+  .journey[data-open]:has(.fork) {
+    top: 8px;
+    max-height: none;
+  }
+
+  .journey:not([data-open]) .journey-extra {
+    display: none;
+  }
+
+  .journey-toggle {
+    display: block;
+  }
+}
+
+/* The narrowest phones, 320 px wide: one step's title takes two lines there
+   and another's caption five, so the sheet is a line taller. */
+@media (max-width: 339px) and (orientation: portrait), (max-width: 339px) and (min-height: 500.02px) {
+  .shell {
+    --sheet: 15rem;
+  }
+}
+
+/* On its side. There is no height to stack anything, so the sheet stands
+   beside the model at the stage's full height and the canvas stops where it
+   starts. With that much height the notes and the fork's figure fit in the
+   sheet and scroll there, as they do in a wide window, so nothing needs
+   opening and the button for it is not shown. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .shell {
+    /* The sheet's share of the width: enough for the fork's figure, and no more than the model can spare. */
+    --side: clamp(17rem, 44vw, 24rem);
+  }
+
+  .stage-canvas {
+    right: var(--side);
+    mask-image: linear-gradient(to bottom, transparent, #000 28px);
+  }
+
+  /* The list drops over the sheet, which leaves the model in view while a part is chosen. */
+  .parts {
+    max-height: calc(100% - 12px);
+  }
+
+  .journey {
+    top: 4px;
+    right: 8px;
+    bottom: 8px;
+    left: auto;
+    width: calc(var(--side) - 12px);
+    height: auto;
+  }
+
+  /* The credit lies over the foot of the model's area, as it does in a wide window,
+     and shrinks to stay inside that area's width rather than run on under the sheet. */
+  .stage-credit {
+    bottom: 6px;
+    font-size: min(0.7rem, calc((100vw - var(--side)) * 0.031));
   }
 }
 
