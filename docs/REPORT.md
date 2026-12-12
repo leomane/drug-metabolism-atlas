@@ -58,7 +58,7 @@ was not touched.
 | Drawn each frame | 37 draw calls, 574k triangles (Step 1: 20 and 560k). The line and the dose are 9 tubes and 2 spheres. |
 | First frame with the body | 0.9 to 1.0 s, headless and software-rendered. Frame rate on a real GPU has not been measured in Step 2; that is for Tony to judge on the preview. |
 | The journey, played through | 36 s to the fork, where it waits, then 62 s to the end, at 200 words a minute |
-| Tests | 143 Vitest, 42 pytest, 10 Playwright (about 4 minutes) |
+| Tests | 144 Vitest, 42 pytest, 10 Playwright (about 4 minutes) |
 
 ## What the review changed
 
@@ -185,6 +185,13 @@ gives them a shape to fit:
   Still to do: touch, phones under 360 px wide, landscape, and a look on a
   real phone. Neither task is on the preview yet, and nobody has measured
   frame rate on a phone.
+- **One browser check has failed once in CI for a reason not yet known.**
+  On one of the two runs of `a8e34c9` the picture check found the dose
+  standing at the start of step 4 for 45 s, with motion on. It has not
+  happened here. The check now waits for the page to say the dose has
+  arrived (`data-dose` on the stage) before it reads the picture, and
+  reports how many frames were drawn if it never does, so a second failure
+  would say whether the page stopped drawing or the journey stopped moving.
 - **Two things are still Tony's call:** the reading pace, and that the
   thesis sentence in the data file appears nowhere on screen.
 - **The sex-differences block is not shown.** Liu 2021 was read in full.
