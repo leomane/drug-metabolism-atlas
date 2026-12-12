@@ -267,11 +267,12 @@ measured width (11.4rem), which a longer title would have to change.
   `?stats` on a real GPU, desktop or phone. The two changes made after
   that look (the progress cue and the stronger lit organ) have been on the
   preview since; Tony has not yet said whether the lit organ is now right.
-- **The phone layout has not been under a finger.** It is on the step2
-  preview, and Tony's look at it on a real phone is the check that is
-  missing. What is known to be open:
-  - Touch was driven by an emulated phone in a headless browser. No finger
-    has been on it, and Safari on an iPhone has not been tried at all.
+- **The phone layout has had one look and no measurements.** Tony looked
+  at the mobile version on the step2 preview on 12 December and said it
+  looks good. Which phone and browser he used was not recorded. What is
+  known to be open:
+  - The automated touch checks drive an emulated phone in a headless
+    browser. Whether Safari on an iPhone has been tried is not known.
   - Nobody has measured frame rate on a phone.
   - Small parts are hard to hit with a finger, and some cannot be hit at
     all: at the first view on an iPhone nine parts each show under 350
