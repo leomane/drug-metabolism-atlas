@@ -191,15 +191,17 @@ gives them a shape to fit:
     button is lit while it is pressed, not for ever after.
   - *Phones 320 px wide.* One title takes two lines there and one caption
     five, which cut the sources off. The sheet is a line taller under
-    340 px and nothing is cut; the model keeps 47% of the screen.
+    340 px and nothing is cut; the model keeps 47% of the screen. The last
+    step's count also broke in two there ("Step 9 of" / "9") beside its
+    long label; the count now stays whole and the label wraps (`16ebb25`).
   - *A phone on its side* got either the wide window's 143 px title or a
     model 89 px tall. It now gets the slim title, the model on the left
     (about half the screen) and the step beside it at full height, with its
     notes and the fork's figure always shown.
 
   Four more browser checks cover it: the per-step check at 320 px, two
-  sideways sizes, and a touch check in an emulated phone. Of 22 deliberate
-  faults, 21 were caught. The other set a whole turn to 480 px of swipe
+  sideways sizes, and a touch check in an emulated phone. Of 23 deliberate
+  faults, 22 were caught. The other set a whole turn to 480 px of swipe
   instead of 560; the browser check tells a whole turn from a wrong one by
   what a tap finds afterwards, and it still found the liver. A unit test
   now states the turn in degrees and catches it.
