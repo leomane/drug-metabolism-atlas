@@ -58,7 +58,7 @@ was not touched.
 | Drawn each frame | 37 draw calls, 574k triangles (Step 1: 20 and 560k). The line and the dose are 9 tubes and 2 spheres. |
 | First frame with the body | 0.9 to 1.0 s, headless and software-rendered. Frame rate on a real GPU has not been measured in Step 2; that is for Tony to judge on the preview. |
 | The journey, played through | 36 s to the fork, where it waits, then 62 s to the end, at 200 words a minute |
-| Tests | 136 Vitest, 42 pytest, 7 Playwright (3.2 minutes) |
+| Tests | 138 Vitest, 42 pytest, 9 Playwright (about 4 minutes) |
 
 ## What the review changed
 
@@ -172,11 +172,16 @@ gives them a shape to fit:
   step2 preview on 12 December and liked what he saw, but nobody has read
   `?stats` on a real GPU, desktop or phone. The two changes made after the
   preview have not been previewed themselves.
-- **Phones do not work yet.** On a phone-sized screen the title takes the
-  top quarter, and the step panel covers 46% of what is left, on top of
-  the gut, the liver and the kidneys. How to fix it is Tony's call and is
-  open. The Playwright check "fits a phone" proves only that nothing
-  overflows.
+- **Phones are being rebuilt.** On the step2 preview the title takes the
+  top quarter of a phone's screen, and the step panel covers 46% of what
+  is left, on top of the gut, the liver and the kidneys. Tony chose a
+  bottom sheet on 12 December, built as four small tasks before Step 3.
+  The first is in (`886367f`): a one-line title, the model in its own area
+  above a sheet of fixed height (53% of an iPhone's screen, from 26%), and
+  a step's notes and the fork's figure one tap away. Still to do: the
+  organ list off the main screen, touch, phones under 360 px wide,
+  landscape, and a look on a real phone. Nobody has measured frame rate on
+  one.
 - **Two things are still Tony's call:** the reading pace, and that the
   thesis sentence in the data file appears nowhere on screen.
 - **The sex-differences block is not shown.** Liu 2021 was read in full.
