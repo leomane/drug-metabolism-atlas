@@ -12,8 +12,9 @@
  *   in reach however long the figure is;
  * - under reduced motion nothing moves by itself;
  * - on a phone the model keeps its own half of the screen, clear of the
- *   sheet that carries the step, and the notes and the fork's figure are
- *   one tap away;
+ *   sheet that carries the step; the notes and the fork's figure are one
+ *   tap away, and the figure waits for the dose to reach the liver; the
+ *   organ list waits behind a button in the title's row;
  * - and the picture agrees with the words: the organ a step is about is the
  *   one that lights up, and the line grows as the dose travels.
  *
@@ -48,6 +49,8 @@ const TEAL = 'rgb(45, 212, 191)';
 const INK = 'rgb(232, 236, 241)';
 /** Software rendering is slow: how long to wait for something the journey does by itself. */
 const SLOW = { timeout: 45_000 };
+/** The least time the dose takes over a step's stretch of path, in seconds (TRAVEL_SECONDS in src/journey/steps.ts is 3.2). */
+const TRAVEL_AT_LEAST = 3;
 
 interface StepSeen {
   step: string;
@@ -59,13 +62,20 @@ interface StepSeen {
 async function openJourney(page: Page): Promise<string[]> {
   const errors = collectErrors(page);
   // Note, inside the page, the moment each step comes up: the test's own clock is too far away to time it.
+  // Likewise the moment the sheet opens, by itself or by hand.
   await page.addInitScript(() => {
     const seen: { step: string; at: number }[] = [];
-    Object.assign(window, { __stepsSeen: seen });
+    const opened: { step: string; at: number }[] = [];
+    let open = false;
+    Object.assign(window, { __stepsSeen: seen, __sheetOpened: opened });
     new MutationObserver(() => {
       const step = document.querySelector('.journey-rail [aria-current="step"]')?.getAttribute('data-step');
-      if (step && seen[seen.length - 1]?.step !== step) seen.push({ step, at: performance.now() });
-    }).observe(document, { subtree: true, childList: true, attributes: true, attributeFilter: ['aria-current'] });
+      if (!step) return;
+      if (seen[seen.length - 1]?.step !== step) seen.push({ step, at: performance.now() });
+      const now = document.querySelector('.journey')?.hasAttribute('data-open') ?? false;
+      if (now && !open) opened.push({ step, at: performance.now() });
+      open = now;
+    }).observe(document, { subtree: true, childList: true, attributes: true, attributeFilter: ['aria-current', 'data-open'] });
   });
   await openApp(page);
   await expect(page.locator('.journey')).toBeVisible();
@@ -238,7 +248,9 @@ test('steps by button, rail and keyboard, and says what the data file says', asy
   await rail(2).click();
   await onStep(current, 2);
   expect(Math.round((await controls.boundingBox())!.y)).toBe(longest);
-  // And the organ list stops above the hint line under it, instead of running over it.
+  // And the organ list, always out in a window this wide (its phone button is not shown), stops
+  // above the hint line under it, instead of running over it.
+  await expect(page.locator('.parts-toggle')).toBeHidden();
   const list = (await page.locator('.parts').boundingBox())!;
   const hint = (await page.locator('.stage-hint').boundingBox())!;
   expect(list.y + list.height, 'the organ list ends above the hint').toBeLessThanOrEqual(hint.y);
@@ -330,6 +342,12 @@ for (const phone of PHONES) {
     // The title is one line, not a quarter of the screen, and nothing pushes the page sideways.
     expect((await box(page.locator('.masthead'))).height).toBeLessThanOrEqual(44);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+    // Under the sheet there is the credit and nothing else: one line, clear of the sheet, all of it on screen.
+    const [credit, foot] = [await box(page.locator('.stage-credit')), await box(page.locator('.journey'))];
+    expect(credit.y, 'the credit starts below the sheet').toBeGreaterThanOrEqual(foot.y + foot.height);
+    expect(credit.height, 'the credit is one line').toBeLessThan(24);
+    expect(credit.x + credit.width).toBeLessThanOrEqual(phone.width);
+    expect(credit.y + credit.height).toBeLessThanOrEqual(phone.height);
 
     // Every step but the fork: the sheet starts where the model's own area ends, at one height,
     // so the organ a step lights is never behind its caption and the buttons never move.
@@ -401,11 +419,19 @@ test('on a phone, puts the notes and the figure one tap away, and gives the scre
   await onStep(current, NOTED.step + 1);
   expect((await box(sheet)).height).toBeCloseTo(closed.height, 0);
 
-  // The fork opens by itself, because its figure is the step: the bar has its key in view,
-  // the rest scrolls, and the buttons can be reached and hit.
+  // The fork opens by itself, because its figure is the step, but not before the dose has reached
+  // the liver: the arrival is seen on the model first. Both moments are timed inside the page.
   await rail(FORK.step).click();
   await onStep(current, FORK.step);
-  await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+  await expect(toggle).toHaveAttribute('aria-expanded', 'true', SLOW);
+  const waited = await page.evaluate((fork) => {
+    const { __stepsSeen: steps, __sheetOpened: opened } = window as unknown as { __stepsSeen: StepSeen[]; __sheetOpened: StepSeen[] };
+    const cameUp = steps.filter((entry) => entry.step === fork).pop()!.at;
+    return opened.filter((entry) => entry.step === fork).map((entry) => (entry.at - cameUp) / 1000);
+  }, String(FORK.step));
+  expect(waited, "the figure opened once, by itself").toHaveLength(1);
+  expect(waited[0], `the figure waited ${waited[0].toFixed(1)} s for the dose`).toBeGreaterThanOrEqual(TRAVEL_AT_LEAST);
+  // Open, the bar has its key in view, the rest scrolls, and the buttons can be reached and hit.
   await expect(page.locator('.fork-bar')).toBeInViewport();
   expect(await body.evaluate((element) => element.scrollHeight > element.clientHeight)).toBe(true);
   await expect(controls).toBeInViewport({ ratio: 1 });
@@ -420,6 +446,90 @@ test('on a phone, puts the notes and the figure one tap away, and gives the scre
   await expect(toggle).toHaveText('Figure');
   expect((await box(sheet)).height).toBeCloseTo(closed.height, 0);
   await expect.poll(async () => (await colours(page)).cool, { ...SLOW, message: 'the liver, lit, above the sheet' }).toBeGreaterThan(150);
+
+  expect(errors).toEqual([]);
+});
+
+test('on a phone, keeps the organ list behind a button in the title row, and names the part picked', async ({ page }) => {
+  await page.setViewportSize(PHONES[1]); // the narrower one, where the title and the button have least room
+  // Without motion nothing plays, so the only things that change are the ones pressed here.
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const errors = await openJourney(page);
+  const stage = page.locator('.stage');
+  const toggle = page.locator('.parts-toggle');
+  const list = page.locator('.parts');
+  const entries = list.locator('li button');
+  const sheet = page.locator('.journey');
+  /** Where the title's words end and the button begins: the button must not sit on the title. */
+  const gap = () =>
+    page.evaluate(() => {
+      const words = document.createRange();
+      words.selectNodeContents(document.querySelector('.masthead h1')!);
+      return document.querySelector('.parts-toggle')!.getBoundingClientRect().left - words.getBoundingClientRect().right;
+    });
+
+  // Put away: the list is not on screen, and its button sits in the title's row, big enough to hit.
+  await expect(list).toBeHidden();
+  await expect(toggle).toHaveText('Organs');
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+  const [button, masthead] = [await box(toggle), await box(page.locator('.masthead'))];
+  expect(button.y).toBeGreaterThanOrEqual(masthead.y);
+  expect(button.y + button.height).toBeLessThanOrEqual(masthead.y + masthead.height);
+  expect(button.height).toBeGreaterThanOrEqual(MIN_TARGET_PX);
+  expect(await gap()).toBeGreaterThan(0);
+
+  // Out: every organ and vessel, each big enough to hit, in a box that stays inside the model's
+  // area and scrolls there, so the step's words and buttons are never under it.
+  await toggle.click();
+  await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+  await expect(list).toBeVisible();
+  const heights = await entries.evaluateAll((buttons) => buttons.map((entry) => entry.getBoundingClientRect().height));
+  expect(heights.length).toBeGreaterThan(20);
+  expect(Math.min(...heights)).toBeGreaterThanOrEqual(MIN_TARGET_PX);
+  const [out, below] = [await box(list), await box(sheet)];
+  expect(out.y + out.height, 'the list ends above the sheet').toBeLessThanOrEqual(below.y);
+  expect(out.x).toBeGreaterThanOrEqual(0);
+  expect(out.x + out.width).toBeLessThanOrEqual(PHONES[1].width);
+  await entries.last().scrollIntoViewIfNeeded();
+  await expect(entries.last()).toBeInViewport({ ratio: 1 });
+
+  // Picking a part puts the list away, frames the part, and the button now says which part it is.
+  await list.locator('[data-part="liver"]').click();
+  await expect(stage).toHaveAttribute('data-selected', 'liver');
+  await expect(list).toBeHidden();
+  await expect(toggle).toHaveText('Liver');
+  await expect(toggle).toHaveAccessibleName('Organs and vessels. Liver selected.');
+  await expect(toggle).toBeFocused();
+
+  // The longest name there is still leaves the title alone.
+  const longest = await entries.evaluateAll((buttons) =>
+    buttons.map((entry) => ({ id: entry.getAttribute('data-part')!, name: entry.textContent!.trim() })).sort((a, b) => b.name.length - a.name.length)[0],
+  );
+  await toggle.click();
+  await list.locator(`[data-part="${longest.id}"]`).click();
+  await expect(stage).toHaveAttribute('data-selected', longest.id);
+  await expect(toggle).toHaveAccessibleName(`Organs and vessels. ${longest.name} selected.`);
+  expect(await gap(), `"${longest.name}" on the button`).toBeGreaterThan(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+
+  // Escape puts the list away and leaves the selection; so does a press anywhere else.
+  await toggle.click();
+  await page.keyboard.press('Escape');
+  await expect(list).toBeHidden();
+  await expect(stage).toHaveAttribute('data-selected', longest.id);
+  await expect(toggle).toBeFocused();
+  await toggle.click();
+  await expect(list).toBeVisible();
+  await sheet.locator('.journey-caption').click();
+  await expect(list).toBeHidden();
+  await expect(stage).toHaveAttribute('data-selected', longest.id);
+
+  // And the list is where the way back to the whole body is.
+  await toggle.click();
+  await list.getByRole('button', { name: 'Reset view' }).click();
+  await expect(stage).not.toHaveAttribute('data-selected');
+  await expect(list).toBeHidden();
+  await expect(toggle).toHaveText('Organs');
 
   expect(errors).toEqual([]);
 });

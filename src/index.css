@@ -177,6 +177,11 @@ body {
   pointer-events: none;
 }
 
+/* On a phone the organ list is put away behind this button; in a wide window the list is always out. */
+.parts-toggle {
+  display: none;
+}
+
 /* Organ list: beside the canvas, mirrors the selection */
 .parts {
   position: absolute;
@@ -740,8 +745,8 @@ body {
   .shell {
     /* The sheet closed: the rail, a title, four lines of caption, the sources and the controls. */
     --sheet: 14rem;
-    /* Under the sheet: the organ row and the credit. */
-    --strip: 58px;
+    /* Under the sheet: the credit. */
+    --strip: 30px;
     --sheet-bg: #0e131a;
   }
 
@@ -775,37 +780,76 @@ body {
     mask-image: linear-gradient(to bottom, transparent, #000 28px, #000 calc(100% - 24px), transparent);
   }
 
-  .parts {
-    top: auto;
-    bottom: 30px;
-    left: 8px;
-    right: 8px;
-    transform: none;
-    max-height: none;
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    overflow-x: auto;
-    overflow-y: hidden;
+  /* The organ list waits behind a button in the title's row, which also names the part selected. */
+  .parts-toggle {
+    display: block;
+    position: absolute;
+    top: -29px;
+    right: 10px;
+    z-index: 3;
+    /* What the one-line title leaves: its 14px inset and its width, an 8px gap and this button's own inset. */
+    max-width: calc(100% - 11.4rem - 32px);
+    min-height: 26px;
+    padding: 0 10px;
+    border: 1px solid rgba(232, 236, 241, 0.18);
+    border-radius: 13px;
+    background: none;
+    color: var(--ink-dim);
+    font-family: var(--font-mono);
+    font-size: 0.65rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    cursor: pointer;
   }
 
-  .parts section,
-  .parts ul {
-    display: flex;
-    align-items: center;
-  }
-
-  .parts section + section,
-  .parts .parts-reset {
-    margin-top: 0;
-  }
-
-  .parts h2 {
-    margin: 0 4px 0 0;
-  }
-
-  .parts button {
+  /* A long name is cut short here; the button's label for a screen reader has all of it. */
+  .parts-toggle span {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
     white-space: nowrap;
+  }
+
+  /* A finger gets more to aim at than the pill that is drawn. */
+  .parts-toggle::after {
+    content: '';
+    position: absolute;
+    inset: -3px -8px -9px;
+  }
+
+  .parts-toggle[aria-expanded='true'],
+  .stage[data-selected] .parts-toggle {
+    color: var(--ink);
+    border-color: rgba(232, 236, 241, 0.4);
+  }
+
+  .parts-toggle:focus-visible {
+    outline: 1px solid var(--lavender);
+    outline-offset: 2px;
+  }
+
+  /* Out, the list drops from that button over the model, and scrolls inside the model's area. */
+  .parts {
+    display: none;
+    top: 4px;
+    right: 8px;
+    left: auto;
+    z-index: 3;
+    transform: none;
+    max-height: calc(100% - var(--sheet) - var(--strip) - 8px);
+    padding: 8px 6px;
+    border: 1px solid rgba(232, 236, 241, 0.14);
+    border-radius: 8px;
+    background: var(--sheet-bg);
+  }
+
+  .parts[data-open] {
+    display: block;
+  }
+
+  /* Fingers need more than the 3px a pointer gets by on. */
+  .parts button {
+    padding: 8px 10px;
   }
 
   .journey {
@@ -894,9 +938,12 @@ body {
     display: none;
   }
 
+  /* One line on any phone, so the strip under the sheet never needs room for two. */
   .stage-credit {
     left: 8px;
     bottom: 8px;
+    font-size: min(0.7rem, 3vw);
+    white-space: nowrap;
   }
 }
 

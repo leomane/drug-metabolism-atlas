@@ -24,6 +24,8 @@ export interface JourneyState {
   step: number;
   /** True while the journey moves on by itself. */
   playing: boolean;
+  /** True once the dose has reached the end of the step's stretch of path. */
+  arrived: boolean;
   /** True once the dose has arrived at the end of the last step and nothing is playing. */
   ended: boolean;
   /** True when the browser asks for reduced motion: the journey is stepped, never played. */
@@ -48,7 +50,7 @@ export class JourneyPlayer {
   private clock: number | null = null;
   private ranOut = false;
 
-  /** `onChange` is called when the step on show changes and when the journey starts or stops. */
+  /** `onChange` is called when the step on show changes, when its dose arrives, and when the journey starts or stops. */
   constructor(steps: JourneyStep[], reducedMotion: () => boolean, onChange: (state: JourneyState) => void = () => {}) {
     if (steps.length === 0) throw new Error('a journey needs at least one step');
     this.steps = steps;
@@ -105,7 +107,13 @@ export class JourneyPlayer {
   }
 
   get state(): JourneyState {
-    return { step: this.step.step, playing: this.playing, ended: this.ended, reducedMotion: this.reducedMotion() };
+    return {
+      step: this.step.step,
+      playing: this.playing,
+      arrived: this.arrived,
+      ended: this.ended,
+      reducedMotion: this.reducedMotion(),
+    };
   }
 
   /**
@@ -159,6 +167,7 @@ export class JourneyPlayer {
       this.rest();
       return this.through !== was;
     }
+    const { motion, arrived } = this;
     const gap = this.clock === null ? 0 : (time - this.clock) / 1000;
     this.clock = time;
     this.elapsed += Math.min(Math.max(gap, 0), MAX_GAP_SECONDS);
@@ -176,6 +185,9 @@ export class JourneyPlayer {
         this.show(this.index + 1);
       }
     }
+    // The dose of a played step has arrived and the step goes on being read: nothing above said so.
+    // (A step that came to rest has said so already, and a new step starts with its dose at the start.)
+    if (this.arrived && !arrived && this.motion === motion) this.onChange(this.state);
     return this.through !== was;
   }
 

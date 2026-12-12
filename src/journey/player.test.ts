@@ -32,7 +32,7 @@ describe('the journey, playing by itself', () => {
   it('starts at the first step and travels its stretch', () => {
     const { player, run } = setUp();
     player.restart();
-    expect(player.state).toEqual({ step: 1, playing: true, ended: false, reducedMotion: false });
+    expect(player.state).toEqual({ step: 1, playing: true, arrived: false, ended: false, reducedMotion: false });
     expect(player.through).toBe(0);
     run(TRAVEL_SECONDS / 2);
     expect(player.through).toBeCloseTo(0.5, 1);
@@ -156,27 +156,43 @@ describe('the journey, playing by itself', () => {
     expect(player.step).toBe(STEPS[1]);
   });
 
-  it('reports each change of step and each start and stop', () => {
+  it('reports each change of step, each arrival and each start and stop, once', () => {
     const { player, run, seen } = setUp();
     player.restart();
     run(STEPS[0].seconds + 0.1);
     player.pause();
     expect(seen).toEqual([
-      { step: 1, playing: false, ended: false, reducedMotion: false },
-      { step: 1, playing: true, ended: false, reducedMotion: false },
-      { step: 2, playing: true, ended: false, reducedMotion: false },
-      { step: 2, playing: false, ended: false, reducedMotion: false },
+      { step: 1, playing: false, arrived: false, ended: false, reducedMotion: false },
+      { step: 1, playing: true, arrived: false, ended: false, reducedMotion: false },
+      { step: 1, playing: true, arrived: true, ended: false, reducedMotion: false }, // the dose is there; the step is read
+      { step: 2, playing: true, arrived: false, ended: false, reducedMotion: false },
+      { step: 2, playing: false, arrived: false, ended: false, reducedMotion: false },
+    ]);
+  });
+
+  it('says the dose has arrived at the fork in the same breath as it stops there', () => {
+    const { player, run, seen } = setUp();
+    player.goTo(FORK.step - 1);
+    run(TRAVEL_SECONDS + 0.1);
+    seen.length = 0;
+    player.play();
+    run(600);
+    expect(seen).toEqual([
+      { step: FORK.step, playing: true, arrived: false, ended: false, reducedMotion: false },
+      { step: FORK.step, playing: false, arrived: true, ended: false, reducedMotion: false },
     ]);
   });
 });
 
 describe('the journey, stepped by hand', () => {
   it('travels the chosen stretch once and rests there', () => {
-    const { player, run } = setUp();
+    const { player, run, seen } = setUp();
     player.goTo(8);
-    expect(player.state).toMatchObject({ step: 8, playing: false });
+    expect(player.state).toMatchObject({ step: 8, playing: false, arrived: false });
     expect(player.through).toBe(0);
     run(600);
+    // It said so twice and no more: when the step came up, and when the dose got there.
+    expect(seen.map((state) => state.arrived)).toEqual([false, true]);
     // The dose is where the caption says, and the journey has not moved on.
     expect(player.step.step).toBe(8);
     expect(player.through).toBe(1);
@@ -213,7 +229,8 @@ describe('the journey, under reduced motion', () => {
   it('never plays, and shows each step at its end', () => {
     const { player, run } = setUp({ reducedMotion: true });
     player.restart();
-    expect(player.state).toEqual({ step: 1, playing: false, ended: false, reducedMotion: true });
+    // With nothing to watch travel, the dose is simply there.
+    expect(player.state).toEqual({ step: 1, playing: false, arrived: true, ended: false, reducedMotion: true });
     expect(player.through).toBe(1);
     run(600);
     expect(player.step.step).toBe(1);

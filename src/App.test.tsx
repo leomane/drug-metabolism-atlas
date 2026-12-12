@@ -141,6 +141,71 @@ describe('app shell', () => {
     expect(select).toHaveBeenCalledWith(null);
   });
 
+  it('puts the list behind a button that names the part selected, for a phone', async () => {
+    const { root, options } = await mount();
+    const toggle = root.querySelector<HTMLButtonElement>('.parts-toggle')!;
+    const list = root.querySelector<HTMLElement>('.parts')!;
+    expect(toggle.textContent).toBe('Organs');
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    // The button says what it opens, and comes just before it, so Tab goes from one into the other.
+    expect(toggle.getAttribute('aria-controls')).toBe(list.id);
+    expect(toggle.nextElementSibling).toBe(list);
+    expect(list.hasAttribute('data-open')).toBe(false);
+
+    toggle.click();
+    expect(list.hasAttribute('data-open')).toBe(true);
+    expect(toggle.getAttribute('aria-expanded')).toBe('true');
+
+    // Picking a part puts the list away, and focus goes back to the button rather than nowhere.
+    button(root, 'Liver').click();
+    options.onSelect?.('liver');
+    expect(list.hasAttribute('data-open')).toBe(false);
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    expect(document.activeElement).toBe(toggle);
+    expect(toggle.textContent).toBe('Liver');
+    expect(toggle.getAttribute('aria-label')).toBe('Organs and vessels. Liver selected.');
+
+    options.onSelect?.(null);
+    expect(toggle.textContent).toBe('Organs');
+    expect(toggle.getAttribute('aria-label')).toBe('Organs and vessels');
+
+    // Reset view puts the list away even when the view is already home and the scene has nothing to say.
+    toggle.click();
+    button(root, 'Reset view').click();
+    expect(select).toHaveBeenLastCalledWith(null);
+    expect(list.hasAttribute('data-open')).toBe(false);
+    expect(document.activeElement).toBe(toggle);
+  });
+
+  it('puts the open list away on Escape or a press anywhere else, as a menu would', async () => {
+    const { root, options } = await mount();
+    const toggle = root.querySelector<HTMLButtonElement>('.parts-toggle')!;
+    const list = root.querySelector<HTMLElement>('.parts')!;
+    options.onSelect?.('liver');
+    select.mockClear();
+
+    toggle.click();
+    button(root, 'Brain').focus();
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    expect(list.hasAttribute('data-open')).toBe(false);
+    // Focus was on an entry that is no longer on screen, so it goes back to the button.
+    expect(document.activeElement).toBe(toggle);
+    // The first Escape closed the list and left the liver selected; the second resets the view.
+    expect(select).not.toHaveBeenCalled();
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    expect(select).toHaveBeenLastCalledWith(null);
+
+    // A press inside the list is how a part is picked, so it leaves the list out.
+    toggle.click();
+    button(root, 'Brain').dispatchEvent(new Event('pointerdown', { bubbles: true }));
+    expect(list.hasAttribute('data-open')).toBe(true);
+    for (const elsewhere of ['.stage-canvas', '.stage-credit']) {
+      if (!list.hasAttribute('data-open')) toggle.click();
+      root.querySelector(elsewhere)?.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+      expect(list.hasAttribute('data-open'), elsewhere).toBe(false);
+    }
+  });
+
   it('lights a part while its list entry is hovered or focused', async () => {
     const { root } = await mount();
     const brain = button(root, 'Brain');
@@ -204,7 +269,7 @@ describe('the fork, on screen', () => {
   /** Mount the app and tell it the journey has reached a step. */
   async function atStep(step: number) {
     const { root, options } = await mount();
-    options.onJourney?.({ step, playing: true, ended: false, reducedMotion: false });
+    options.onJourney?.({ step, playing: true, arrived: true, ended: false, reducedMotion: false });
     await vi.waitFor(() => expect(root.querySelector('.journey h2')).not.toBeNull());
     return root;
   }
@@ -361,7 +426,7 @@ describe('the journey panel', () => {
   async function mountJourney() {
     const { root, options } = await mount();
     const report = (state: Partial<JourneyState> & { step: number }) =>
-      options.onJourney?.({ playing: false, ended: false, reducedMotion: false, ...state });
+      options.onJourney?.({ playing: false, arrived: true, ended: false, reducedMotion: false, ...state });
     const spoken = () => root.querySelector('[aria-live]')?.textContent;
     const control = (label: string) =>
       [...root.querySelectorAll<HTMLButtonElement>('.journey-controls button')].find((b) => b.textContent === label);
@@ -408,10 +473,14 @@ describe('the journey panel', () => {
     expect(toggle()?.getAttribute('aria-expanded')).toBe('false');
   });
 
-  it("opens the fork's figure by itself, and lets the reader put it away to see the body", async () => {
+  it("opens the fork's figure by itself once the dose is there, and lets the reader put it away to see the body", async () => {
     const { root, report } = await mountJourney();
     const sheet = () => root.querySelector<HTMLElement>('.journey')!;
     const toggle = () => root.querySelector<HTMLButtonElement>('.journey-toggle');
+    // While the dose is on its way into the liver the model is the thing to watch.
+    report({ step: 5, playing: true, arrived: false });
+    expect(sheet().hasAttribute('data-open')).toBe(false);
+    expect(toggle()?.textContent).toBe('Figure');
     report({ step: 5 });
     expect(sheet().hasAttribute('data-open')).toBe(true);
     expect(toggle()?.textContent).toBe('See the body');
@@ -422,6 +491,31 @@ describe('the journey panel', () => {
     report({ step: 6 });
     report({ step: 5 });
     expect(sheet().hasAttribute('data-open')).toBe(true);
+  });
+
+  it('lets the reader open the figure before the dose arrives, and keeps a figure they closed closed', async () => {
+    const { root, report } = await mountJourney();
+    const sheet = () => root.querySelector<HTMLElement>('.journey')!;
+    const toggle = () => root.querySelector<HTMLButtonElement>('.journey-toggle');
+    report({ step: 5, arrived: false });
+    toggle()?.click();
+    expect(sheet().hasAttribute('data-open')).toBe(true);
+    toggle()?.click();
+    report({ step: 5 }); // the dose arrives: the reader has already said no
+    expect(sheet().hasAttribute('data-open')).toBe(false);
+  });
+
+  it('closes the sheet when a part is selected, since the model is then the thing to look at', async () => {
+    const { root, options, report } = await mountJourney();
+    const sheet = () => root.querySelector<HTMLElement>('.journey')!;
+    report({ step: 5 });
+    expect(sheet().hasAttribute('data-open')).toBe(true);
+    options.onSelect?.('liver');
+    expect(sheet().hasAttribute('data-open')).toBe(false);
+    // Going back to the whole body does not reopen it: the button is there for that.
+    options.onSelect?.(null);
+    expect(sheet().hasAttribute('data-open')).toBe(false);
+    expect(root.querySelector('.journey-toggle')?.textContent).toBe('Figure');
   });
 
   it('stays quiet while the journey plays by itself, and speaks when it stops', async () => {

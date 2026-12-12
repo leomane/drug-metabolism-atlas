@@ -71,9 +71,15 @@ function statsLines(stats: FrameStats): string[] {
  * On a phone the panel is a sheet of fixed height under the model, so the
  * organ a step lights is never behind its own caption. A step's notes, and
  * the fork's figure, are its extra matter: the sheet opens over the model
- * to show them and closes again. Every step starts closed except the fork,
- * whose figure is the step. In a wide window the extra matter is always
+ * to show them and closes again. Every step starts closed. The fork, whose
+ * figure is the step, opens by itself once the dose has reached the liver,
+ * so the arrival is seen first. In a wide window the extra matter is always
  * shown and the button that opens it is not.
+ *
+ * The organ list is likewise put away on a phone, behind a button in the
+ * title's row that also names the part selected. Picking a part closes the
+ * list and the sheet, since the model is then the thing to look at. Escape
+ * or a press anywhere else puts the list away too.
  *
  * Add ?stats to the URL for an overlay with frame rate, draw calls and
  * triangles (in any build, so it works on a deployed preview too).
@@ -81,6 +87,7 @@ function statsLines(stats: FrameStats): string[] {
 export default function SceneView() {
   let stage!: HTMLDivElement;
   let host!: HTMLDivElement;
+  let listToggle!: HTMLButtonElement;
   let scene: GlassScene | undefined;
   let unmounted = false;
   const [status, setStatus] = createSignal<Status>('loading');
@@ -98,12 +105,14 @@ export default function SceneView() {
 
   /** Whether the reader has opened or closed the step's extra matter; null until they do. */
   const [opened, setOpened] = createSignal<boolean | null>(null);
+  /** Whether the organ list is out, where it is put away behind a button (a phone). */
+  const [listOpen, setListOpen] = createSignal(false);
 
   const labelOf = (id: string | null) => parts().find((part) => part.id === id)?.label;
   const step = createMemo(() => STEPS.find((candidate) => candidate.step === journey()?.step));
   /** Which kind of extra matter the step on show has, if any. */
   const extra = (): keyof typeof TOGGLE | null => (step()?.fork ? 'fork' : step()?.partNote || step()?.agentNote ? 'notes' : null);
-  const open = () => opened() ?? extra() === 'fork';
+  const open = () => opened() ?? (extra() === 'fork' && journey()?.arrived === true);
   // A new step starts as it means to be seen, whatever the reader did on the last one.
   createEffect(on(() => step()?.step, () => setOpened(null), { defer: true }));
 
@@ -131,6 +140,8 @@ export default function SceneView() {
         },
         onSelect: (id) => {
           setSelected(id);
+          closeList();
+          if (id !== null) setOpened(false); // the model is the thing to look at now
           const label = labelOf(id);
           setAnnouncement(label ? `${label} selected. Press Escape to reset the view.` : 'View reset.');
         },
@@ -184,7 +195,10 @@ export default function SceneView() {
   }
 
   function onKeyDown(event: KeyboardEvent): void {
-    if (event.key === 'Escape') scene?.select(null);
+    if (event.key === 'Escape') {
+      if (listOpen()) closeList();
+      else scene?.select(null);
+    }
     // Let a focused button have the space bar and the arrows to itself.
     if (event.target instanceof HTMLElement && event.target.closest('button, a, input')) return;
     if (event.key === ' ') {
@@ -195,6 +209,18 @@ export default function SceneView() {
     if (event.key === 'ArrowLeft') moveStep(-1);
   }
 
+  /** Put the organ list away, if it is out. Focus goes to its button, since the entry that had it is leaving the screen. */
+  function closeList(): void {
+    if (!listOpen()) return;
+    setListOpen(false);
+    listToggle.focus();
+  }
+
+  /** A press anywhere else puts the list away, as it would a menu. */
+  function onPress(event: PointerEvent): void {
+    if (listOpen() && !(event.target instanceof Element && event.target.closest('.parts, .parts-toggle'))) setListOpen(false);
+  }
+
   function followPointer(event: PointerEvent): void {
     const rect = stage.getBoundingClientRect();
     setTip({ x: event.clientX - rect.left + TIP_OFFSET, y: event.clientY - rect.top + TIP_OFFSET });
@@ -202,12 +228,14 @@ export default function SceneView() {
 
   onMount(() => {
     window.addEventListener('keydown', onKeyDown);
+    window.addEventListener('pointerdown', onPress);
     void start(params.get('renderer') === 'webgl2');
   });
 
   onCleanup(() => {
     unmounted = true;
     window.removeEventListener('keydown', onKeyDown);
+    window.removeEventListener('pointerdown', onPress);
     scene?.dispose();
     scene = undefined;
   });
@@ -237,7 +265,18 @@ export default function SceneView() {
         <p class="stage-note" role="alert">The anatomy model didn't load. Reload the page to try again.</p>
       </Show>
       <Show when={parts().length > 0}>
-        <nav class="parts" aria-label="Organs and vessels">
+        <button
+          type="button"
+          class="parts-toggle"
+          ref={listToggle}
+          aria-expanded={listOpen()}
+          aria-controls="parts"
+          aria-label={`Organs and vessels${labelOf(selected()) ? `. ${labelOf(selected())} selected.` : ''}`}
+          onClick={() => setListOpen(!listOpen())}
+        >
+          <span>{labelOf(selected()) ?? 'Organs'}</span>
+        </button>
+        <nav class="parts" id="parts" aria-label="Organs and vessels" data-open={listOpen() ? '' : undefined}>
           <For each={LIST_GROUPS}>
             {(group) => (
               <section>
@@ -267,7 +306,14 @@ export default function SceneView() {
               </section>
             )}
           </For>
-          <button type="button" class="parts-reset" onClick={() => scene?.select(null)}>
+          <button
+            type="button"
+            class="parts-reset"
+            onClick={() => {
+              scene?.select(null);
+              closeList(); // the scene says nothing when the view is already home
+            }}
+          >
             Reset view
           </button>
         </nav>
