@@ -51,14 +51,14 @@ was not touched.
 | Hero body GLB | 2,592,624 bytes, 25 parts, 566,122 triangles |
 | First visit, step2 preview | 2.23 MB in 8 requests (budget 5 MB; Step 1 was 2.19 MB). The GLB is 1.93 MB of it. |
 | First visit, `vite preview` (GLB uncompressed) | 2.95 MB in 8 requests (Step 1 was 2.90 MB) |
-| Script the page loads up front | 62.51 kB minified, 24.04 kB gzip. It includes the data file (34 kB on disk) and the path (9 kB). A Playwright check fails over 150 kB. |
+| Script the page loads up front | 64.41 kB minified, 24.71 kB gzip (62.51 and 24.04 before the phone layout). It includes the data file (34 kB on disk) and the path (9 kB). A Playwright check fails over 150 kB. |
 | Scene code chunk | 1,048.64 kB minified, 289.40 kB gzip |
 | The path | 131 points in three paths, 9,180 bytes |
 | The two structure drawings | 13.8 kB and 13.4 kB, loaded only when the fork is reached |
 | Drawn each frame | 37 draw calls, 574k triangles (Step 1: 20 and 560k). The line and the dose are 9 tubes and 2 spheres. |
 | First frame with the body | 0.9 to 1.0 s, headless and software-rendered. Frame rate on a real GPU has not been measured in Step 2; that is for Tony to judge on the preview. |
 | The journey, played through | 36 s to the fork, where it waits, then 62 s to the end, at 200 words a minute |
-| Tests | 144 Vitest, 42 pytest, 10 Playwright (about 4 minutes) |
+| Tests | 146 Vitest, 42 pytest, 14 Playwright (about 5.5 minutes) |
 
 ## What the review changed
 
@@ -182,9 +182,42 @@ gives them a shape to fit:
   (`d0e6a27`): the organ list waits behind an Organs button beside the
   title, which gives the model 57% of the screen, and the fork's figure
   opens once the dose has reached the liver, so the arrival is seen first.
-  Still to do: touch, phones under 360 px wide, landscape, and a look on a
-  real phone. Neither task is on the preview yet, and nobody has measured
-  frame rate on a phone.
+  The third is in (`8727974`), in three parts:
+  - *Touch.* A finger rolls as it lifts, and a tap that ended 6 px from
+    where it began selected nothing; a finger now has 10 px (a mouse keeps
+    5). A swipe turned the body by the height of the model's area, so the
+    same 120 px that turn a laptop's view 77 degrees turned a phone's 114;
+    both are now 77. A second tap on Next is a tap and not a zoom, and a
+    button is lit while it is pressed, not for ever after.
+  - *Phones 320 px wide.* One title takes two lines there and one caption
+    five, which cut the sources off. The sheet is a line taller under
+    340 px and nothing is cut; the model keeps 47% of the screen.
+  - *A phone on its side* got either the wide window's 143 px title or a
+    model 89 px tall. It now gets the slim title, the model on the left
+    (about half the screen) and the step beside it at full height, with its
+    notes and the fork's figure always shown.
+
+  Four more browser checks cover it: the per-step check at 320 px, two
+  sideways sizes, and a touch check in an emulated phone. Of 22 deliberate
+  faults, 21 were caught. The other set a whole turn to 480 px of swipe
+  instead of 560; the browser check tells a whole turn from a wrong one by
+  what a tap finds afterwards, and it still found the liver. A unit test
+  now states the turn in degrees and catches it.
+
+  Still to do: a look on a real phone. None of this is on the preview yet,
+  and nobody has measured frame rate on a phone. What the third task leaves
+  open:
+  - Touch was driven by an emulated phone in a headless browser. No finger
+    has been on it, and Safari on an iPhone has not been tried at all.
+  - Small parts are hard to hit with a finger, and some cannot be hit at
+    all: at the first view on an iPhone nine parts each show under 350
+    square pixels (from the oesophagus at 36 to the carotid artery at 324),
+    and the kidneys and five vessels are wholly behind other organs. The
+    Organs list reaches every one, so no tap tolerance was added.
+  - A 320 px phone whose browser leaves it about 450 px of height gives the
+    model a third of the screen (152 px). Nothing is cut there.
+  - On a small phone on its side (under about 670 px wide) the longest
+    steps' sources are a short scroll down the sheet.
 - **One browser check has failed once in CI for a reason not yet known.**
   On one of the two runs of `a8e34c9` the picture check found the dose
   standing at the start of step 4 for 45 s, with motion on. It has not
