@@ -15,6 +15,9 @@ with no number on it. Codeine and morphine are drawn side by side with the
 one group that differs marked. A first visit to the step2 preview
 transfers 2.23 MB of the 5 MB budget.
 
+After Tony's look at the preview on 12 December the journey was laid out
+again for phones, in four small tasks: see "The phone layout", below.
+
 One rule governs all of it, and it is written in `data/codeine.json`: if a
 value is not in that file with a source, the app does not show it. A claim
 without a source fails the tests, and so fails CI.
@@ -34,15 +37,22 @@ without a source fails the tests, and so fails CI.
 | 8. Report and tidy | This report and the simplification pass below. | `docs/REPORT.md` | Fifteen more deliberate faults, each caught | `2085aa8` |
 | Show it | Preview channel `step2`, deployed from Tony's PC on his word. | none | Checks below | |
 | After the preview | Two changes Tony asked for on 12 December. While the journey plays, the bar of the step on show fills as that step's time runs, and the steps behind the dose stay lit, so a step at rest reads as counting. A lit organ is now drawn at full strength and in front of the organs around it, and the rest of the body steps back to 30% (it was 85% and 42%). | `src/journey/player.ts`, `src/scene/bodyLook.ts`, `src/scene/SceneView.tsx`, `src/index.css` | 10 new unit tests, the cue checked in the browser, 13 deliberate faults each caught | `b15ab33` |
+| Phones 1. The sheet | Under 720 px wide the title is one line, the model has its own area, and a sheet of fixed height under it carries the step: its caption and sources always, its notes or the fork's figure one tap away. | `src/index.css`, `src/scene/SceneView.tsx` | Three browser checks at phone sizes | `886367f` |
+| Phones 2. The list and the fork | The organ list waits behind an Organs button in the title's row, which names the part picked. The fork's figure opens by itself once the dose has reached the liver, so the arrival is seen first. | `src/scene/SceneView.tsx`, `src/journey/player.ts`, `src/index.css` | A fourth browser check. Tasks 1 and 2: 24 deliberate faults, 23 caught; the other broke a line that did nothing, and that line is gone | `d0e6a27`, `b76a09e` |
+| Phones 3. Touch, narrow phones, sideways | A finger's tap may wobble 10 px; a swipe turns the body as far as on a laptop; nothing is cut at 320 px wide; a phone on its side gets the model on the left and the step beside it. | `src/scene/cameraMath.ts`, `src/scene/GlassScene.ts`, `src/index.css` | Four more browser checks. 25 deliberate faults, 24 caught; the other is now pinned by a unit test | `8727974`, `16ebb25`, `c1fa96f` |
+| Phones 4. Report and tidy | "The phone layout", below, and a second simplification pass over what tasks 1 to 3 added. Nothing a reader sees changes. | `docs/REPORT.md`, `src/index.css`, `src/scene/SceneView.tsx`, the tests | 146 unit tests and all 14 browser checks, drawn both ways | `487bd31` |
 
-**Preview.** https://drug-metabolism-atlas--step2-1y0cxjfn.web.app, from
-`ea2bfb6`, deployed on 11 December 2026 and expiring on 18 December 2026.
-On it: `/` and `/drug/codeine` return 200 HTML; the GLB comes back as
-`model/gltf-binary` with brotli and `public, max-age=31536000, immutable`;
-a missing `.glb` or `.js` is a 404; `/anatomy/LICENSE` is `text/plain`;
-both structure drawings come back as `image/svg+xml`. The seven Playwright
-checks pass against it, run from Tony's PC in 3.1 minutes. The live site
-was not touched.
+**Preview.** https://drug-metabolism-atlas--step2-1y0cxjfn.web.app. First
+deployed from `ea2bfb6` on 11 December 2026, and refreshed twice on
+12 December on Tony's word: from `c2da23b` (the progress cue and the lit
+organ) and from `82a0616` (the phone layout, tasks 1 to 3). It expires on
+19 December 2026. On it, checked from Tony's PC after each deploy: `/` and
+`/drug/codeine` return 200 HTML; the GLB comes back as `model/gltf-binary`
+with brotli and `public, max-age=31536000, immutable`; a missing `.glb` or
+`.js` is a 404; `/anatomy/LICENSE` is `text/plain`; both structure
+drawings come back as `image/svg+xml`. All 14 Playwright checks pass
+against it, in 5.2 minutes. The live site was not touched. The tidy in
+phone task 4 is not on it, and changes nothing a reader sees.
 
 ## Measurements
 
@@ -166,62 +176,103 @@ gives them a shape to fit:
 - Each of the line's nine tubes compiles its own small shader. Uniforms
   would make that two.
 
+## The phone layout
+
+Tony's verdict on the first preview was that the phone site was "pretty
+much unusable": the title took the top quarter of the screen and the step
+panel covered 46% of what was left, on top of the organs it described. He
+chose a bottom sheet, built before Step 3 as four small tasks. He also said
+phones matter from here on, so every later step includes a phone check.
+
+| Screen | Before | Now |
+| --- | --- | --- |
+| iPhone, upright (390 by 664) | Title 26% of the screen; panel over 46% of the rest | The model's own area is 57% of the screen |
+| Small Android phone (360 by 640) | The same | 55% |
+| Narrowest phone (320 by 568) | The same | 47%, and no step's sources cut off |
+| Phone on its side (844 by 390) | The wide window's layout, with a 143 px title | 51%, the step beside the model |
+| Small phone on its side (667 by 375) | A model 89 px tall | 51% |
+| Smallest phone on its side (568 by 320) | Not measured | 47% |
+
+For the upright phones "before" is the first preview. For a phone on its
+side it is the layout after tasks 1 and 2, which had not yet dealt with it.
+
+How it works:
+
+- **The model has its own area.** The canvas ends where the sheet begins,
+  so the scene frames the body in what is left with no camera arithmetic,
+  and the organ a step lights is never behind that step's caption.
+- **The sheet is one height on every step**, so Back and Next never move.
+  It carries the caption and its sources. A step's notes, and the fork's
+  figure, open over the model at a tap and close again; every step starts
+  closed. The fork opens by itself, but only once the dose has reached the
+  liver (about 3.3 s), because the arrival is the thing to see first.
+- **The organ list is behind an Organs button** in the title's row. The
+  button names the part picked. Picking a part closes the list and the
+  sheet, since the model is then the thing to look at.
+- **On its side** there is no height to stack anything, so the sheet stands
+  beside the model with everything in it shown, as in a wide window.
+- **Touch.** A finger's tap may end 10 px from where it began (a mouse
+  keeps 5); a tap that wobbled 6 px used to select nothing. A swipe turned
+  the body by the height of the model's area, so the 120 px that turn a
+  laptop's view 77 degrees turned a phone's 114; both are now 77. A second
+  tap on Next is a tap and not a zoom, the page is told not to rubber-band
+  or pull to reload, and a button is lit while pressed, not for ever after.
+- **No new words.** A phone shows the captions the data file has. Shorter
+  ones for small screens would be new claims, each needing a source.
+
+It is all one stylesheet and two pieces of state. The stylesheet has three
+blocks: what a small screen needs either way up, the upright arrangement,
+and the sideways one. The component keeps one state for the sheet and one
+for the list, and an arrangement that needs neither ignores it.
+
+**Checked by** 8 of the 14 browser checks: the per-step check at three
+phone sizes, the notes and the fork's figure, the organ list, two sideways
+sizes, and touch in an emulated phone. Across the three tasks 49 faults
+were put in on purpose; 47 were caught. One of the other two broke a line
+that did nothing, and that line was removed. The last set a whole turn to
+480 px of swipe instead of 560: the browser check tells a whole turn from a
+wrong one by what a tap finds afterwards, and it still found the liver, so
+a unit test now states the turn in degrees.
+
+**CI found a real fault that this machine could not see.** On the smallest
+phone on its side the credit ended 12 px past the model's area, under the
+sheet, on both runs of two pushes. GitHub's browser draws text hinted,
+every letter a whole number of pixels wide, which makes that fifty-letter
+line 300 px long where this machine draws 280, and the credit had been
+sized to fit by its font size alone. On its side its box now ends where
+the model's area does and it takes a second line when it must; upright it
+is sized with more to spare (`c1fa96f`). The rule this leaves: never make
+text fit by arithmetic on its font size; bound its box. To see what CI
+sees, run the checks with the headless shell and
+`--font-render-hinting=full`. All 14 pass both ways.
+
+**Second simplification pass** (phone task 4). Tasks 1 to 3 added about
+1,300 lines, more than half of them tests. Read through once more for
+repeats, dead code and needless complexity, they gave up only small
+things, and nothing a reader sees changes: two declarations in the
+sideways block that restated the default; the narrowest phone's rule,
+which repeated the upright rule's long condition where a width is enough;
+the selected part's label, looked up three times per render where once
+will do; and helpers the tests had each written out again (the sheet's
+state in four unit tests, a box and "does the page fit the screen" in the
+browser checks). Left alone on purpose: the browser checks stay in one
+file of 900 lines, since splitting it would move code and remove none; and
+the Organs button's place in the title's row still rests on the title's
+measured width (11.4rem), which a longer title would have to change.
+
 ## Known limits, carried forward
 
 - **Frame rate is still unmeasured on real hardware.** Tony looked at the
   step2 preview on 12 December and liked what he saw, but nobody has read
-  `?stats` on a real GPU, desktop or phone. The two changes made after the
-  preview have not been previewed themselves.
-- **Phones are being rebuilt.** On the step2 preview the title takes the
-  top quarter of a phone's screen, and the step panel covers 46% of what
-  is left, on top of the gut, the liver and the kidneys. Tony chose a
-  bottom sheet on 12 December, built as four small tasks before Step 3.
-  The first is in (`886367f`): a one-line title, the model in its own area
-  above a sheet of fixed height (53% of an iPhone's screen, from 26%), and
-  a step's notes and the fork's figure one tap away. The second is in too
-  (`d0e6a27`): the organ list waits behind an Organs button beside the
-  title, which gives the model 57% of the screen, and the fork's figure
-  opens once the dose has reached the liver, so the arrival is seen first.
-  The third is in (`8727974`), in three parts:
-  - *Touch.* A finger rolls as it lifts, and a tap that ended 6 px from
-    where it began selected nothing; a finger now has 10 px (a mouse keeps
-    5). A swipe turned the body by the height of the model's area, so the
-    same 120 px that turn a laptop's view 77 degrees turned a phone's 114;
-    both are now 77. A second tap on Next is a tap and not a zoom, and a
-    button is lit while it is pressed, not for ever after.
-  - *Phones 320 px wide.* One title takes two lines there and one caption
-    five, which cut the sources off. The sheet is a line taller under
-    340 px and nothing is cut; the model keeps 47% of the screen. The last
-    step's count also broke in two there ("Step 9 of" / "9") beside its
-    long label; the count now stays whole and the label wraps (`16ebb25`).
-  - *A phone on its side* got either the wide window's 143 px title or a
-    model 89 px tall. It now gets the slim title, the model on the left
-    (about half the screen) and the step beside it at full height, with its
-    notes and the fork's figure always shown.
-
-  Four more browser checks cover it: the per-step check at 320 px, two
-  sideways sizes, and a touch check in an emulated phone. Of 25 deliberate
-  faults, 24 were caught. The other set a whole turn to 480 px of swipe
-  instead of 560; the browser check tells a whole turn from a wrong one by
-  what a tap finds afterwards, and it still found the liver. A unit test
-  now states the turn in degrees and catches it.
-
-  CI then failed both runs of the first two pushes, for a real fault. On
-  the smallest phone on its side the credit ended 12 px past the model's
-  area, under the sheet. GitHub's browser draws text hinted, every letter a
-  whole number of pixels wide, which makes that fifty-letter line 300 px
-  long where this machine draws 280, and the credit had been sized to fit
-  by its font size alone. On its side its box now ends where the model's
-  area does and it takes a second line when it must; upright it is sized
-  with more to spare (`c1fa96f`). The check reads the credit as drawn and
-  again with wider letters. To see what CI sees, run the checks with the
-  headless shell and `--font-render-hinting=full`; all 14 pass both ways.
-
-  Still to do: a look on a real phone. None of this is on the preview yet,
-  and nobody has measured frame rate on a phone. What the third task leaves
-  open:
+  `?stats` on a real GPU, desktop or phone. The two changes made after
+  that look (the progress cue and the stronger lit organ) have been on the
+  preview since; Tony has not yet said whether the lit organ is now right.
+- **The phone layout has not been under a finger.** It is on the step2
+  preview, and Tony's look at it on a real phone is the check that is
+  missing. What is known to be open:
   - Touch was driven by an emulated phone in a headless browser. No finger
     has been on it, and Safari on an iPhone has not been tried at all.
+  - Nobody has measured frame rate on a phone.
   - Small parts are hard to hit with a finger, and some cannot be hit at
     all: at the first view on an iPhone nine parts each show under 350
     square pixels (from the oesophagus at 36 to the carotid artery at 324),
@@ -235,6 +286,10 @@ gives them a shape to fit:
     320 px and wider it ends at least 12 px short of the screen's edge in
     either kind of text drawing. A browser set to a larger minimum font
     size could still cut its end off.
+  - Closed at the fork, the caption is five lines and its sources are one
+    scroll down, until the figure opens.
+  - In a wide window the organ list's entries are 23 px tall, one short of
+    the 24 px WCAG 2.2 asks of a pointer target. On a phone they pass.
 - **One browser check has failed once in CI for a reason not yet known.**
   On one of the two runs of `a8e34c9` the picture check found the dose
   standing at the start of step 4 for 45 s, with motion on. It has not
