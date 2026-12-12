@@ -42,7 +42,7 @@ export interface Bridge {
 export interface RoutePath {
   id: string;
   label: string;
-  /** Each point is [x, y, z] in metres; journey.test.ts checks that. */
+  /** Each point is [x, y, z] in metres; path.test.ts checks that. */
   points: number[][];
   legs: PathLeg[];
   /** The path crosses a gap between each of these points and the next. */
@@ -68,42 +68,44 @@ export const CODEINE_PATH: JourneyPath = pathFile;
 
 /** One stretch of a path, drawn as one piece. */
 export interface Run {
-  /** Each point is [x, y, z] in metres; journey.test.ts checks that. */
+  /** Each point is [x, y, z] in metres. */
   points: number[][];
   /** The first and last of its points, as indices into the path's `points`. */
   first: number;
   last: number;
   /** True where the path crosses geometry the body does not have. */
   ghost: boolean;
+  /** True where an earlier path travels the same stretch and has already drawn it. */
+  shared: boolean;
 }
 
-/**
- * A path cut into runs at every bridge, so the real stretches and the
- * bridged ones can be drawn differently. Runs overlap by one point, so the
- * drawn pieces meet.
- *
- * `from` skips the start of the path: where two paths share a stretch, the
- * second one starts at the fork instead of drawing the shared part again.
- */
-export function runs(path: RoutePath, from = 0): Run[] {
-  const cuts = new Set(path.bridged_after);
-  const out: Run[] = [];
-  let start = from;
-  for (let i = from; i < path.points.length - 1; i += 1) {
-    const ghost = cuts.has(i);
-    const nextGhost = cuts.has(i + 1);
-    if (i + 1 === path.points.length - 1 || ghost !== nextGhost) {
-      out.push({ points: path.points.slice(start, i + 2), first: start, last: i + 1, ghost });
-      start = i + 1;
-    }
-  }
-  return out.filter((run) => run.points.length >= 2);
-}
-
-/** Where a path starts drawing: past any stretch an earlier path already drew. */
+/** The point where a path leaves the stretch it shares with an earlier one; 0 if it shares none. */
 export function drawFrom(path: RoutePath): number {
   const shared = path.shares_start_with;
   return shared ? shared.points - 1 : 0;
+}
+
+/**
+ * A path cut into runs: at every bridge, so the real stretches and the
+ * bridged ones can be drawn differently, and where it leaves a stretch it
+ * shares with an earlier path, so that stretch is drawn once. The dose still
+ * travels a shared run; it is only the line that is not drawn again. Runs
+ * overlap by one point, so the drawn pieces meet.
+ */
+export function runs(path: RoutePath): Run[] {
+  const bridges = new Set(path.bridged_after);
+  const fork = drawFrom(path);
+  const end = path.points.length - 1;
+  const out: Run[] = [];
+  let start = 0;
+  for (let next = 1; next <= end; next += 1) {
+    const ghost = bridges.has(next - 1);
+    if (next === end || next === fork || ghost !== bridges.has(next)) {
+      out.push({ points: path.points.slice(start, next + 1), first: start, last: next, ghost, shared: next <= fork });
+      start = next;
+    }
+  }
+  return out;
 }
 
 /** The leg of a path that covers a route step, if it has one. */

@@ -1,9 +1,9 @@
 import { describe, expect, it, vi } from 'vitest';
 import { JourneyPlayer, MAX_GAP_SECONDS, type JourneyState } from './player';
-import { TRAVEL_SECONDS, holdsAt, journeySteps, stepSeconds } from './steps';
+import { TRAVEL_SECONDS, journeySteps } from './steps';
 
 const STEPS = journeySteps();
-const FORK = STEPS.find(holdsAt)!;
+const FORK = STEPS.find((step) => step.holds)!;
 const LAST = STEPS[STEPS.length - 1];
 
 /** A player with its own clock, ticked the way a renderer would tick it. */
@@ -44,14 +44,35 @@ describe('the journey, playing by itself', () => {
     const { player, run } = setUp();
     player.restart();
     const first = STEPS[0];
-    expect(stepSeconds(first)).toBeGreaterThan(TRAVEL_SECONDS);
-    run(stepSeconds(first) - 0.1);
+    expect(first.seconds).toBeGreaterThan(TRAVEL_SECONDS);
+    run(first.seconds - 0.1);
     expect(player.step).toBe(first);
     expect(player.through).toBe(1); // the dose is there, and waiting
     run(0.2);
     expect(player.step).toBe(STEPS[1]);
     expect(player.through).toBeLessThan(0.1);
-    expect(player.earlier).toEqual([first]);
+    expect(player.travelled(first.pathId)).toBe(true); // the first step is behind the dose now
+  });
+
+  it('reports movement only while the dose travels, so a resting step costs the scene nothing', () => {
+    const { player } = setUp();
+    player.restart();
+    let now = 0;
+    const tick = (seconds: number) => player.tick((now += seconds * 1000));
+    tick(0); // the first tick only starts the clock
+    expect(tick(1)).toBe(true);
+    expect(tick(TRAVEL_SECONDS)).toBe(true); // capped at a second a tick, so still on the way
+    while (player.through < 1) tick(0.5);
+    // Arrived, and being read: time passes, the dose does not move.
+    expect(player.step.seconds - TRAVEL_SECONDS).toBeGreaterThan(1);
+    expect(tick(0.5)).toBe(false);
+    expect(player.playing).toBe(true);
+    // The next step starts with the dose back at the start of its stretch: that is movement.
+    let moved = false;
+    while (player.step === STEPS[0]) moved = tick(0.5);
+    expect(moved).toBe(true);
+    player.pause();
+    expect(tick(0.5)).toBe(false);
   });
 
   it('stops at the fork when the dose arrives, and goes on only when asked', () => {
@@ -74,7 +95,7 @@ describe('the journey, playing by itself', () => {
     run(600);
     player.play();
     // Up to the last step, with the dose arrived: its words still have their time.
-    run(STEPS.slice(FORK.step, -1).reduce((sum, step) => sum + stepSeconds(step), 0) + TRAVEL_SECONDS + 0.5);
+    run(STEPS.slice(FORK.step, -1).reduce((sum, step) => sum + step.seconds, 0) + TRAVEL_SECONDS + 0.5);
     expect(player.step).toBe(LAST);
     expect(player.through).toBe(1);
     expect(player.state).toMatchObject({ playing: true, ended: false });
@@ -96,7 +117,7 @@ describe('the journey, playing by itself', () => {
     const slow = setUp({ fps: 2 });
     for (const { player, run } of [fast, slow]) {
       player.restart();
-      run(stepSeconds(STEPS[0]) + stepSeconds(STEPS[1]) + 1.5);
+      run(STEPS[0].seconds + STEPS[1].seconds + 1.5);
     }
     expect(fast.player.step).toBe(STEPS[2]);
     expect(slow.player.step).toBe(STEPS[2]);
@@ -138,7 +159,7 @@ describe('the journey, playing by itself', () => {
   it('reports each change of step and each start and stop', () => {
     const { player, run, seen } = setUp();
     player.restart();
-    run(stepSeconds(STEPS[0]) + 0.1);
+    run(STEPS[0].seconds + 0.1);
     player.pause();
     expect(seen).toEqual([
       { step: 1, playing: false, ended: false, reducedMotion: false },

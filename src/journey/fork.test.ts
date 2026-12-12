@@ -54,8 +54,6 @@ describe('the fork, drawn to scale', () => {
   it('lights the branch that does the work and no other', () => {
     const lit = bands.filter((band) => band.display === 'highlight');
     expect(lit.map((band) => band.id)).toEqual(['morphine']);
-    expect(lit[0].active).toBe(true);
-    expect(lit[0].matters).toBe(true);
     // And it is not the widest band, which is the whole point.
     const widest = [...bands].sort((a, b) => b.to - b.from - (a.to - a.from))[0];
     expect(widest.id).not.toBe('morphine');
@@ -98,17 +96,17 @@ describe('the words and sources on the fork', () => {
   it('cites every source the fork leans on, once each', () => {
     const sources = forkCitations();
     expect(sources.length).toBeGreaterThan(0);
-    expect(new Set(sources.map((source) => source.key)).size).toBe(sources.length);
+    const urls = sources.map((source) => source.url);
+    expect(new Set(urls).size).toBe(sources.length);
     for (const source of sources) {
       expect(source.url).toMatch(/^https:\/\//);
       expect(source.title).toMatch(/\S/);
       // A journal and volume is no name for a link, so those sources carry a short one.
-      expect(source.title.length, source.key).toBeLessThan(30);
+      expect(source.title.length, source.url).toBeLessThan(30);
     }
-    // The shares, the enzymes and the CYP2D6 aside are all accounted for.
-    expect(sources.map((source) => source.key)).toContain('ncbi_codeine');
-    expect(sources.map((source) => source.key)).toContain('wikipathways_wp1604');
-    for (const key of CODEINE.variation.src) expect(sources.map((source) => source.key)).toContain(key);
+    // The shares, the enzymes, whose dose it is and the CYP2D6 aside are all accounted for.
+    const leanedOn = ['ncbi_codeine', 'wikipathways_wp1604', ...CODEINE.fork.applies_to_src, ...CODEINE.variation.src];
+    for (const key of leanedOn) expect(urls, key).toContain(CODEINE.sources[key].url);
   });
 
   it('refuses a source key the file does not define', () => {

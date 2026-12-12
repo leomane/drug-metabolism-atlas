@@ -100,6 +100,11 @@ export function validateJourney(journey: Journey, partIds: readonly string[]): s
     }
   }
 
+  // The fork's two lines of prose are claims like any other: each needs its words and its source.
+  for (const line of ['applies_to', 'after'] as const) {
+    if (!fork[line] || !fork[`${line}_src`]?.length) problems.push(`fork.${line}: needs its words and a source for them`);
+  }
+
   // The fork: every share sourced, one honest remainder with no number, and the numbers leave room for it.
   const remainders = fork.branches.filter((branch) => branch.display === 'grey_unaccounted');
   if (remainders.length !== 1 || remainders[0].share_pct !== null) {

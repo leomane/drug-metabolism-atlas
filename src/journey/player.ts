@@ -4,8 +4,8 @@
  * the scene, so its rules can be tested without a GPU:
  *
  * - Playing, the dose travels a step's stretch, rests while the step is read
- *   (stepSeconds), and the next step starts. The journey stops by itself at a
- *   step that holds (the fork), and it is over once the last step has been
+ *   (its `seconds`), and the next step starts. The journey stops by itself at
+ *   a step that holds (the fork), and it is over once the last step has been
  *   read. Only then does the scene bring the whole body back.
  * - Stepped by hand, the dose travels that one stretch and rests there, so the
  *   picture agrees with the caption beside it.
@@ -16,7 +16,7 @@
  *   and no more, so a reader comes back to the step they left.
  */
 
-import { type JourneyStep, TRAVEL_SECONDS, holdsAt, stepSeconds } from './steps';
+import { type JourneyStep, TRAVEL_SECONDS } from './steps';
 
 /** Where the journey has got to, for the panel beside the canvas. */
 export interface JourneyState {
@@ -61,9 +61,10 @@ export class JourneyPlayer {
     return this.steps[this.index];
   }
 
-  /** The steps already travelled, in order. */
-  get earlier(): JourneyStep[] {
-    return this.steps.slice(0, this.index);
+  /** True if a step before the one on show travelled this path, so the dose has been all the way along it. */
+  travelled(pathId: string): boolean {
+    for (let i = 0; i < this.index; i += 1) if (this.steps[i].pathId === pathId) return true;
+    return false;
   }
 
   /** How far the dose has got along the step's stretch of path, from 0 to 1. */
@@ -132,33 +133,36 @@ export class JourneyPlayer {
 
   /**
    * Move the journey on to where the clock says (`time` in milliseconds, as
-   * requestAnimationFrame gives it). Returns true if the dose may have moved.
+   * requestAnimationFrame gives it). Returns true if the dose moved: while a
+   * step is being read it rests, and there is nothing to redraw.
    */
   tick(time: number): boolean {
     if (this.motion === 'still') return false;
+    const was = this.through;
     if (this.reducedMotion()) {
       // The preference changed while something was moving: show the step's end and stop.
       this.elapsed = TRAVEL_SECONDS;
       this.rest();
-      return true;
+      return this.through !== was;
     }
     const gap = this.clock === null ? 0 : (time - this.clock) / 1000;
     this.clock = time;
     this.elapsed += Math.min(Math.max(gap, 0), MAX_GAP_SECONDS);
 
-    // By hand, or at a step that holds, the journey stops as the dose arrives.
-    const stopsOnArrival = this.motion === 'step' || holdsAt(this.step);
-    if (this.elapsed < (stopsOnArrival ? TRAVEL_SECONDS : stepSeconds(this.step))) return true;
-    if (stopsOnArrival) {
-      this.elapsed = TRAVEL_SECONDS;
-      this.rest();
-    } else if (this.index === this.steps.length - 1) {
-      this.ranOut = true;
-      this.rest();
-    } else {
-      this.show(this.index + 1);
+    // A step shown by hand lasts until the dose arrives; a played one, for its own time.
+    const byHand = this.motion === 'step';
+    if (this.elapsed >= (byHand ? TRAVEL_SECONDS : this.step.seconds)) {
+      if (byHand || this.step.holds) {
+        this.elapsed = TRAVEL_SECONDS;
+        this.rest();
+      } else if (this.index === this.steps.length - 1) {
+        this.ranOut = true;
+        this.rest();
+      } else {
+        this.show(this.index + 1);
+      }
     }
-    return true;
+    return this.through !== was;
   }
 
   /** True once the dose has reached the end of the step's stretch. */

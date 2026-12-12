@@ -7,6 +7,7 @@
     "basis": "Retired in schema 0.2. A claim with no source is not in this file; src/journey/journey.test.ts fails if a `basis` field comes back.",
     "share_pct": "Approximate percentage of an oral codeine dose. [low, high] when the source gives a range, a single number when it gives one, null when unknown.",
     "parts": "Hero-body node ids from pipeline/anatomy_parts.json that light up during a route step, in travel order.",
+    "applies_to": "Whose dose the fork's shares describe. Shown under the bar, so that general figures are not read as one person's.",
     "rule": "If a value is not in this file with a source, the app does not show it."
   },
   "drug": {
@@ -204,6 +205,11 @@
     "organ": "liver",
     "parent": "codeine",
     "note": "The three sourced branches do not sum to 100%. The rest is drawn as a hatched band with no number on it, rather than inventing a figure.",
+    "applies_to": "Approximate figures for people in general, not one person's dose.",
+    "applies_to_src": [
+      "ncbi_codeine",
+      "fda_codeine_solution"
+    ],
     "after": "Morphine is not the end of its branch. It is glucuronidated in turn, to morphine-6-glucuronide, which also relieves pain, and morphine-3-glucuronide, which does not.",
     "after_src": [
       "ncbi_codeine",
@@ -618,7 +624,7 @@
   ],
   "revised": "2026-12-11",
   "revised_by": "Claude Opus 5, Step 2 task 1 (route sourced and tied to the hero body)",
-  "reviewed_by": "Claude Fable 5.2, 2026-12-11 (route captions, fork wording, clearance terms; then a full review of Step 2 tasks 1 to 6 against the sources)",
+  "reviewed_by": "Claude Fable 5.2, 2026-12-11 (route captions, fork wording, clearance terms; then a full review of Step 2 tasks 1 to 6 against the sources; then fork.applies_to, checked against NCBI NBK100662, which gives its shares as approximate figures with no group named)",
   "clearance_note": "Metabolism changes the molecule; excretion removes it from the body. Both are clearance.",
   "variation": {
     "gene": "CYP2D6",

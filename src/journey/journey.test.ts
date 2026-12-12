@@ -86,6 +86,12 @@ describe('codeine journey data', () => {
     expect(problems).toContain('sex_differences.findings[1]: no limit given');
   });
 
+  it('flags a line under the fork that has lost its source', () => {
+    const journey = copy();
+    delete (journey.fork as Partial<Journey['fork']>).applies_to_src;
+    expect(validateJourney(journey, partIds)).toContain('fork.applies_to: needs its words and a source for them');
+  });
+
   it('flags a part the hero body does not have', () => {
     const journey = copy();
     journey.route[0].parts = ['mouth'];

@@ -2,13 +2,15 @@
  * GlassScene: the imperative three.js layer, kept out of Solid's reactivity.
  *
  * It starts the renderer (WebGPU on a hardware adapter, WebGL 2 otherwise),
- * loads the hero body, draws the dose's route through it (routeLine.ts) and
- * opens on the torso, turning slowly. Drag turns
- * the view, the wheel or a pinch zooms, and a right-drag pans. Hovering an
- * organ or vessel lights it; clicking selects it and eases the camera to
- * frame it. Clicking empty space, or select(null), returns home. Under
- * reduced motion the view holds still and the camera cuts instead of easing.
- * dispose() releases every GPU resource and listener.
+ * loads the hero body, draws the dose's route through it (routeLine.ts),
+ * opens on the torso and plays the journey (the clock is JourneyPlayer's).
+ * The view holds still while the dose travels and starts to turn slowly once
+ * a played journey is over. Drag turns the view, the wheel or a pinch zooms,
+ * and a right-drag pans. Hovering an organ or vessel lights it; clicking
+ * selects it and eases the camera to frame it. Clicking empty space, or
+ * select(null), returns home. Under reduced motion the view holds still and
+ * the camera cuts instead of easing. dispose() releases every GPU resource
+ * and listener.
  *
  * Each part's glass look and draw order come from bodyLook.ts; the camera
  * arithmetic is in cameraMath.ts. With onStats set, it reports frame rate,
@@ -32,7 +34,7 @@ import {
   WebGPURenderer,
 } from 'three/webgpu';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { DRAW_ORDER, FADED, type Glass, HIGHLIGHT, HUES, drawOrder, glassMaterial } from './bodyLook';
+import { DRAW_ORDER, type Glass, HUES, drawOrder, glassMaterial, partLook } from './bodyLook';
 import { JourneyPlayer, type JourneyState } from '../journey/player';
 import { accentsOf, journeySteps } from '../journey/steps';
 import { type Orbit, approach, easeInOutCubic, fitDistance, lerpOrbit, listOrder } from './cameraMath';
@@ -124,10 +126,6 @@ const AUTO_ROTATE_SPEED = 1.2;
 const EASE_SECONDS = 0.9;
 /** Time constant of the highlight and fade transitions, in seconds. */
 const LOOK_SECONDS = 0.1;
-/** How bright a part the journey is lighting goes. */
-const STEP_HIGHLIGHT = 0.85;
-/** How far the rest of the body steps back while the journey is on a step. */
-const JOURNEY_FADE = 0.42;
 /** A press that moves less than this, in CSS pixels, is a click, not a drag. */
 const CLICK_SLOP_PX = 5;
 /** With the pointer resting, re-check what is under it this often (the view may be turning). */
@@ -174,9 +172,6 @@ export class GlassScene {
   private route: RouteLine | null = null;
   /** Which route step is on show and how far the dose has got along it: see JourneyPlayer. */
   private readonly player: JourneyPlayer;
-  /** The parts the step on show lights up, and the paths the steps before it travelled. */
-  private stepParts = new Set<string>();
-  private pathsDone = new Set<string>();
   /** The organ and vessel nodes a ray can pick, and the part each mesh belongs to. */
   private readonly pickable: Object3D[] = [];
   private readonly partOfMesh = new Map<Object3D, Part>();
@@ -246,8 +241,6 @@ export class GlassScene {
       journeySteps(),
       () => this.reducedMotion,
       (state) => {
-        this.stepParts = new Set(this.player.step.parts);
-        this.pathsDone = new Set(this.player.earlier.map((step) => step.pathId));
         this.applyJourney();
         this.options.onJourney?.(state);
       },
@@ -329,9 +322,7 @@ export class GlassScene {
     this.resizeObserver.disconnect();
     this.listeners.abort();
     this.controls.dispose();
-    this.route?.dispose();
-    this.route = null;
-    disposeTree(this.scene);
+    disposeTree(this.scene); // the body, and the route line that hangs off it
     void this.renderer.dispose();
     this.renderer.domElement.remove();
   }
@@ -572,7 +563,7 @@ export class GlassScene {
     const from = path.fractions[step.first];
     const fraction = from + (path.fractions[step.last] - from) * through;
     for (const [id, other] of this.route.paths) {
-      other.progress.value = id === step.pathId ? fraction : this.pathsDone.has(id) ? 1 : 0;
+      other.progress.value = id === step.pathId ? fraction : this.player.travelled(id) ? 1 : 0;
     }
     this.route.showDose(step.pathId, fraction);
   }
@@ -606,23 +597,17 @@ export class GlassScene {
     this.options.onHover?.(hover);
   }
 
-  /** Ease each part's highlight and fade toward where the hover and selection put them. */
+  /** Ease each part's highlight, fade and accent toward where partLook() puts them. */
   private updateLooks(dt: number): void {
-    const hover = this.listHover ?? this.pointerHover;
+    const view = {
+      selected: this.selected,
+      hover: this.listHover ?? this.pointerHover,
+      stepParts: this.player.step.parts,
+      journeyOver: this.player.over,
+    };
     for (const part of this.parts.values()) {
-      const lit = this.stepParts.has(part.id) ? STEP_HIGHLIGHT : HIGHLIGHT.none;
-      const highlight = Math.max(
-        lit,
-        part.id === this.selected ? HIGHLIGHT.selected : part.id === hover ? HIGHLIGHT.hover : HIGHLIGHT.none,
-      );
-      // A selected part owns the view; otherwise the step being shown does,
-      // until a played journey has run out, when the whole body comes back.
-      let fade = 1;
-      if (this.selected !== null) fade = part.id === this.selected || part.kind === 'shell' ? 1 : FADED;
-      else if (!this.player.over && part.kind !== 'shell' && !this.stepParts.has(part.id)) fade = JOURNEY_FADE;
+      const { highlight, fade, mark } = partLook(part, view);
       const { glass } = part;
-      // A part wears its journey accent while the step that owns it is showing.
-      const mark = lit > 0 ? 1 : 0;
       if (this.reducedMotion) {
         glass.highlight.value = highlight;
         glass.fade.value = fade;

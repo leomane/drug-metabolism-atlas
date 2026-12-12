@@ -26,8 +26,6 @@ ROUTE_ARTERIES = {
 }
 ROUTE_VESSELS = ROUTE_VEINS | ROUTE_ARTERIES
 SHELLS = {"skin", "skeleton_axial", "skeleton_limbs"}
-# Places in the codeine journey that have no mesh of their own.
-NO_MESH = {"mouth", "blood"}
 
 
 @pytest.fixture(scope="module")
@@ -77,7 +75,7 @@ def test_codeine_journey_organs_are_group_ids(spec):
                 yield from organs(item)
 
     group_ids = {g["id"] for g in spec["groups"]}
-    assert set(organs(codeine)) - NO_MESH <= group_ids
+    assert set(organs(codeine)) <= group_ids
 
 
 def test_unknown_id_fails(spec, manifest):

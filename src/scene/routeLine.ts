@@ -32,7 +32,7 @@ import {
   Vector3,
 } from 'three/webgpu';
 import { float, fract, step, uniform, uv } from 'three/tsl';
-import { CODEINE_PATH, drawFrom, type JourneyPath, type Run, runs } from '../journey/path';
+import { CODEINE_PATH, type JourneyPath, type Run, runs } from '../journey/path';
 import { DRAW_ORDER } from './bodyLook';
 
 /** A warm white: the dose itself, not one of the parts, so it takes none of their hues. */
@@ -66,26 +66,26 @@ type Progress = ReturnType<typeof newProgress>;
 
 /** One path, ready to draw and to move the dose along. */
 export interface DrawnPath {
-  id: string;
   /** How far along the path each of its points lies, 0 to 1 of its length. */
   fractions: number[];
-  /** Its length in metres. */
-  length: number;
   /** How far the dose has gone, 0 to 1. The scene sets it; the materials read it. */
   progress: { value: number };
   runs: { curve: CatmullRomCurve3; from: number; to: number }[];
 }
 
+/**
+ * The line and the dose. Both hang off `object`, so whoever frees the scene
+ * that holds it frees them too.
+ */
 export interface RouteLine {
   object: Object3D;
   /** Every tube drawn, in path order, for tests. */
   meshes: Mesh[];
   paths: Map<string, DrawnPath>;
-  /** Where a fraction of a path's length falls, in the body's coordinates. */
-  pointAt(pathId: string, fraction: number): Vector3;
-  /** Move the dose to a fraction of a path, or take it off (null). */
-  showDose(pathId: string | null, fraction?: number): void;
-  dispose(): void;
+  /** Where a fraction of a path's length falls, in the body's coordinates. Written into `target` if one is given. */
+  pointAt(pathId: string, fraction: number, target?: Vector3): Vector3;
+  /** Put the dose at a fraction of a path. It is hidden until the first call. */
+  showDose(pathId: string, fraction: number): void;
 }
 
 /**
@@ -181,7 +181,7 @@ function doseMarker(order: number): Group {
   return group;
 }
 
-/** Build the route line for a journey. `journey` is the codeine path unless a test passes another. */
+/** Build the route line for a journey's path. */
 export function buildRouteLine(journey: JourneyPath = CODEINE_PATH): RouteLine {
   const object = new Group();
   object.name = 'route';
@@ -191,19 +191,18 @@ export function buildRouteLine(journey: JourneyPath = CODEINE_PATH): RouteLine {
   const dose = doseMarker(order + 1);
 
   for (const path of journey.paths) {
-    const pieces = runs(path, 0);
+    const pieces = runs(path);
     const { fractions, length, lengths } = measure(pieces);
     const progress = newProgress();
-    const drawn: DrawnPath = { id: path.id, fractions, length, progress, runs: [] };
-    const start = drawFrom(path);
+    const drawn: DrawnPath = { fractions, progress, runs: [] };
     let before = 0;
     for (const [index, run] of pieces.entries()) {
       const from = before / length;
       before += lengths[index];
       const to = before / length;
       const curve = curveOf(run);
-      drawn.runs.push({ curve, from, to });
-      if (run.last <= start) continue; // an earlier path draws this stretch
+      drawn.runs.push({ curve, from, to }); // the dose travels every run, drawn or not
+      if (run.shared) continue; // an earlier path draws this stretch
       const mesh = new Mesh(tube(curve), lineMaterial(from, to, progress, run.ghost, lengths[index]));
       mesh.name = `route:${path.id}`;
       mesh.renderOrder = order;
@@ -214,14 +213,14 @@ export function buildRouteLine(journey: JourneyPath = CODEINE_PATH): RouteLine {
   }
   object.add(dose);
 
-  function pointAt(pathId: string, fraction: number): Vector3 {
+  function pointAt(pathId: string, fraction: number, target = new Vector3()): Vector3 {
     const path = paths.get(pathId);
     if (!path) throw new Error(`no path "${pathId}" in the route`);
     const want = Math.min(1, Math.max(0, fraction));
     const run = path.runs.find((candidate) => want <= candidate.to) ?? path.runs[path.runs.length - 1];
     const span = run.to - run.from;
     const along = span === 0 ? 0 : (want - run.from) / span;
-    return run.curve.getPointAt(Math.min(1, Math.max(0, along)));
+    return run.curve.getPointAt(Math.min(1, Math.max(0, along)), target);
   }
 
   return {
@@ -229,20 +228,9 @@ export function buildRouteLine(journey: JourneyPath = CODEINE_PATH): RouteLine {
     meshes,
     paths,
     pointAt,
-    showDose(pathId, fraction = 0) {
-      dose.visible = pathId !== null;
-      if (pathId !== null) dose.position.copy(pointAt(pathId, fraction));
-    },
-    dispose() {
-      const free = (mesh: Mesh) => {
-        mesh.geometry.dispose();
-        (mesh.material as MeshBasicNodeMaterial).dispose();
-      };
-      for (const mesh of meshes) free(mesh);
-      dose.traverse((child) => {
-        if (child instanceof Mesh) free(child);
-      });
-      object.clear();
+    showDose(pathId, fraction) {
+      pointAt(pathId, fraction, dose.position);
+      dose.visible = true;
     },
   };
 }

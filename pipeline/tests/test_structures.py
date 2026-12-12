@@ -14,6 +14,7 @@ import structures
 
 OUT = Path(structures.OUT)
 SPEC = structures.load()
+DRUG = json.loads(structures.DRUG.read_text())
 MOLECULES = {entry["id"]: entry for entry in SPEC["molecules"]}
 
 
@@ -37,8 +38,7 @@ def test_every_structure_is_the_one_chebi_publishes():
     for molecule in MOLECULES.values():
         mol = structures.parse(molecule)  # raises unless formula, mass and InChIKey all agree
         assert Chem.MolToInchiKey(mol) == molecule["inchikey"]
-        drug = json.loads((Path(structures.HERE).parent / "data" / "codeine.json").read_text())
-        assert drug["sources"][molecule["src"]]["url"].endswith(molecule["chebi"])
+        assert DRUG["sources"][molecule["src"]]["url"].endswith(molecule["chebi"])
 
 
 def test_a_structure_that_is_not_what_the_file_claims_is_refused():
@@ -94,7 +94,7 @@ def test_each_drawing_says_where_its_structure_came_from():
         assert molecule["chebi"] in svg
         assert "CC BY 4.0" in svg
         assert f"<title>{molecule['name']}</title>" in svg
-        assert "<?xml" not in svg, "the SVG is inlined in a page, so it carries no XML preamble"
+        assert "<?xml" not in svg, "RDKit's XML preamble should have been stripped"
 
 
 def test_the_drawn_reaction_is_the_one_the_fork_step_shows():
@@ -103,8 +103,7 @@ def test_the_drawn_reaction_is_the_one_the_fork_step_shows():
     assert change["enzyme"] == "CYP2D6"
     assert set(MOLECULES) == {change["from"], change["to"]}
     # The fork's own branch must name the same enzyme and reaction as the drawing.
-    codeine = json.loads((Path(structures.HERE).parent / "data" / "codeine.json").read_text())
-    morphine = next(branch for branch in codeine["fork"]["branches"] if branch["id"] == change["to"])
+    morphine = next(branch for branch in DRUG["fork"]["branches"] if branch["id"] == change["to"])
     assert morphine["enzyme"] == change["enzyme"]
     assert morphine["reaction"] == change["name"]
 

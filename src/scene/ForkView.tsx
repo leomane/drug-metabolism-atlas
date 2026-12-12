@@ -1,12 +1,10 @@
 import { createSignal, For, Show } from 'solid-js';
 import { CODEINE } from '../journey/journey';
-import { AVERAGE_NOTE, HATCH_NOTE, forkBands, heroChange, structureUrl } from '../journey/fork';
-import { ACCENT_CSS } from './accents';
+import { HATCH_NOTE, forkBands, heroChange, structureUrl } from '../journey/fork';
 
 const BANDS = forkBands();
 const VARIATION = CODEINE.variation;
-const NOTE = CODEINE.fork.note;
-const AFTER = CODEINE.fork.after;
+const { note: NOTE, applies_to: APPLIES_TO, after: AFTER } = CODEINE.fork;
 const CHANGE = heroChange();
 
 /** The bar in one sentence, for anyone who cannot see it. */
@@ -28,7 +26,7 @@ const BAR_LABEL = `What one oral dose of codeine becomes in the liver, drawn to 
  * - The dose the sources do not account for gets a band with no number on
  *   it, because the alternative is to invent one.
  *
- * Above the bar, the same dose is drawn as a molecule: codeine and morphine
+ * Below the bar, the same dose is drawn as a molecule: codeine and morphine
  * in one orientation, with the one group that changes marked in both. The
  * drawings are made at build time and checked against ChEBI's own InChIKey,
  * so a mistyped structure stops the build rather than reaching the page.
@@ -38,24 +36,22 @@ const BAR_LABEL = `What one oral dose of codeine becomes in the liver, drawn to 
  * sources for all of it are cited once, by the panel around this view.
  */
 export default function ForkView() {
+  /** The band whose row in the key is under the pointer; the others step back, in the bar and in the key. */
   const [lit, setLit] = createSignal<string | null>(null);
-  const coral = ACCENT_CSS.coral;
-
-  /** A band's own colour: coral for the branch that matters, grey for the rest. */
-  const hue = (band: (typeof BANDS)[number]) => (band.display === 'highlight' ? coral : undefined);
+  const dim = (id: string) => (lit() !== null && lit() !== id ? '' : undefined);
 
   return (
     <div class="fork">
       <figure class="fork-figure">
-        <div class="fork-bar" role="img" aria-label={BAR_LABEL} data-lit={lit() ?? undefined}>
+        <div class="fork-bar" role="img" aria-label={BAR_LABEL}>
           <For each={BANDS}>
             {(band) => (
               <div
                 class="fork-band"
                 data-band={band.id}
                 data-display={band.display}
-                data-dim={lit() !== null && lit() !== band.id ? '' : undefined}
-                style={{ 'flex-grow': band.to - band.from, '--band': hue(band) }}
+                data-dim={dim(band.id)}
+                style={{ 'flex-grow': band.to - band.from }}
               >
                 {/* The share above a range's smaller figure: drawn, but hatched. */}
                 <Show when={band.uncertainFrom < band.to}>
@@ -69,7 +65,7 @@ export default function ForkView() {
           </For>
         </div>
         <p class="fork-legend">
-          {AVERAGE_NOTE} {HATCH_NOTE}
+          {APPLIES_TO} {HATCH_NOTE}
         </p>
         <div class="fork-change">
           <For each={[CHANGE.before, CHANGE.after]}>
@@ -106,14 +102,12 @@ export default function ForkView() {
             {(band) => (
               <li
                 data-display={band.display}
-                data-dim={lit() !== null && lit() !== band.id ? '' : undefined}
+                data-dim={dim(band.id)}
                 onPointerEnter={() => setLit(band.id)}
                 onPointerLeave={() => setLit(null)}
               >
-                <span class="fork-swatch" data-display={band.display} style={{ '--band': hue(band) }} aria-hidden="true" />
-                <span class="fork-product" style={{ color: hue(band) }}>
-                  {band.product}
-                </span>
+                <span class="fork-swatch" aria-hidden="true" />
+                <span class="fork-product">{band.product}</span>
                 <span class="fork-share">{band.share}</span>
                 <Show when={band.enzyme}>
                   {(enzyme) => (

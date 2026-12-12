@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { Box3, Mesh, Vector3 } from 'three/webgpu';
+import { Box3, Mesh, type TubeGeometry, Vector3 } from 'three/webgpu';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { HERO_BODY_URL, parseHeroBody } from '../scene/heroBody';
 import { buildRouteLine, curveOf } from '../scene/routeLine';
@@ -34,7 +34,7 @@ function distanceToSegment(p: Vector3, a: Vector3, b: Vector3): number {
 }
 
 describe('the codeine path', () => {
-  it('is three points of real geometry per centimetre, and nothing else', () => {
+  it('is made of points with three finite coordinates each', () => {
     for (const path of CODEINE_PATH.paths) {
       expect(path.points.length, path.id).toBeGreaterThan(2);
       for (const value of path.points.flat()) expect(Number.isFinite(value)).toBe(true);
@@ -89,7 +89,7 @@ describe('the codeine path', () => {
 
   it('cuts a path into runs that meet, with the bridges ghosted', () => {
     const brain = pathNamed('to_brain');
-    const pieces = runs(brain, 0);
+    const pieces = runs(brain);
     expect(pieces.filter((run) => run.ghost).length).toBe(brain.bridged_after.length);
     expect(pieces[0].points[0]).toEqual(brain.points[0]);
     for (let i = 1; i < pieces.length; i += 1) {
@@ -99,10 +99,17 @@ describe('the codeine path', () => {
     expect(pieces[pieces.length - 1].points.at(-1)).toEqual(brain.points.at(-1));
   });
 
-  it('starts a shared path at the fork, so no stretch is drawn twice', () => {
+  it('cuts a shared path at the fork, and marks the stretch an earlier path draws', () => {
     const kidney = pathNamed('to_kidney');
-    const pieces = runs(kidney, drawFrom(kidney));
-    expect(pieces[0].points[0]).toEqual(kidney.points[drawFrom(kidney)]);
+    const fork = drawFrom(kidney);
+    const pieces = runs(kidney);
+    expect(pieces[0]).toMatchObject({ first: 0, last: fork, shared: true, ghost: false });
+    expect(pieces[1].first).toBe(fork);
+    expect(pieces.slice(1).some((run) => run.shared)).toBe(false);
+    // The dose still travels the shared stretch, so the runs cover the whole path.
+    expect(pieces.at(-1)?.last).toBe(kidney.points.length - 1);
+    // A path that shares nothing has nothing marked.
+    for (const id of ['trunk', 'to_brain']) expect(runs(pathNamed(id)).some((run) => run.shared), id).toBe(false);
   });
 
   it('knows which stretch of a path belongs to a route step', () => {
@@ -162,19 +169,35 @@ describe('the codeine path against the body it is drawn through', () => {
 });
 
 describe('the route line', () => {
-  it('draws one tube per run, after every part, and frees them again', () => {
+  it('draws one tube per run, after every part, and no stretch of the body twice', () => {
     const line = buildRouteLine();
-    const expected = CODEINE_PATH.paths.flatMap((path) => runs(path, drawFrom(path)));
-    expect(line.meshes).toHaveLength(expected.length);
-    for (const mesh of line.meshes) {
+    const drawn = CODEINE_PATH.paths.flatMap((path) =>
+      runs(path)
+        .filter((run) => !run.shared)
+        .map((run) => ({ path, run })),
+    );
+    expect(line.meshes).toHaveLength(drawn.length);
+    for (const [index, mesh] of line.meshes.entries()) {
+      const { path, run } = drawn[index];
       expect(mesh).toBeInstanceOf(Mesh);
+      expect(mesh.name).toBe(`route:${path.id}`);
       expect(mesh.renderOrder).toBeGreaterThan(20);
-      expect(mesh.geometry.getAttribute('position').count).toBeGreaterThan(0);
+      // The tube starts where its run does. A tube's first ring of vertices is
+      // centred on its curve's first point, and the ring's last vertex repeats its first.
+      const { radialSegments } = (mesh.geometry as TubeGeometry).parameters;
+      const positions = mesh.geometry.getAttribute('position');
+      const centre = new Vector3();
+      for (let i = 0; i < radialSegments; i += 1) centre.add(new Vector3().fromBufferAttribute(positions, i));
+      centre.divideScalar(radialSegments);
+      expect(centre.distanceTo(point(path, run.first)), `${path.id} from point ${run.first}`).toBeLessThan(0.0005);
     }
+    // So the kidney path's line begins at the arch, where it leaves the brain's, and not back at the heart.
+    const kidney = pathNamed('to_kidney');
+    expect(drawn.find((entry) => entry.path === kidney)?.run.first).toBe(drawFrom(kidney));
     const triangles = line.meshes.reduce((total, mesh) => total + (mesh.geometry.index?.count ?? 0) / 3, 0);
     expect(triangles, 'the line is a rounding error beside the body').toBeLessThan(12_000);
-    line.dispose();
-    expect(line.object.children).toHaveLength(0);
+    // The tubes and the dose all hang off one object, which the scene frees with the body.
+    expect(line.object.children).toHaveLength(line.meshes.length + 1);
   });
 
   it('smooths the corners without swinging out of the vessels', () => {
@@ -184,7 +207,7 @@ describe('the route line', () => {
     // straight line through the points.
     const allowed = 0.01;
     for (const path of CODEINE_PATH.paths) {
-      for (const run of runs(path, 0)) {
+      for (const run of runs(path)) {
         const corners = run.points.map((values) => new Vector3().fromArray(values));
         for (const drawn of curveOf(run).getSpacedPoints(400)) {
           const away = Math.min(...corners.slice(1).map((end, i) => distanceToSegment(drawn, corners[i], end)));

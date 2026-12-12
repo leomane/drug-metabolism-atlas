@@ -185,7 +185,8 @@ def tidy(svg: str, molecule: dict[str, Any]) -> str:
         f"Drawn with RDKit by pipeline/structures.py. -->\n"
     )
     svg = svg.replace("<svg", f"{credit}<svg", 1)
-    # The name goes inside the element, where a screen reader and a hover will find it.
+    # The name goes inside the file, for anyone who opens the drawing on its own.
+    # On the page it is an <img>, and the alt text there does that job.
     return re.sub(r"(<svg[^>]*>)", f"\\1\n<title>{molecule['name']}</title>", svg, count=1)
 
 

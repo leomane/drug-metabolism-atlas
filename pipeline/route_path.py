@@ -13,7 +13,7 @@ So every point is the centre of real geometry. Nothing is drawn freehand.
 
 Where two meshes do not meet, the path has to jump, and the jump is recorded
 in "bridges" with its length, so the app can say what it is bridging. A jump
-longer than GAP_NOTE_M must carry a "gap" note in route_path.json saying why
+longer than BRIDGE_M must carry a "gap" note in route_path.json saying why
 the geometry is missing, or the build fails.
 
 The points come out in the hero body's own coordinates (metres, Y up), the

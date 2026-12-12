@@ -160,6 +160,9 @@ export interface Journey {
     organ: string;
     parent: string;
     note: string;
+    /** Whose dose the shares describe: a bar drawn once looks like a rule, and this is not one. */
+    applies_to: string;
+    applies_to_src: SourceKey[];
     /** What happens to the branches after the fork, so the figure doesn't read as the end. */
     after: string;
     after_src: SourceKey[];
@@ -173,6 +176,24 @@ export interface Journey {
 // JSON imports are typed loosely (a [low, high] pair reads as number[]), so the
 // file is asserted to the shape above. validateJourney() checks it in the tests.
 export const CODEINE: Journey = codeine as unknown as Journey;
+
+/** The source a key names. A key with no source is a claim with nothing behind it, so this throws. */
+export function sourceOf(journey: Journey, key: SourceKey, citedBy: string): Source {
+  const source = journey.sources[key];
+  if (!source) throw new Error(`${citedBy} cites "${key}", which is not in the sources`);
+  return source;
+}
+
+/** A cited source as the panel shows it: a name to click and where it leads. */
+export interface Citation {
+  title: string;
+  url: string;
+}
+
+/** A source ready to put on screen, under its short name, else its publisher, else its title. */
+export function citationOf(source: Source): Citation {
+  return { title: source.short ?? source.publisher ?? source.title, url: source.url };
+}
 
 /** The [low, high] bounds of a share, or null when it has none. */
 export function shareRange(share: Share): [number, number] | null {

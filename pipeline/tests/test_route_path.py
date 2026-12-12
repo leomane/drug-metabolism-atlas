@@ -3,18 +3,15 @@
 from __future__ import annotations
 
 import json
-import sys
 from pathlib import Path
 
 import numpy as np
 import pytest
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-
-import anatomy_parts  # noqa: E402
-import build_anatomy  # noqa: E402
-import human_atlas  # noqa: E402
-import route_path  # noqa: E402
+import anatomy_parts
+import build_anatomy
+import human_atlas
+import route_path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent.parent
 

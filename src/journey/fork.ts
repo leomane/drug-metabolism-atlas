@@ -14,7 +14,17 @@
  *   the only arithmetic is the width of the band nobody has accounted for.
  */
 
-import { CODEINE, type ForkBranch, type Journey, type Molecule, type Reaction, type Source, shareRange } from './journey';
+import {
+  CODEINE,
+  type Citation,
+  type ForkBranch,
+  type Journey,
+  type Molecule,
+  type Reaction,
+  citationOf,
+  shareRange,
+  sourceOf,
+} from './journey';
 
 /** One band of the fork bar, as a share of the dose in percent. */
 export interface ForkBand {
@@ -33,8 +43,6 @@ export interface ForkBand {
    */
   uncertainFrom: number;
   display: ForkBranch['display'];
-  active: boolean;
-  matters: boolean;
   why: string;
 }
 
@@ -46,9 +54,6 @@ export interface ForkBand {
  */
 export const HATCH_NOTE =
   'Hatched: what the sources do not pin down. Each named branch is drawn at the top of its range, and the last band is whatever that leaves.';
-
-/** Also said under the bar: a bar drawn once looks like a rule, and this is not one. */
-export const AVERAGE_NOTE = "Population averages, not one person's dose; the CYP2D6 branch moves most.";
 
 /** A share in words, from the file's figures alone. */
 export function shareWords(branch: ForkBranch): string {
@@ -91,8 +96,6 @@ export function forkBands(journey: Journey = CODEINE): ForkBand[] {
       // A range is certain up to its lower figure and a guess above it.
       uncertainFrom: range === null ? from : from + range[0],
       display: branch.display,
-      active: branch.active,
-      matters: branch.matters,
       why: branch.why,
     };
   });
@@ -127,38 +130,22 @@ export function heroChange(journey: Journey = CODEINE): Change {
   return { reaction, before: molecule(reaction.from), after: molecule(reaction.to) };
 }
 
-/** What a source is called on screen: its short name, else its publisher, else its title. */
-export function sourceName(source: Source): string {
-  return source.short ?? source.publisher ?? source.title;
-}
-
-/** A cited source, ready to put on screen. */
-export interface Citation {
-  key: string;
-  title: string;
-  url: string;
-}
-
 /**
- * Every source the fork leans on, in the order it is first cited: the shares,
- * the enzymes, the reasons, and the CYP2D6 aside beside them. One list,
- * because the panel shows one row of links.
+ * Every source the fork leans on, in the order it is first cited: the two
+ * structures, the shares, the enzymes, the reasons, and the CYP2D6 aside
+ * beside them. One list, because the panel shows one row of links.
  */
 export function forkCitations(journey: Journey = CODEINE): Citation[] {
   const change = heroChange(journey);
   const keys = [
     change.before.src,
     change.after.src,
-    ...(Array.isArray(change.reaction.src) ? change.reaction.src : [change.reaction.src]),
-    ...journey.fork.branches.flatMap((branch) => [branch.share_src, branch.enzyme_src, ...branch.why_src]),
-    ...journey.fork.after_src,
-    ...journey.variation.src,
-  ];
-  const seen: string[] = [];
-  for (const key of keys) if (key && !seen.includes(key)) seen.push(key);
-  return seen.map((key) => {
-    const source = journey.sources[key];
-    if (!source) throw new Error(`the fork cites "${key}", which is not in the sources`);
-    return { key, title: sourceName(source), url: source.url };
-  });
+    change.reaction.src,
+    journey.fork.applies_to_src,
+    journey.fork.branches.map((branch) => [branch.share_src, branch.enzyme_src, branch.why_src]),
+    journey.fork.after_src,
+    journey.variation.src,
+  ].flat(3);
+  const cited = new Set(keys.filter((key) => key !== null && key !== undefined));
+  return [...cited].map((key) => citationOf(sourceOf(journey, key, 'the fork')));
 }

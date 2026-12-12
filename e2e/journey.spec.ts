@@ -20,17 +20,8 @@
 
 import { readFileSync } from 'node:fs';
 import { expect, test, type Locator, type Page } from '@playwright/test';
-
-interface RouteStep {
-  step: number;
-  id: string;
-  title: string;
-  caption: string;
-  part_note?: string;
-  agent_note?: string;
-  fork?: true;
-  role?: string;
-}
+import type { RouteStep } from '../src/journey/journey';
+import { collectErrors, openApp } from './helpers';
 
 const ROUTE = (
   JSON.parse(readFileSync(new URL('../data/codeine.json', import.meta.url), 'utf8')) as { route: RouteStep[] }
@@ -48,6 +39,10 @@ function readingSeconds(step: RouteStep): number {
 }
 /** The smallest pointer target WCAG 2.2 accepts, in CSS pixels (2.5.8). */
 const MIN_TARGET_PX = 24;
+/** --coral, --teal and --ink in src/index.css, as a browser reports them. */
+const CORAL = 'rgb(255, 122, 107)';
+const TEAL = 'rgb(45, 212, 191)';
+const INK = 'rgb(232, 236, 241)';
 /** Software rendering is slow: how long to wait for something the journey does by itself. */
 const SLOW = { timeout: 45_000 };
 
@@ -59,11 +54,7 @@ interface StepSeen {
 
 /** Load the app and wait for the journey panel. Returns the errors the page logs from then on. */
 async function openJourney(page: Page): Promise<string[]> {
-  const errors: string[] = [];
-  page.on('pageerror', (error) => errors.push(error.message));
-  page.on('console', (message) => {
-    if (message.type() === 'error') errors.push(message.text());
-  });
+  const errors = collectErrors(page);
   // Note, inside the page, the moment each step comes up: the test's own clock is too far away to time it.
   await page.addInitScript(() => {
     const seen: { step: string; at: number }[] = [];
@@ -73,8 +64,7 @@ async function openJourney(page: Page): Promise<string[]> {
       if (step && seen[seen.length - 1]?.step !== step) seen.push({ step, at: performance.now() });
     }).observe(document, { subtree: true, childList: true, attributes: true, attributeFilter: ['aria-current'] });
   });
-  await page.goto('/');
-  await expect(page.locator('.stage')).toHaveAttribute('data-body', 'ready', { timeout: 60_000 });
+  await openApp(page);
   await expect(page.locator('.journey')).toBeVisible();
   return errors;
 }
@@ -148,7 +138,7 @@ test('plays by itself at a pace that can be read, stops at the fork, and plays a
 
 test('steps by button, rail and keyboard, and says what the data file says', async ({ page }) => {
   const errors = await openJourney(page);
-  const { current, rail, title, caption, play, back, next, spoken } = panel(page);
+  const { current, rail, title, caption, controls, play, back, next, spoken } = panel(page);
 
   // A step by hand stops the journey playing.
   await next.click();
@@ -180,11 +170,15 @@ test('steps by button, rail and keyboard, and says what the data file says', asy
   await expect(page.locator('.stage')).not.toHaveAttribute('data-selected');
 
   // Every step, from the rail: its own title and caption, its notes, and sources that can be followed.
+  const controlsAt: number[] = [];
   for (const step of ROUTE) {
     await rail(step.step).click();
     await onStep(current, step.step);
     await expect(title).toHaveText(step.title);
+    // The title wears coral where the drug acts and teal where it is excreted, as the organ does.
+    await expect(title).toHaveCSS('color', step.role === 'site_of_action' ? CORAL : step.role === 'site_of_clearance' ? TEAL : INK);
     await expect(caption).toHaveText(step.caption);
+    if (!step.fork) controlsAt.push(Math.round((await controls.boundingBox())!.y));
     await expect(page.locator('.journey-count')).toContainText(`Step ${step.step} of ${ROUTE.length}`);
     for (const note of [step.part_note, step.agent_note]) {
       if (note) await expect(page.locator('.journey-note', { hasText: note })).toHaveCount(1);
@@ -201,6 +195,8 @@ test('steps by button, rail and keyboard, and says what the data file says', asy
     expect(new Set(links.map((link) => link.text)).size, `step ${step.step} link names`).toBe(links.length);
   }
   await expect(next).toBeDisabled();
+  // The controls sat in one place for every step but the fork, so Next can be pressed again without looking.
+  expect(new Set(controlsAt).size, `the controls sat at ${controlsAt.join(', ')}`).toBe(1);
 
   // Each bar of the rail is big enough to hit, though the bar drawn in it is 3px.
   for (const box of await page.locator('.journey-rail button').evaluateAll((buttons) => buttons.map((b) => b.getBoundingClientRect()))) {
@@ -208,21 +204,25 @@ test('steps by button, rail and keyboard, and says what the data file says', asy
     expect(box.height).toBeGreaterThanOrEqual(MIN_TARGET_PX);
   }
 
+  // In a short window the panel gives up height from its words, not its buttons: the controls stay
+  // on screen and in one place, between the step with the most to say and one with the least.
+  await page.setViewportSize({ width: 1280, height: 620 });
+  await expect(controls).toBeInViewport({ ratio: 1 });
+  const longest = Math.round((await controls.boundingBox())!.y);
+  await rail(2).click();
+  await onStep(current, 2);
+  expect(Math.round((await controls.boundingBox())!.y)).toBe(longest);
+  // And the organ list stops above the hint line under it, instead of running over it.
+  const list = (await page.locator('.parts').boundingBox())!;
+  const hint = (await page.locator('.stage-hint').boundingBox())!;
+  expect(list.y + list.height, 'the organ list ends above the hint').toBeLessThanOrEqual(hint.y);
+
   expect(errors).toEqual([]);
 });
 
 test('draws the fork to scale, with both molecules, and keeps the controls in reach', async ({ page }) => {
   const errors = await openJourney(page);
   const { current, rail, body, controls } = panel(page);
-
-  // The controls sit in one place for every step but the fork, so Next can be pressed again without looking.
-  const tops: number[] = [];
-  for (const step of ROUTE.filter((candidate) => !candidate.fork)) {
-    await rail(step.step).click();
-    await onStep(current, step.step);
-    tops.push(Math.round((await controls.boundingBox())!.y));
-  }
-  expect(new Set(tops).size, `the controls sat at ${tops.join(', ')}`).toBe(1);
 
   await rail(FORK.step).click();
   await onStep(current, FORK.step);
@@ -235,8 +235,13 @@ test('draws the fork to scale, with both molecules, and keeps the controls in re
   const shares = widths.map((width) => width / whole);
   [0.1, 0.6, 0.1, 0.2].forEach((share, index) => expect(shares[index]).toBeCloseTo(share, 2));
   // Only the branch that matters is coral.
-  await expect(bands.nth(0)).toHaveCSS('background-color', 'rgb(255, 122, 107)');
-  for (const index of [1, 2, 3]) await expect(bands.nth(index)).not.toHaveCSS('background-color', 'rgb(255, 122, 107)');
+  await expect(bands.nth(0)).toHaveCSS('background-color', CORAL);
+  for (const index of [1, 2, 3]) await expect(bands.nth(index)).not.toHaveCSS('background-color', CORAL);
+  // In the key too: its swatch and its name, and no other row's.
+  const rows = page.locator('.fork-keys li');
+  await expect(rows.nth(0).locator('.fork-swatch')).toHaveCSS('background-color', CORAL);
+  await expect(rows.nth(0).locator('.fork-product')).toHaveCSS('color', CORAL);
+  for (const index of [1, 2, 3]) await expect(rows.nth(index).locator('.fork-product')).toHaveCSS('color', INK);
 
   // Both drawings arrive, and only once someone gets this far.
   for (const image of await page.locator('.fork-change img').all()) {
@@ -363,7 +368,7 @@ test('lights the organ each step is about, and grows the line as the dose travel
   const at = async (step: number, colour: keyof Colours, least: number): Promise<Colours> => {
     await rail(step).click();
     await onStep(current, step);
-    let seen = await colours(page);
+    let seen!: Colours;
     await expect.poll(async () => (seen = await colours(page))[colour], { ...SLOW, message: `${colour} at step ${step}` }).toBeGreaterThan(least);
     return seen;
   };

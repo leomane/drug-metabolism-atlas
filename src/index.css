@@ -82,8 +82,6 @@ body {
   position: relative;
   flex: 1;
   min-height: 240px;
-  /* Lets the journey panel size itself against the stage's height (cqh). */
-  container-type: size;
 }
 
 .stage-canvas {
@@ -183,9 +181,11 @@ body {
 .parts {
   position: absolute;
   left: clamp(8px, 2.5vw, 32px);
-  top: 50%;
+  /* Centred a little high and kept 56px off the bottom, so that in a short
+     window the list stops above the hint line instead of running over it. */
+  top: calc(50% - 12px);
   transform: translateY(-50%);
-  max-height: calc(100% - 64px);
+  max-height: calc(100% - 88px);
   overflow-y: auto;
   font-family: var(--font-mono);
   font-size: 0.75rem;
@@ -270,11 +270,11 @@ body {
 }
 
 .journey-body {
-  /* Every step but the fork gets the same height: 21rem, or what the stage
-     has left once the rail, the controls and the pace note (11.5rem) are in.
-     Back, Play and Next then stay under the pointer from one step to the
-     next, and a step too long for a short window scrolls inside. */
-  height: max(0px, min(21rem, 100cqh - 64px - 11.5rem));
+  /* Every step but the fork gets the same height: 21rem, or less when the
+     panel has reached its own limit, since this is the one part of it that
+     gives way. Back, Play and Next then stay under the pointer from one step
+     to the next, and a step too long for a short window scrolls inside. */
+  flex: 0 1 21rem;
   min-height: 0;
   overflow-y: auto;
   padding-bottom: 14px;
@@ -286,7 +286,16 @@ body {
 }
 /* The fork has a figure to show, so it takes all the room the stage allows. */
 .journey:has(.fork) .journey-body {
-  height: auto;
+  flex-basis: auto;
+}
+
+/* The words of a step wear the accent of its role, as its organ does. */
+.journey [data-accent='coral'] {
+  color: var(--coral);
+}
+
+.journey [data-accent='teal'] {
+  color: var(--teal);
 }
 
 .journey h2 {
@@ -456,8 +465,14 @@ body {
   transition: opacity 120ms ease-out;
 }
 
-.fork-band[data-display='highlight'] {
-  background: var(--band);
+/* The branch that matters wears coral, in the bar and in the key. */
+.fork-band[data-display='highlight'],
+[data-display='highlight'] > .fork-swatch {
+  background: var(--coral);
+}
+
+[data-display='highlight'] > .fork-product {
+  color: var(--coral);
 }
 
 /* The dose the sources do not account for: present, and visibly not a figure. */
@@ -571,11 +586,7 @@ body {
   background: rgba(154, 165, 177, 0.3);
 }
 
-.fork-swatch[data-display='highlight'] {
-  background: var(--band);
-}
-
-.fork-swatch[data-display='grey_unaccounted'] {
+[data-display='grey_unaccounted'] > .fork-swatch {
   background: none;
   box-shadow: inset 0 0 0 1px rgba(154, 165, 177, 0.45);
 }
@@ -718,7 +729,7 @@ body {
 
   /* The panel is anchored at the bottom here, so its controls already stay put. */
   .journey-body {
-    height: auto;
+    flex-basis: auto;
   }
 
   .journey-pace {

@@ -1,15 +1,20 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'solid-js/web';
 import App from './App';
+import { CODEINE } from './journey/journey';
 import type { GlassSceneOptions, JourneyState, PartSummary } from './scene/GlassScene';
 
 // jsdom has no GPU, so the three.js scene is replaced with a stub whose
-// create() never settles: the shell stays in its loading state.
+// create() never settles: the shell stays in its loading state. mount()
+// swaps in a scene whose body has loaded.
 const dispose = vi.fn();
 const select = vi.fn();
 const highlight = vi.fn();
 const pauseJourney = vi.fn();
 const goToStep = vi.fn();
+const playJourney = vi.fn();
+const restartJourney = vi.fn();
+const SCENE = { dispose, select, highlight, pauseJourney, goToStep, playJourney, restartJourney };
 const PARTS: PartSummary[] = [
   { id: 'brain', label: 'Brain', kind: 'organ', hue: '#b8a6ff' },
   { id: 'liver', label: 'Liver', kind: 'organ', hue: '#f5c451' },
@@ -22,46 +27,42 @@ vi.mock('./scene/GlassScene', () => ({
   },
 }));
 
-describe('app shell', () => {
-  let unmount: (() => void) | undefined;
+let unmount: (() => void) | undefined;
 
-  afterEach(() => {
-    unmount?.();
-    unmount = undefined;
-    document.body.innerHTML = '';
-    for (const mock of [dispose, select, highlight, pauseJourney, goToStep]) mock.mockClear();
+afterEach(() => {
+  unmount?.();
+  unmount = undefined;
+  document.body.innerHTML = '';
+  for (const mock of Object.values(SCENE)) mock.mockClear();
+});
+
+/** Render the app into a root of its own. */
+function show(): HTMLElement {
+  const root = document.createElement('div');
+  document.body.append(root);
+  unmount = render(() => <App />, root);
+  return root;
+}
+
+/** Mount the app over a scene stub whose body has loaded; returns the root and the callbacks the app gave the scene. */
+async function mount() {
+  const { GlassScene } = await import('./scene/GlassScene');
+  let options!: GlassSceneOptions;
+  vi.mocked(GlassScene.create).mockImplementationOnce(async (_host, given) => {
+    options = given ?? {};
+    return { backend: 'webgl2', bodyLoaded: Promise.resolve(PARTS), ...SCENE } as never;
   });
+  const root = show();
+  await vi.waitFor(() => expect(root.querySelector('.parts')).not.toBeNull());
+  return { root, options };
+}
 
-  /** Mount the app over a scene stub whose body has loaded; returns the root and the scene's callbacks. */
-  async function mountLoaded() {
-    const { GlassScene } = await import('./scene/GlassScene');
-    let options!: GlassSceneOptions;
-    vi.mocked(GlassScene.create).mockImplementationOnce(async (_host, given) => {
-      options = given ?? {};
-      return {
-        backend: 'webgl2',
-        bodyLoaded: Promise.resolve(PARTS),
-        dispose,
-        select,
-        highlight,
-        pauseJourney,
-        goToStep,
-      } as never;
-    });
-    const root = document.createElement('div');
-    document.body.append(root);
-    unmount = render(() => <App />, root);
-    await vi.waitFor(() => expect(root.querySelector('.parts')).not.toBeNull());
-    return { root, options };
-  }
-
+describe('app shell', () => {
   const button = (root: HTMLElement, label: string) =>
     [...root.querySelectorAll<HTMLButtonElement>('.parts button')].find((b) => b.textContent === label)!;
 
   it('renders the title, tagline and 3D stage', () => {
-    const root = document.createElement('div');
-    document.body.append(root);
-    unmount = render(() => <App />, root);
+    const root = show();
 
     expect(root.querySelector('h1')?.textContent).toBe('Drug Metabolism Atlas');
     expect(root.textContent).toContain('Where drugs go, and what happens when they get there.');
@@ -80,9 +81,7 @@ describe('app shell', () => {
     });
     const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
 
-    const root = document.createElement('div');
-    document.body.append(root);
-    unmount = render(() => <App />, root);
+    const root = show();
 
     await vi.waitFor(() => expect(root.querySelector('.stage-note')?.textContent).toBe('Loading anatomy… 42%'));
     fail(new Error('404'));
@@ -95,22 +94,20 @@ describe('app shell', () => {
     const { GlassScene } = await import('./scene/GlassScene');
     vi.mocked(GlassScene.create).mockResolvedValueOnce({ backend: 'webgl2', bodyLoaded: Promise.resolve(PARTS), dispose } as never);
 
-    const root = document.createElement('div');
-    document.body.append(root);
-    unmount = render(() => <App />, root);
+    const root = show();
 
     await vi.waitFor(() => expect(root.querySelector('.stage')?.getAttribute('data-renderer')).toBe('webgl2'));
     expect(root.querySelector('.stage-tag')?.textContent).toBe('WebGL 2');
     await vi.waitFor(() => expect(root.querySelector('.stage')?.getAttribute('data-body')).toBe('ready'));
     expect(root.querySelector('.stage-note')).toBeNull();
 
-    unmount();
+    unmount?.();
     unmount = undefined;
     expect(dispose).toHaveBeenCalledTimes(1);
   });
 
   it('lists the organs, then the vessels, once the body is in', async () => {
-    const { root } = await mountLoaded();
+    const { root } = await mount();
     const headings = [...root.querySelectorAll('.parts h2')].map((h) => h.textContent);
     expect(headings).toEqual(['Organs', 'Vessels']);
     const labels = [...root.querySelectorAll('.parts li button')].map((b) => b.textContent);
@@ -119,7 +116,7 @@ describe('app shell', () => {
   });
 
   it('selects from the list and mirrors a selection made on the canvas', async () => {
-    const { root, options } = await mountLoaded();
+    const { root, options } = await mount();
     button(root, 'Liver').click();
     expect(select).toHaveBeenLastCalledWith('liver');
 
@@ -136,7 +133,7 @@ describe('app shell', () => {
   });
 
   it('resets the view on Escape and from the reset button', async () => {
-    const { root } = await mountLoaded();
+    const { root } = await mount();
     window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
     expect(select).toHaveBeenLastCalledWith(null);
     select.mockClear();
@@ -145,7 +142,7 @@ describe('app shell', () => {
   });
 
   it('lights a part while its list entry is hovered or focused', async () => {
-    const { root } = await mountLoaded();
+    const { root } = await mount();
     const brain = button(root, 'Brain');
     brain.dispatchEvent(new Event('pointerenter'));
     expect(highlight).toHaveBeenLastCalledWith('brain');
@@ -158,7 +155,7 @@ describe('app shell', () => {
   });
 
   it('names the part under the pointer', async () => {
-    const { root, options } = await mountLoaded();
+    const { root, options } = await mount();
     expect(root.querySelector('.stage-tip')).toBeNull();
     options.onHover?.('hepatic_portal_vein');
     await vi.waitFor(() => expect(root.querySelector('.stage-tip')?.textContent).toBe('Hepatic portal vein'));
@@ -168,14 +165,14 @@ describe('app shell', () => {
   });
 
   it('shows frame stats only when the URL asks for them', async () => {
-    const plain = await mountLoaded();
+    const plain = await mount();
     expect(plain.options.onStats).toBeUndefined();
     unmount?.();
     document.body.innerHTML = '';
 
     window.history.replaceState(null, '', '/?stats');
     try {
-      const { root, options } = await mountLoaded();
+      const { root, options } = await mount();
       expect(root.querySelector('.stage-stats')).toBeNull();
       options.onStats?.({ fps: 59.6, frameMs: 16.78, worstMs: 21.04, drawCalls: 19, triangles: 560_424, firstBodyFrameMs: 1423 });
       await vi.waitFor(() =>
@@ -190,7 +187,7 @@ describe('app shell', () => {
   });
 
   it('credits the anatomy under CC BY 4.0, with links to the source, licence and changes', async () => {
-    const { root } = await mountLoaded();
+    const { root } = await mount();
     const credit = root.querySelector('.stage-credit');
     expect(credit?.textContent).toBe('Anatomy: BodyParts3D, © DBCLS, CC BY 4.0 · adapted');
     const links = [...(credit?.querySelectorAll('a') ?? [])].map((a) => [a.textContent, a.getAttribute('href')]);
@@ -204,26 +201,9 @@ describe('app shell', () => {
 });
 
 describe('the fork, on screen', () => {
-  let unmount: (() => void) | undefined;
-
-  afterEach(() => {
-    unmount?.();
-    unmount = undefined;
-    document.body.innerHTML = '';
-  });
-
   /** Mount the app and tell it the journey has reached a step. */
   async function atStep(step: number) {
-    const { GlassScene } = await import('./scene/GlassScene');
-    let options!: GlassSceneOptions;
-    vi.mocked(GlassScene.create).mockImplementationOnce(async (_host, given) => {
-      options = given ?? {};
-      return { backend: 'webgl2', bodyLoaded: Promise.resolve(PARTS), dispose, pauseJourney, goToStep } as never;
-    });
-    const root = document.createElement('div');
-    document.body.append(root);
-    unmount = render(() => <App />, root);
-    await vi.waitFor(() => expect(options.onJourney).toBeTypeOf('function'));
+    const { root, options } = await mount();
     options.onJourney?.({ step, playing: true, ended: false, reducedMotion: false });
     await vi.waitFor(() => expect(root.querySelector('.journey h2')).not.toBeNull());
     return root;
@@ -251,8 +231,8 @@ describe('the fork, on screen', () => {
     // The widths are the shares: 10, 60, 10 and the 20 left unaccounted for.
     expect(bands.map((band) => band.style.flexGrow)).toEqual(['10', '60', '10', '20']);
     const morphine = bands[0];
-    expect(morphine.dataset.display).toBe('highlight');
-    expect(morphine.style.getPropertyValue('--band')).toBe('#ff7a6b');
+    // The stylesheet paints the highlighted band coral; e2e/journey.spec.ts checks the colour in a real browser.
+    expect(bands.map((band) => band.dataset.display)).toEqual(['highlight', 'grey', 'grey', 'grey_unaccounted']);
     // Morphine's band is a sliver next to the one that does nothing.
     expect(Number(bands[1].style.flexGrow)).toBeGreaterThan(Number(morphine.style.flexGrow) * 5);
   });
@@ -281,8 +261,12 @@ describe('the fork, on screen', () => {
     // It says what is known to be in it: codeine that is never changed, and the gap between two sources.
     expect(rest.textContent).toContain('leaves by the kidneys unchanged');
     expect(rest.textContent).toContain("FDA label's higher figure");
-    // The hatching means one thing, and the panel says what.
-    expect(root.querySelector('.fork-legend')?.textContent).toContain('do not pin down');
+    // The hatching means one thing, and the panel says what. It also says whose dose
+    // the bar describes, in the data file's own sourced words.
+    const legend = root.querySelector('.fork-legend')?.textContent;
+    expect(legend).toContain('do not pin down');
+    expect(legend).toContain(CODEINE.fork.applies_to);
+    expect(CODEINE.fork.applies_to).toMatch(/not one person's dose/);
   });
 
   it('names the enzyme behind each sourced branch', async () => {
@@ -373,38 +357,9 @@ describe('the fork, on screen', () => {
 });
 
 describe('the journey panel', () => {
-  let unmount: (() => void) | undefined;
-  const playJourney = vi.fn();
-  const restartJourney = vi.fn();
-
-  afterEach(() => {
-    unmount?.();
-    unmount = undefined;
-    document.body.innerHTML = '';
-    for (const mock of [pauseJourney, goToStep, playJourney, restartJourney]) mock.mockClear();
-  });
-
   /** Mount the app and hand back the journey callback, to say where the journey has got to. */
   async function mountJourney() {
-    const { GlassScene } = await import('./scene/GlassScene');
-    let options!: GlassSceneOptions;
-    vi.mocked(GlassScene.create).mockImplementationOnce(async (_host, given) => {
-      options = given ?? {};
-      return {
-        backend: 'webgl2',
-        bodyLoaded: Promise.resolve(PARTS),
-        dispose,
-        select,
-        pauseJourney,
-        goToStep,
-        playJourney,
-        restartJourney,
-      } as never;
-    });
-    const root = document.createElement('div');
-    document.body.append(root);
-    unmount = render(() => <App />, root);
-    await vi.waitFor(() => expect(options.onJourney).toBeTypeOf('function'));
+    const { root, options } = await mount();
     const report = (state: Partial<JourneyState> & { step: number }) =>
       options.onJourney?.({ playing: false, ended: false, reducedMotion: false, ...state });
     const spoken = () => root.querySelector('[aria-live]')?.textContent;
@@ -484,6 +439,17 @@ describe('the journey panel', () => {
     await vi.waitFor(() => expect(control('Next')).toBeDefined());
     expect(control('Play')).toBeUndefined();
     expect(root.querySelector('.journey-pace')?.textContent).toContain('reduced motion');
+  });
+
+  it('writes the step where the drug acts in coral and the one where it is cleared in teal', async () => {
+    const { root, report } = await mountJourney();
+    const accents = () => [...root.querySelectorAll<HTMLElement>('.journey-count span, .journey h2')].map((el) => el.dataset.accent);
+    report({ step: 2 });
+    expect(accents()).toEqual([undefined, undefined]);
+    report({ step: 8 });
+    expect(accents()).toEqual(['coral', 'coral']);
+    report({ step: 9 });
+    expect(accents()).toEqual(['teal', 'teal']);
   });
 
   it('says the pace is set for reading and that the journey waits at the fork', async () => {
