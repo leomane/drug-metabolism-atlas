@@ -454,6 +454,13 @@ button {
   font-size: 0.65rem;
   letter-spacing: 0.08em;
   text-transform: uppercase;
+  /* "Step 9 of 9" is never broken. In a narrow sheet the name beside it takes the second line. */
+  white-space: nowrap;
+}
+
+.journey-count span {
+  white-space: normal;
+  text-align: right;
 }
 
 .journey-caption {

@@ -391,7 +391,12 @@ for (const phone of PHONES) {
       const seen = await page.evaluate(() => {
         const rect = (selector: string) => document.querySelector(selector)!.getBoundingClientRect();
         const [canvas, sheet, words] = [rect('.stage-canvas'), rect('.journey'), rect('.journey-body')];
+        // "Step 6 of 9", without the name beside it: several pieces of text, on however many lines.
+        const count = document.createRange();
+        count.setStart(document.querySelector('.journey-count')!, 0);
+        count.setEndBefore(document.querySelector('.journey-count span')!);
         return {
+          countLines: new Set(Array.from(count.getClientRects(), (piece) => Math.round(piece.top))).size,
           canvasBottom: canvas.bottom,
           canvasHeight: canvas.height,
           sheet: { top: sheet.top, left: sheet.left, right: sheet.right },
@@ -408,6 +413,8 @@ for (const phone of PHONES) {
       expect(seen.sheet.right).toBeLessThanOrEqual(phone.width);
       controlsAt.add(seen.controlsY);
       sheetTops.add(Math.round(seen.sheet.top));
+      // However narrow the sheet, the count is not broken in two; the name beside it gives way.
+      expect(seen.countLines, `step ${step.step}: its number is on one line`).toBe(1);
       // The caption and its sources are read without scrolling; the notes are there, and wait to be asked for.
       expect(seen.cut, `step ${step.step}: caption and sources in view`).toBeLessThanOrEqual(1);
       const noted = [step.part_note, step.agent_note].filter(Boolean).length;
