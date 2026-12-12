@@ -307,6 +307,49 @@ body {
   line-height: 1.2;
 }
 
+/* The title, and beside it on a phone the button that opens the sheet. */
+.journey-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+/* In a wide window the notes and the figure are always shown, so there is nothing to open. */
+.journey-toggle {
+  display: none;
+  flex: none;
+  /* 24px tall, the smallest target WCAG 2.2 accepts, without making the row taller than its title. */
+  min-height: 24px;
+  margin-top: 1px;
+  padding: 0 0 0 8px;
+  border: 0;
+  background: none;
+  color: var(--ink-dim);
+  font: inherit;
+  font-size: 0.65rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+/* A chevron: up while the sheet is closed, since it opens upward, and down once it is open. */
+.journey-toggle::after {
+  content: '';
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin: 0 2px 0 7px;
+  border: solid currentColor;
+  border-width: 1.5px 1.5px 0 0;
+  transform: translateY(2px) rotate(-45deg);
+}
+
+.journey-toggle[aria-expanded='true']::after {
+  transform: translateY(-2px) rotate(135deg);
+}
+
 .journey-rail {
   flex: none;
   display: flex;
@@ -688,11 +731,53 @@ body {
   color: var(--ink-dim);
 }
 
-/* Narrow screens: the list becomes a row along the bottom */
+/* Phones, and any window this narrow. The title shrinks to a line, the model
+   gets the room above a sheet of fixed height, and the sheet carries the step:
+   its caption and sources always, its notes or the fork's figure when opened.
+   The canvas stops where the sheet starts, so the organ a step lights is never
+   behind its own caption, and the scene frames the body in what is left. */
 @media (max-width: 720px) {
+  .shell {
+    /* The sheet closed: the rail, a title, four lines of caption, the sources and the controls. */
+    --sheet: 14rem;
+    /* Under the sheet: the organ row and the credit. */
+    --strip: 58px;
+    --sheet-bg: #0e131a;
+  }
+
+  .masthead {
+    padding: 9px 14px 5px;
+    text-align: left;
+  }
+
+  .masthead h1 {
+    font-size: 1.05rem;
+    letter-spacing: 0;
+  }
+
+  /* Still read out, but the first step's caption does its job on screen. */
+  .masthead p {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .swatches {
+    display: none;
+  }
+
+  .stage-canvas {
+    bottom: calc(var(--sheet) + var(--strip));
+    /* Soft at both ends: under the title, and where the legs meet the sheet. */
+    mask-image: linear-gradient(to bottom, transparent, #000 28px, #000 calc(100% - 24px), transparent);
+  }
+
   .parts {
     top: auto;
-    bottom: 40px;
+    bottom: 30px;
     left: 8px;
     right: 8px;
     transform: none;
@@ -724,33 +809,86 @@ body {
   }
 
   .journey {
-    position: absolute;
     right: 8px;
     left: 8px;
     top: auto;
-    bottom: 96px;
+    bottom: var(--strip);
     width: auto;
-    max-height: 46%;
+    height: var(--sheet);
+    max-height: none;
     transform: none;
-    padding: 10px 12px;
-    border-radius: 6px;
-    background: rgba(11, 15, 20, 0.82);
+    padding: 4px 12px 10px;
+    border-top: 1px solid rgba(232, 236, 241, 0.12);
+    border-radius: 10px 10px 6px 6px;
+    background: var(--sheet-bg);
   }
 
-  /* The fork needs room for its key: a bar with nothing named means nothing. */
-  .journey:has(.fork) {
-    max-height: 68%;
+  /* Opened, the sheet grows up over the model, as far as its words need. */
+  .journey[data-open] {
+    height: auto;
+    min-height: var(--sheet);
+    max-height: calc(100% - var(--strip) - 8px);
   }
 
-  /* The panel is anchored at the bottom here, so its controls already stay put. */
-  .journey-body {
-    flex-basis: auto;
+  /* The fork's figure is the step, so it takes the whole stage. */
+  .journey[data-open]:has(.fork) {
+    top: 8px;
+    max-height: none;
   }
 
-  .journey-pace {
+  .journey:not([data-open]) .journey-extra {
     display: none;
   }
 
+  .journey-rail {
+    margin-bottom: 0;
+  }
+
+  /* The sheet's height is fixed, so its controls already stay put. Its words
+     get all the room between the rail and the controls, less a short fade. */
+  .journey-body,
+  .journey:has(.fork) .journey-body {
+    flex: 1 1 auto;
+    padding-bottom: 6px;
+    mask-image: linear-gradient(to bottom, #000 calc(100% - 6px), transparent);
+  }
+
+  /* The title and the button that opens the sheet stay in reach while the rest scrolls. */
+  .journey-head {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    background: var(--sheet-bg);
+  }
+
+  .journey h2 {
+    margin: 0;
+    font-size: 1.1rem;
+  }
+
+  .journey-toggle {
+    display: block;
+  }
+
+  .journey-caption {
+    margin-top: 4px;
+    font-size: 0.72rem;
+    line-height: 1.5;
+  }
+
+  .journey-sources {
+    margin-top: 6px;
+  }
+
+  .journey-controls {
+    margin-top: 8px;
+  }
+
+  .journey-controls button {
+    padding: 7px 8px;
+  }
+
+  .journey-pace,
   .stage-hint,
   .stage-tag {
     display: none;
@@ -758,6 +896,7 @@ body {
 
   .stage-credit {
     left: 8px;
+    bottom: 8px;
   }
 }
 

@@ -1,4 +1,4 @@
-import { createMemo, createSignal, For, onCleanup, onMount, Show } from 'solid-js';
+import { createEffect, createMemo, createSignal, For, on, onCleanup, onMount, Show } from 'solid-js';
 import type { Backend, FrameStats, GlassScene, JourneyState, PartSummary } from './GlassScene';
 import { AGENT_LABEL, PACE_NOTE, journeySteps } from '../journey/steps';
 import ForkView from './ForkView';
@@ -21,6 +21,16 @@ const CREDIT_LINKS = {
   source: 'https://dbarchive.biosciencedbc.jp/en/bodyparts3d/download.html',
   licence: 'https://creativecommons.org/licenses/by/4.0/',
   changes: '/anatomy/LICENSE',
+} as const;
+
+/**
+ * The button that opens and closes a step's extra matter on a phone, where
+ * the sheet starts closed so the model shows. On the fork that matter is the
+ * figure, and closing it is how to see the body again.
+ */
+const TOGGLE = {
+  notes: { closed: 'Notes', open: 'Hide notes' },
+  fork: { closed: 'Figure', open: 'See the body' },
 } as const;
 
 /** The hover label sits this far right of and below the pointer, in CSS pixels. */
@@ -58,6 +68,13 @@ function statsLines(stats: FrameStats): string[] {
  * whatever a screen-reader user was doing. It speaks when the journey stops
  * (a pause, the fork, the end) and when a step is chosen by hand.
  *
+ * On a phone the panel is a sheet of fixed height under the model, so the
+ * organ a step lights is never behind its own caption. A step's notes, and
+ * the fork's figure, are its extra matter: the sheet opens over the model
+ * to show them and closes again. Every step starts closed except the fork,
+ * whose figure is the step. In a wide window the extra matter is always
+ * shown and the button that opens it is not.
+ *
  * Add ?stats to the URL for an overlay with frame rate, draw calls and
  * triangles (in any build, so it works on a deployed preview too).
  */
@@ -79,8 +96,16 @@ export default function SceneView() {
   const [spent, setSpent] = createSignal(1);
   const params = new URLSearchParams(window.location.search);
 
+  /** Whether the reader has opened or closed the step's extra matter; null until they do. */
+  const [opened, setOpened] = createSignal<boolean | null>(null);
+
   const labelOf = (id: string | null) => parts().find((part) => part.id === id)?.label;
   const step = createMemo(() => STEPS.find((candidate) => candidate.step === journey()?.step));
+  /** Which kind of extra matter the step on show has, if any. */
+  const extra = (): keyof typeof TOGGLE | null => (step()?.fork ? 'fork' : step()?.partNote || step()?.agentNote ? 'notes' : null);
+  const open = () => opened() ?? extra() === 'fork';
+  // A new step starts as it means to be seen, whatever the reader did on the last one.
+  createEffect(on(() => step()?.step, () => setOpened(null), { defer: true }));
 
   async function start(forceWebGL: boolean): Promise<void> {
     try {
@@ -252,7 +277,7 @@ export default function SceneView() {
       </Show>
       <Show when={step()}>
         {(current) => (
-          <aside class="journey" aria-label="The journey, step by step">
+          <aside class="journey" aria-label="The journey, step by step" data-open={open() ? '' : undefined}>
             <ol class="journey-rail" style={{ '--spent': spent() }}>
               <For each={STEPS}>
                 {(entry, index) => (
@@ -274,13 +299,30 @@ export default function SceneView() {
                 Step {current().step} of {STEPS.length}
                 <span data-accent={current().accent}>{AGENT_LABEL[current().agent]}</span>
               </p>
-              <h2 data-accent={current().accent}>{current().title}</h2>
+              <div class="journey-head">
+                <h2 data-accent={current().accent}>{current().title}</h2>
+                <Show when={extra()}>
+                  {(kind) => (
+                    <button
+                      type="button"
+                      class="journey-toggle"
+                      aria-expanded={open()}
+                      aria-controls="journey-extra"
+                      onClick={() => setOpened(!open())}
+                    >
+                      {TOGGLE[kind()][open() ? 'open' : 'closed']}
+                    </button>
+                  )}
+                </Show>
+              </div>
               <p class="journey-caption">{current().caption}</p>
-              <Show when={current().partNote}>{(note) => <p class="journey-note">{note()}</p>}</Show>
-              <Show when={current().agentNote}>{(note) => <p class="journey-note">{note()}</p>}</Show>
-              <Show when={current().fork}>
-                <ForkView />
-              </Show>
+              <div class="journey-extra" id="journey-extra">
+                <Show when={current().partNote}>{(note) => <p class="journey-note">{note()}</p>}</Show>
+                <Show when={current().agentNote}>{(note) => <p class="journey-note">{note()}</p>}</Show>
+                <Show when={current().fork}>
+                  <ForkView />
+                </Show>
+              </div>
               <p class="journey-sources">
                 <For each={current().sources}>
                   {(source) => (

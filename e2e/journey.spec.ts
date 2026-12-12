@@ -11,7 +11,9 @@
  * - the fork is drawn to scale, with both molecules, and its controls stay
  *   in reach however long the figure is;
  * - under reduced motion nothing moves by itself;
- * - it fits a phone;
+ * - on a phone the model keeps its own half of the screen, clear of the
+ *   sheet that carries the step, and the notes and the fork's figure are
+ *   one tap away;
  * - and the picture agrees with the words: the organ a step is about is the
  *   one that lights up, and the line grows as the dose travels.
  *
@@ -311,26 +313,113 @@ test('moves nothing by itself under reduced motion', async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
-test('fits a phone, with the fork open', async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
+/** A phone held upright, as its browser shows the page: the address bar and the toolbar take the rest. */
+const PHONES = [
+  { name: 'an iPhone', width: 390, height: 664 },
+  { name: 'a small Android phone', width: 360, height: 640 },
+];
+const NOTED = ROUTE.find((step) => !step.fork && (step.part_note || step.agent_note))!;
+const box = async (locator: Locator) => (await locator.boundingBox())!;
+
+for (const phone of PHONES) {
+  test(`on ${phone.name}, keeps the model clear of the sheet at every step`, async ({ page }) => {
+    await page.setViewportSize(phone);
+    const errors = await openJourney(page);
+    const { current, rail, controls } = panel(page);
+
+    // The title is one line, not a quarter of the screen, and nothing pushes the page sideways.
+    expect((await box(page.locator('.masthead'))).height).toBeLessThanOrEqual(44);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+
+    // Every step but the fork: the sheet starts where the model's own area ends, at one height,
+    // so the organ a step lights is never behind its caption and the buttons never move.
+    const controlsAt = new Set<number>();
+    const sheetTops = new Set<number>();
+    for (const step of ROUTE.filter((entry) => !entry.fork)) {
+      await rail(step.step).click();
+      await onStep(current, step.step);
+      // One look at the page per step: each question asked of the browser costs a frame here.
+      const seen = await page.evaluate(() => {
+        const rect = (selector: string) => document.querySelector(selector)!.getBoundingClientRect();
+        const [canvas, sheet, words] = [rect('.stage-canvas'), rect('.journey'), rect('.journey-body')];
+        return {
+          canvasBottom: canvas.bottom,
+          canvasHeight: canvas.height,
+          sheet: { top: sheet.top, left: sheet.left, right: sheet.right },
+          controlsY: Math.round(rect('.journey-controls').top),
+          // How far the caption and the sources run past the foot of the words' own box.
+          cut: Math.max(rect('.journey-caption').bottom, rect('.journey-sources').bottom) - words.bottom,
+          notes: Array.from(document.querySelectorAll<HTMLElement>('.journey-note'), (note) => note.offsetHeight),
+          toggles: document.querySelectorAll('.journey-toggle').length,
+        };
+      });
+      expect(seen.canvasBottom, `step ${step.step}: the model's area ends above the sheet`).toBeLessThanOrEqual(seen.sheet.top + 1);
+      expect(seen.canvasHeight, `step ${step.step}: the model has at least half the screen`).toBeGreaterThanOrEqual(phone.height / 2);
+      expect(seen.sheet.left).toBeGreaterThanOrEqual(0);
+      expect(seen.sheet.right).toBeLessThanOrEqual(phone.width);
+      controlsAt.add(seen.controlsY);
+      sheetTops.add(Math.round(seen.sheet.top));
+      // The caption and its sources are read without scrolling; the notes are there, and wait to be asked for.
+      expect(seen.cut, `step ${step.step}: caption and sources in view`).toBeLessThanOrEqual(1);
+      const noted = [step.part_note, step.agent_note].filter(Boolean).length;
+      expect(seen.notes, `step ${step.step}: its notes, not shown`).toEqual(Array(noted).fill(0));
+      expect(seen.toggles).toBe(noted > 0 ? 1 : 0);
+    }
+    expect([...controlsAt], 'Back and Next sit at one height on every step').toHaveLength(1);
+    expect([...sheetTops], 'the sheet is the same size on every step, long caption or short').toHaveLength(1);
+    await expect(controls).toBeInViewport({ ratio: 1 });
+
+    expect(errors).toEqual([]);
+  });
+}
+
+test('on a phone, puts the notes and the figure one tap away, and gives the screen back', async ({ page }) => {
+  await page.setViewportSize(PHONES[0]);
   const errors = await openJourney(page);
   const { current, rail, body, controls, back, next } = panel(page);
+  const sheet = page.locator('.journey');
+  const toggle = page.locator('.journey-toggle');
+  const notes = page.locator('.journey-note');
 
+  // A step with notes: one tap opens them over the model, another puts them away, and a new step starts closed.
+  await rail(NOTED.step).click();
+  await onStep(current, NOTED.step);
+  const closed = await box(sheet);
+  await expect(toggle).toHaveText('Notes');
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+  expect((await box(toggle)).height).toBeGreaterThanOrEqual(MIN_TARGET_PX);
+  await toggle.click();
+  await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+  await expect(notes.first()).toBeInViewport();
+  const opened = await box(sheet);
+  expect(opened.y).toBeLessThan(closed.y); // it grows upward,
+  expect(Math.round(opened.y + opened.height)).toBe(Math.round(closed.y + closed.height)); // from where it stood
+  await toggle.click();
+  await expect(notes.first()).toBeHidden();
+  await toggle.click();
+  await next.click();
+  await onStep(current, NOTED.step + 1);
+  expect((await box(sheet)).height).toBeCloseTo(closed.height, 0);
+
+  // The fork opens by itself, because its figure is the step: the bar has its key in view,
+  // the rest scrolls, and the buttons can be reached and hit.
   await rail(FORK.step).click();
   await onStep(current, FORK.step);
-  // Nothing pushes the page sideways.
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
-  const box = (await page.locator('.journey').boundingBox())!;
-  expect(box.x).toBeGreaterThanOrEqual(0);
-  expect(box.x + box.width).toBeLessThanOrEqual(390);
-  // The bar has its key in view, the rest scrolls, and the buttons can be reached and hit.
+  await expect(toggle).toHaveAttribute('aria-expanded', 'true');
   await expect(page.locator('.fork-bar')).toBeInViewport();
   expect(await body.evaluate((element) => element.scrollHeight > element.clientHeight)).toBe(true);
   await expect(controls).toBeInViewport({ ratio: 1 });
-  for (const button of [back, next]) {
-    const target = (await button.boundingBox())!;
-    expect(target.height).toBeGreaterThanOrEqual(MIN_TARGET_PX);
-  }
+  for (const button of [back, next]) expect((await box(button)).height).toBeGreaterThanOrEqual(MIN_TARGET_PX);
+  // Scrolled to the end of the figure, the way back to the body is still in reach.
+  await body.evaluate((element) => element.scrollTo(0, element.scrollHeight));
+  await expect(toggle).toBeInViewport({ ratio: 1 });
+  // Put away, the figure gives the screen back to the body, with the liver lit on it
+  // (about 250 teal pixels at this size, and none on a step that lights no organ of clearance).
+  await toggle.click();
+  await expect(page.locator('.fork-bar')).toBeHidden();
+  await expect(toggle).toHaveText('Figure');
+  expect((await box(sheet)).height).toBeCloseTo(closed.height, 0);
+  await expect.poll(async () => (await colours(page)).cool, { ...SLOW, message: 'the liver, lit, above the sheet' }).toBeGreaterThan(150);
 
   expect(errors).toEqual([]);
 });

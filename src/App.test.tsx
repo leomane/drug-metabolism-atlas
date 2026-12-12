@@ -382,6 +382,48 @@ describe('the journey panel', () => {
     expect(passed()).toEqual([]);
   });
 
+  it("keeps a step's notes behind a button for the phone sheet, and starts every new step closed", async () => {
+    const { root, report } = await mountJourney();
+    const sheet = () => root.querySelector<HTMLElement>('.journey')!;
+    const toggle = () => root.querySelector<HTMLButtonElement>('.journey-toggle');
+    // Step 1 has a caption and sources and nothing else, so there is nothing to open.
+    report({ step: 1 });
+    expect(toggle()).toBeNull();
+    expect(sheet().hasAttribute('data-open')).toBe(false);
+
+    report({ step: 3 });
+    expect(toggle()?.textContent).toBe('Notes');
+    expect(toggle()?.getAttribute('aria-expanded')).toBe('false');
+    // The button names what it opens, and that holds the note.
+    const extra = root.querySelector(`#${toggle()?.getAttribute('aria-controls')}`);
+    expect(extra?.querySelector('.journey-note')?.textContent).toBe(CODEINE.route[2].part_note);
+    toggle()?.click();
+    expect(sheet().hasAttribute('data-open')).toBe(true);
+    expect(toggle()?.textContent).toBe('Hide notes');
+    expect(toggle()?.getAttribute('aria-expanded')).toBe('true');
+
+    // Opened on one step, it is closed again on the next: the model is what a new step is for.
+    report({ step: 6 });
+    expect(sheet().hasAttribute('data-open')).toBe(false);
+    expect(toggle()?.getAttribute('aria-expanded')).toBe('false');
+  });
+
+  it("opens the fork's figure by itself, and lets the reader put it away to see the body", async () => {
+    const { root, report } = await mountJourney();
+    const sheet = () => root.querySelector<HTMLElement>('.journey')!;
+    const toggle = () => root.querySelector<HTMLButtonElement>('.journey-toggle');
+    report({ step: 5 });
+    expect(sheet().hasAttribute('data-open')).toBe(true);
+    expect(toggle()?.textContent).toBe('See the body');
+    toggle()?.click();
+    expect(sheet().hasAttribute('data-open')).toBe(false);
+    expect(toggle()?.textContent).toBe('Figure');
+    // Leaving and coming back, the figure is open again.
+    report({ step: 6 });
+    report({ step: 5 });
+    expect(sheet().hasAttribute('data-open')).toBe(true);
+  });
+
   it('stays quiet while the journey plays by itself, and speaks when it stops', async () => {
     const { report, spoken } = await mountJourney();
     report({ step: 1 });
