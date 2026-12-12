@@ -430,7 +430,10 @@ describe('the journey panel', () => {
     const spoken = () => root.querySelector('[aria-live]')?.textContent;
     const control = (label: string) =>
       [...root.querySelectorAll<HTMLButtonElement>('.journey-controls button')].find((b) => b.textContent === label);
-    return { root, options, report, spoken, control };
+    /** Whether the phone's sheet is open over the model, and the button that opens and closes it. */
+    const sheetOpen = () => root.querySelector('.journey')!.hasAttribute('data-open');
+    const toggle = () => root.querySelector<HTMLButtonElement>('.journey-toggle');
+    return { root, options, report, spoken, control, sheetOpen, toggle };
   }
 
   it("fills the bar of the step on show with that step's time, and keeps the steps behind it lit", async () => {
@@ -448,13 +451,11 @@ describe('the journey panel', () => {
   });
 
   it("keeps a step's notes behind a button for the phone sheet, and starts every new step closed", async () => {
-    const { root, report } = await mountJourney();
-    const sheet = () => root.querySelector<HTMLElement>('.journey')!;
-    const toggle = () => root.querySelector<HTMLButtonElement>('.journey-toggle');
+    const { root, report, sheetOpen, toggle } = await mountJourney();
     // Step 1 has a caption and sources and nothing else, so there is nothing to open.
     report({ step: 1 });
     expect(toggle()).toBeNull();
-    expect(sheet().hasAttribute('data-open')).toBe(false);
+    expect(sheetOpen()).toBe(false);
 
     report({ step: 3 });
     expect(toggle()?.textContent).toBe('Notes');
@@ -463,34 +464,32 @@ describe('the journey panel', () => {
     const extra = root.querySelector(`#${toggle()?.getAttribute('aria-controls')}`);
     expect(extra?.querySelector('.journey-note')?.textContent).toBe(CODEINE.route[2].part_note);
     toggle()?.click();
-    expect(sheet().hasAttribute('data-open')).toBe(true);
+    expect(sheetOpen()).toBe(true);
     expect(toggle()?.textContent).toBe('Hide notes');
     expect(toggle()?.getAttribute('aria-expanded')).toBe('true');
 
     // Opened on one step, it is closed again on the next: the model is what a new step is for.
     report({ step: 6 });
-    expect(sheet().hasAttribute('data-open')).toBe(false);
+    expect(sheetOpen()).toBe(false);
     expect(toggle()?.getAttribute('aria-expanded')).toBe('false');
   });
 
   it("opens the fork's figure by itself once the dose is there, and lets the reader put it away to see the body", async () => {
-    const { root, report } = await mountJourney();
-    const sheet = () => root.querySelector<HTMLElement>('.journey')!;
-    const toggle = () => root.querySelector<HTMLButtonElement>('.journey-toggle');
+    const { report, sheetOpen, toggle } = await mountJourney();
     // While the dose is on its way into the liver the model is the thing to watch.
     report({ step: 5, playing: true, arrived: false });
-    expect(sheet().hasAttribute('data-open')).toBe(false);
+    expect(sheetOpen()).toBe(false);
     expect(toggle()?.textContent).toBe('Figure');
     report({ step: 5 });
-    expect(sheet().hasAttribute('data-open')).toBe(true);
+    expect(sheetOpen()).toBe(true);
     expect(toggle()?.textContent).toBe('See the body');
     toggle()?.click();
-    expect(sheet().hasAttribute('data-open')).toBe(false);
+    expect(sheetOpen()).toBe(false);
     expect(toggle()?.textContent).toBe('Figure');
     // Leaving and coming back, the figure is open again.
     report({ step: 6 });
     report({ step: 5 });
-    expect(sheet().hasAttribute('data-open')).toBe(true);
+    expect(sheetOpen()).toBe(true);
   });
 
   it('says on the stage whether the dose is still travelling or has arrived', async () => {
@@ -507,28 +506,25 @@ describe('the journey panel', () => {
   });
 
   it('lets the reader open the figure before the dose arrives, and keeps a figure they closed closed', async () => {
-    const { root, report } = await mountJourney();
-    const sheet = () => root.querySelector<HTMLElement>('.journey')!;
-    const toggle = () => root.querySelector<HTMLButtonElement>('.journey-toggle');
+    const { report, sheetOpen, toggle } = await mountJourney();
     report({ step: 5, arrived: false });
     toggle()?.click();
-    expect(sheet().hasAttribute('data-open')).toBe(true);
+    expect(sheetOpen()).toBe(true);
     toggle()?.click();
     report({ step: 5 }); // the dose arrives: the reader has already said no
-    expect(sheet().hasAttribute('data-open')).toBe(false);
+    expect(sheetOpen()).toBe(false);
   });
 
   it('closes the sheet when a part is selected, since the model is then the thing to look at', async () => {
-    const { root, options, report } = await mountJourney();
-    const sheet = () => root.querySelector<HTMLElement>('.journey')!;
+    const { options, report, sheetOpen, toggle } = await mountJourney();
     report({ step: 5 });
-    expect(sheet().hasAttribute('data-open')).toBe(true);
+    expect(sheetOpen()).toBe(true);
     options.onSelect?.('liver');
-    expect(sheet().hasAttribute('data-open')).toBe(false);
+    expect(sheetOpen()).toBe(false);
     // Going back to the whole body does not reopen it: the button is there for that.
     options.onSelect?.(null);
-    expect(sheet().hasAttribute('data-open')).toBe(false);
-    expect(root.querySelector('.journey-toggle')?.textContent).toBe('Figure');
+    expect(sheetOpen()).toBe(false);
+    expect(toggle()?.textContent).toBe('Figure');
   });
 
   it('stays quiet while the journey plays by itself, and speaks when it stops', async () => {

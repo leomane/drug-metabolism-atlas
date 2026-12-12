@@ -124,6 +124,14 @@ const cueIsFull = (page: Page) => expect.poll(async () => (await cue(page)).fill
 const onStep = (current: Locator, step: number, options?: { timeout: number }) =>
   expect(current).toHaveAttribute('data-step', String(step), options);
 
+const box = async (locator: Locator) => (await locator.boundingBox())!;
+/** Whether the page fits the screen both ways, so that nothing scrolls but the step's own words. */
+const pageFits = (page: Page) =>
+  page.evaluate(() => {
+    const root = document.documentElement;
+    return root.scrollWidth <= root.clientWidth && root.scrollHeight <= root.clientHeight;
+  });
+
 /** How many frames the page has drawn since it opened, as openJourney's script counts them. */
 const framesDrawn = (page: Page) => page.evaluate(() => (window as unknown as { __frames: { drawn: number } }).__frames.drawn);
 /** Wait until the page has drawn this many more frames: the scene moves its camera on a frame, not on the event. */
@@ -234,7 +242,7 @@ test('steps by button, rail and keyboard, and says what the data file says', asy
     // The title wears coral where the drug acts and teal where it is excreted, as the organ does.
     await expect(title).toHaveCSS('color', step.role === 'site_of_action' ? CORAL : step.role === 'site_of_clearance' ? TEAL : INK);
     await expect(caption).toHaveText(step.caption);
-    if (!step.fork) controlsAt.push(Math.round((await controls.boundingBox())!.y));
+    if (!step.fork) controlsAt.push(Math.round((await box(controls)).y));
     await expect(page.locator('.journey-count')).toContainText(`Step ${step.step} of ${ROUTE.length}`);
     for (const note of [step.part_note, step.agent_note]) {
       if (note) await expect(page.locator('.journey-note', { hasText: note })).toHaveCount(1);
@@ -264,15 +272,14 @@ test('steps by button, rail and keyboard, and says what the data file says', asy
   // on screen and in one place, between the step with the most to say and one with the least.
   await page.setViewportSize({ width: 1280, height: 620 });
   await expect(controls).toBeInViewport({ ratio: 1 });
-  const longest = Math.round((await controls.boundingBox())!.y);
+  const longest = Math.round((await box(controls)).y);
   await rail(2).click();
   await onStep(current, 2);
-  expect(Math.round((await controls.boundingBox())!.y)).toBe(longest);
+  expect(Math.round((await box(controls)).y)).toBe(longest);
   // And the organ list, always out in a window this wide (its phone button is not shown), stops
   // above the hint line under it, instead of running over it.
   await expect(page.locator('.parts-toggle')).toBeHidden();
-  const list = (await page.locator('.parts').boundingBox())!;
-  const hint = (await page.locator('.stage-hint').boundingBox())!;
+  const [list, hint] = [await box(page.locator('.parts')), await box(page.locator('.stage-hint'))];
   expect(list.y + list.height, 'the organ list ends above the hint').toBeLessThanOrEqual(hint.y);
 
   expect(errors).toEqual([]);
@@ -309,13 +316,13 @@ test('draws the fork to scale, with both molecules, and keeps the controls in re
   await expect(page.locator('.fork-change img')).toHaveCount(2);
 
   // The figure is longer than the panel, so it scrolls, and the controls stay where they were.
-  const before = await controls.boundingBox();
+  const before = await box(controls);
   expect(await body.evaluate((element) => element.scrollHeight > element.clientHeight)).toBe(true);
   await body.evaluate((element) => element.scrollTo(0, element.scrollHeight));
   await expect(page.locator('.fork-variation')).toBeInViewport();
   await expect(page.locator('.journey-sources a').last()).toBeInViewport();
   await expect(controls).toBeInViewport({ ratio: 1 });
-  expect(await controls.boundingBox()).toEqual(before);
+  expect(await box(controls)).toEqual(before);
 
   expect(errors).toEqual([]);
 });
@@ -355,14 +362,13 @@ const PHONES = [
   { name: 'a small Android phone', width: 360, height: 640, model: 0.5 },
   { name: 'the narrowest phone', width: 320, height: 568, model: 0.45 },
 ];
-const NARROWEST = PHONES[2];
+const [IPHONE, , NARROWEST] = PHONES;
 /** A phone on its side: too short to stack the model and the step, so they stand side by side. */
 const SIDEWAYS = [
   { name: 'a phone', width: 844, height: 390 },
   { name: 'a small phone', width: 568, height: 320 },
 ];
 const NOTED = ROUTE.find((step) => !step.fork && (step.part_note || step.agent_note))!;
-const box = async (locator: Locator) => (await locator.boundingBox())!;
 /** Where the credit's words are drawn: the text itself, which may be narrower than its box or run out of it. */
 const creditWords = (page: Page) =>
   page.evaluate(() => {
@@ -374,13 +380,13 @@ const creditWords = (page: Page) =>
 
 for (const phone of PHONES) {
   test(`on ${phone.name}, keeps the model clear of the sheet at every step`, async ({ page }) => {
-    await page.setViewportSize({ width: phone.width, height: phone.height });
+    await page.setViewportSize(phone);
     const errors = await openJourney(page);
     const { current, rail, controls } = panel(page);
 
     // The title is one line, not a quarter of the screen, and nothing pushes the page sideways.
     expect((await box(page.locator('.masthead'))).height).toBeLessThanOrEqual(44);
-    expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+    expect(await pageFits(page)).toBe(true);
     // Under the sheet there is the credit and nothing else: one line, clear of the sheet, all of it on screen.
     const [credit, foot] = [await creditWords(page), await box(page.locator('.journey'))];
     expect(credit.top, 'the credit starts below the sheet').toBeGreaterThanOrEqual(foot.y + foot.height);
@@ -439,7 +445,7 @@ for (const phone of PHONES) {
 }
 
 test('on a phone, puts the notes and the figure one tap away, and gives the screen back', async ({ page }) => {
-  await page.setViewportSize({ width: PHONES[0].width, height: PHONES[0].height });
+  await page.setViewportSize(IPHONE);
   const errors = await openJourney(page);
   const { current, rail, body, controls, back, next } = panel(page);
   const sheet = page.locator('.journey');
@@ -498,7 +504,7 @@ test('on a phone, puts the notes and the figure one tap away, and gives the scre
 });
 
 test('on a phone, keeps the organ list behind a button in the title row, and names the part picked', async ({ page }) => {
-  await page.setViewportSize({ width: NARROWEST.width, height: NARROWEST.height }); // where the title and the button have least room
+  await page.setViewportSize(NARROWEST); // where the title and the button have least room
   // Without motion nothing plays, so the only things that change are the ones pressed here.
   await page.emulateMedia({ reducedMotion: 'reduce' });
   const errors = await openJourney(page);
@@ -557,7 +563,7 @@ test('on a phone, keeps the organ list behind a button in the title row, and nam
   await expect(stage).toHaveAttribute('data-selected', longest.id);
   await expect(toggle).toHaveAccessibleName(`Organs and vessels. ${longest.name} selected.`);
   expect(await gap(), `"${longest.name}" on the button`).toBeGreaterThan(0);
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+  expect(await pageFits(page)).toBe(true);
 
   // Escape puts the list away and leaves the selection; so does a press anywhere else.
   await toggle.click();
@@ -583,7 +589,7 @@ test('on a phone, keeps the organ list behind a button in the title row, and nam
 
 for (const phone of SIDEWAYS) {
   test(`on ${phone.name} held sideways, stands the step beside the model`, async ({ page }) => {
-    await page.setViewportSize({ width: phone.width, height: phone.height });
+    await page.setViewportSize(phone);
     // Without motion nothing plays, so the only things that change are the ones pressed here.
     await page.emulateMedia({ reducedMotion: 'reduce' });
     const errors = await openJourney(page);
@@ -595,12 +601,7 @@ for (const phone of SIDEWAYS) {
     // The title is the phone's slim one, and the page fits the screen both ways: nothing scrolls but the step's words.
     const masthead = await box(page.locator('.masthead'));
     expect(masthead.height).toBeLessThanOrEqual(44);
-    const fits = () =>
-      page.evaluate(() => {
-        const root = document.documentElement;
-        return root.scrollWidth <= root.clientWidth && root.scrollHeight <= root.clientHeight;
-      });
-    expect(await fits()).toBe(true);
+    expect(await pageFits(page)).toBe(true);
     // The credit lies at the foot of the model's area and never runs on under the sheet. How wide
     // a line of text comes out is the browser's business (one that draws every letter a whole number
     // of pixels wide makes this line 7% longer than one that does not), so it is read twice: as this
@@ -667,7 +668,7 @@ for (const phone of SIDEWAYS) {
     await body.evaluate((element) => element.scrollTo(0, element.scrollHeight));
     await expect(page.locator('.journey-sources a').last()).toBeInViewport();
     await expect(controls).toBeInViewport({ ratio: 1 });
-    expect(await fits()).toBe(true);
+    expect(await pageFits(page)).toBe(true);
 
     // The organ list is behind its button here too, and out it stays on the screen with every entry in reach.
     await expect(toggle).toBeVisible();
@@ -695,7 +696,7 @@ for (const phone of SIDEWAYS) {
 
 test.describe('with a finger', () => {
   // A phone's own browser: it has touch and no hover, and lays the page out at the phone's width.
-  test.use({ viewport: { width: PHONES[0].width, height: PHONES[0].height }, hasTouch: true, isMobile: true });
+  test.use({ viewport: { width: IPHONE.width, height: IPHONE.height }, hasTouch: true, isMobile: true });
 
   test('takes a tap that wobbles for a tap and a swipe for a turn, and leaves no button lit', async ({ page }) => {
     // Without motion the body stands still, and a turn shows on the next frame instead of easing in.
@@ -799,8 +800,8 @@ interface Colours {
  * same coral and teal.
  */
 async function colours(page: Page): Promise<Colours> {
-  const box = (await page.locator('.stage-canvas').boundingBox())!;
-  const clip = { x: box.x + box.width * 0.3, y: box.y, width: box.width * 0.4, height: box.height };
+  const canvas = await box(page.locator('.stage-canvas'));
+  const clip = { x: canvas.x + canvas.width * 0.3, y: canvas.y, width: canvas.width * 0.4, height: canvas.height };
   const png = (await page.screenshot({ clip })).toString('base64');
   return page.evaluate(async (base64) => {
     const blob = await (await fetch(`data:image/png;base64,${base64}`)).blob();

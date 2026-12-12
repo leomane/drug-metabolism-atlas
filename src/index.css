@@ -1018,8 +1018,9 @@ button {
 }
 
 /* The narrowest phones, 320 px wide: one step's title takes two lines there
-   and another's caption five, so the sheet is a line taller. */
-@media (max-width: 339px) and (orientation: portrait), (max-width: 339px) and (min-height: 500.02px) {
+   and another's caption five, so the sheet is a line taller. (Only the
+   upright arrangement reads --sheet, so this needs no more than the width.) */
+@media (max-width: 339px) {
   .shell {
     --sheet: 15rem;
   }
@@ -1050,9 +1051,7 @@ button {
     top: 4px;
     right: 8px;
     bottom: 8px;
-    left: auto;
     width: calc(var(--side) - 12px);
-    height: auto;
   }
 
   /* The credit lies over the foot of the model's area, as it does in a wide window. Its box

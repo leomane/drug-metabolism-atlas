@@ -120,6 +120,7 @@ export default function SceneView() {
   const [listOpen, setListOpen] = createSignal(false);
 
   const labelOf = (id: string | null) => parts().find((part) => part.id === id)?.label;
+  const selectedLabel = createMemo(() => labelOf(selected()));
   const step = createMemo(() => STEPS.find((candidate) => candidate.step === journey()?.step));
   /** Which kind of extra matter the step on show has, if any. */
   const extra = (): keyof typeof TOGGLE | null => (step()?.fork ? 'fork' : step()?.partNote || step()?.agentNote ? 'notes' : null);
@@ -283,10 +284,10 @@ export default function SceneView() {
           ref={listToggle}
           aria-expanded={listOpen()}
           aria-controls="parts"
-          aria-label={`Organs and vessels${labelOf(selected()) ? `. ${labelOf(selected())} selected.` : ''}`}
+          aria-label={selectedLabel() ? `Organs and vessels. ${selectedLabel()} selected.` : 'Organs and vessels'}
           onClick={() => setListOpen(!listOpen())}
         >
-          <span>{labelOf(selected()) ?? 'Organs'}</span>
+          <span>{selectedLabel() ?? 'Organs'}</span>
         </button>
         <nav class="parts" id="parts" aria-label="Organs and vessels" data-open={listOpen() ? '' : undefined}>
           <For each={LIST_GROUPS}>
