@@ -8,6 +8,7 @@ import pytest
 
 import anatomy_parts
 import human_atlas
+import pinned
 
 PLAN_ORGANS = {
     "brain", "heart", "lung", "liver", "stomach",
@@ -61,7 +62,7 @@ def test_has_the_plans_organs_vessels_and_shells(spec):
 
 
 def test_codeine_journey_organs_are_group_ids(spec):
-    codeine = json.loads((anatomy_parts.PARTS_FILE.parent.parent / "data" / "codeine.json").read_text())
+    codeine = json.loads((anatomy_parts.PARTS_FILE.parent.parent / "data" / "codeine.json").read_text(encoding="utf-8"))
 
     def organs(node):
         if isinstance(node, dict):
@@ -125,7 +126,7 @@ def test_id_in_two_groups_fails(spec, manifest):
 
 def test_fetch_rejects_a_changed_file(tmp_path, monkeypatch):
     monkeypatch.setattr(human_atlas, "CACHE_ROOT", tmp_path)
-    monkeypatch.setattr(human_atlas.urllib.request, "urlopen", lambda url, timeout: io.BytesIO(b"changed upstream"))
+    monkeypatch.setattr(pinned.urllib.request, "urlopen", lambda url, timeout: io.BytesIO(b"changed upstream"))
     source = {"repository": "https://github.com/example/repo", "commit": "abc123"}
     with pytest.raises(RuntimeError, match="SHA-256"):
         human_atlas.fetch(source, "public/models/atlas.json", "0" * 64)
