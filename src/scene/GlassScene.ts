@@ -34,7 +34,7 @@ import {
   WebGPURenderer,
 } from 'three/webgpu';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { DRAW_ORDER, type Glass, HUES, drawOrder, glassMaterial, partLook } from './bodyLook';
+import { type Glass, HUES, drawOrder, glassMaterial, partLook } from './bodyLook';
 import { JourneyPlayer, type JourneyState } from '../journey/player';
 import { accentsOf, journeySteps } from '../journey/steps';
 import { type Orbit, approach, easeInOutCubic, fitDistance, lerpOrbit, listOrder } from './cameraMath';
@@ -78,6 +78,12 @@ export interface GlassSceneOptions {
   onStats?: (stats: FrameStats) => void;
   /** Called when the journey moves to another step, starts or stops. */
   onJourney?: (state: JourneyState) => void;
+  /**
+   * Called with how much of its time the step on show has had, from 0 to 1,
+   * whenever that changes: each frame while a played step runs, and before
+   * onJourney when the step changes. See JourneyPlayer.spent.
+   */
+  onStepTime?: (spent: number) => void;
 }
 
 /** The slice of the WebGPU API this file needs; TypeScript's DOM types don't include it yet. */
@@ -137,7 +143,8 @@ interface Part {
   kind: PartKind;
   object: Object3D;
   glass: Glass;
-  order: number;
+  /** True while the part is drawn in front of the parts the view is not about: see partLook(). */
+  front: boolean;
   /** World-space bounds, after the body is centred. */
   bounds: Box3;
 }
@@ -172,6 +179,8 @@ export class GlassScene {
   private route: RouteLine | null = null;
   /** Which route step is on show and how far the dose has got along it: see JourneyPlayer. */
   private readonly player: JourneyPlayer;
+  /** The step's time as last reported to onStepTime, so a resting scene reports nothing. */
+  private reportedSpent: number | null = null;
   /** The organ and vessel nodes a ray can pick, and the part each mesh belongs to. */
   private readonly pickable: Object3D[] = [];
   private readonly partOfMesh = new Map<Object3D, Part>();
@@ -242,6 +251,8 @@ export class GlassScene {
       () => this.reducedMotion,
       (state) => {
         this.applyJourney();
+        // First, so the step bar never shows the new step with the old step's time.
+        this.reportStepTime();
         this.options.onJourney?.(state);
       },
     );
@@ -263,12 +274,10 @@ export class GlassScene {
     const part = id === null ? undefined : this.parts.get(id);
     if (id !== null && !part) throw new Error(`no part "${id}" in the hero body`);
     if (id === null && this.selected === null && (this.atHome || this.tween)) return; // already home, or going there
-    if (this.selected !== null) this.setOrder(this.parts.get(this.selected), false);
     this.selected = id;
     if (part) {
       // Looking at one organ and following the dose are two different things to watch.
       if (this.player.playing) this.player.pause();
-      this.setOrder(part, true);
       this.atHome = false;
       this.frameBox(part.bounds);
     } else {
@@ -417,13 +426,14 @@ export class GlassScene {
     const accents = accentsOf();
     for (const { id, label, kind, object } of body.parts) {
       const glass = glassMaterial(id, kind, accents[id]);
-      const part: Part = { id, label, kind, object, glass, order: drawOrder(id), bounds: new Box3() };
+      const part: Part = { id, label, kind, object, glass, front: false, bounds: new Box3() };
+      const order = drawOrder(id);
       part.bounds.setFromObject(object);
       object.traverse((child) => {
         if (child instanceof Mesh) {
           (child.material as Material).dispose(); // GLTFLoader's default material
           child.material = glass.material;
-          child.renderOrder = part.order;
+          child.renderOrder = order;
           this.partOfMesh.set(child, part);
         }
       });
@@ -568,11 +578,11 @@ export class GlassScene {
     this.route.showDose(step.pathId, fraction);
   }
 
-  private setOrder(part: Part | undefined, onTop: boolean): void {
-    if (!part) return;
-    // The selected part draws last, over everything, so it reads through the organs in front.
-    const order = onTop ? DRAW_ORDER.length : part.order;
-    part.object.traverse((child) => (child.renderOrder = order));
+  private reportStepTime(): void {
+    const { spent } = this.player;
+    if (spent === this.reportedSpent) return;
+    this.reportedSpent = spent;
+    this.options.onStepTime?.(spent);
   }
 
   /** The organ or vessel under a point on the canvas, if any. */
@@ -597,7 +607,7 @@ export class GlassScene {
     this.options.onHover?.(hover);
   }
 
-  /** Ease each part's highlight, fade and accent toward where partLook() puts them. */
+  /** Ease each part's highlight, fade and accent toward where partLook() puts them, and draw it in front if it says so. */
   private updateLooks(dt: number): void {
     const view = {
       selected: this.selected,
@@ -606,8 +616,13 @@ export class GlassScene {
       journeyOver: this.player.over,
     };
     for (const part of this.parts.values()) {
-      const { highlight, fade, mark } = partLook(part, view);
+      const { highlight, fade, mark, front } = partLook(part, view);
       const { glass } = part;
+      if (front !== part.front) {
+        part.front = front;
+        const order = drawOrder(part.id, front);
+        part.object.traverse((child) => (child.renderOrder = order));
+      }
       if (this.reducedMotion) {
         glass.highlight.value = highlight;
         glass.fade.value = fade;
@@ -633,6 +648,7 @@ export class GlassScene {
       this.applyZoomLift();
     }
     if (this.player.tick(time)) this.applyJourney();
+    this.reportStepTime();
     this.updateHover(time);
     this.updateLooks(dt);
     this.renderer.render(this.scene, this.camera);

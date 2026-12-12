@@ -10,7 +10,9 @@
  * Every layer is transparent with depth writes off, so the draw order alone
  * decides how layers blend. A fixed order per part (shells behind, organs
  * from back to front, vessels, then the skin) means nothing re-sorts as the
- * camera turns, so nothing flickers.
+ * camera turns, so nothing flickers. The parts the view is about are drawn
+ * after all the others, in that same order among themselves, so a kidney
+ * reads through the gut in front of it.
  *
  * Each material also carries three uniforms the scene drives each frame:
  * `highlight` brightens a part that is hovered, selected or lit by the
@@ -103,12 +105,19 @@ const GLASS: Record<PartKind | 'skin', GlassSettings> = {
   skin: { face: 0, rim: 0.16, glow: 0.3, clearcoat: 0 }, // a silhouette glow only
 };
 
-/** Highlight levels: a hovered part, one the journey step on show lights, and the selected one. */
-export const HIGHLIGHT = { none: 0, hover: 0.55, step: 0.85, selected: 1 } as const;
+/**
+ * Highlight levels: a hovered part, one the journey step on show lights, and
+ * the selected one. A step lights its parts as fully as a selection does.
+ */
+export const HIGHLIGHT = { none: 0, hover: 0.55, step: 1, selected: 1 } as const;
 /** Strength of the other organs and vessels while one part is selected. */
 export const FADED = 0.3;
-/** Strength of the organs and vessels a journey step is not about, while that step is on show. */
-export const JOURNEY_FADE = 0.42;
+/**
+ * Strength of the organs and vessels a journey step is not about, while that
+ * step is on show. As low as a selection takes them: any higher and the brain
+ * and the airways, which are dense with edges, draw the eye from a lit gut.
+ */
+export const JOURNEY_FADE = 0.3;
 
 /** At full highlight: added face opacity, an even glow over the surface, and extra rim glow. */
 const LIFT = { face: 0.2, fill: 0.35, rim: 0.8 } as const;
@@ -169,15 +178,24 @@ export interface View {
   journeyOver: boolean;
 }
 
+/** Where a part's three uniforms should be, and whether it is drawn in front of the parts the view is not about. */
+export interface Look {
+  highlight: number;
+  fade: number;
+  mark: number;
+  front: boolean;
+}
+
 /**
- * Where a part's three uniforms should be, given what the view is about.
+ * How a part should look, given what the view is about.
  *
  * A part the step on show lights is bright and wears its accent. A selected
  * part owns the view and fades every other organ and vessel; with nothing
- * selected the step does the same, more gently, until a played journey is
- * over. The skeleton and the skin never fade: they are the frame.
+ * selected the step does the same until a played journey is over. Whichever
+ * parts the view is about are drawn in front. The skeleton and the skin
+ * never fade: they are the frame.
  */
-export function partLook(part: { id: string; kind: PartKind }, view: View): { highlight: number; fade: number; mark: number } {
+export function partLook(part: { id: string; kind: PartKind }, view: View): Look {
   const inStep = view.stepParts.includes(part.id);
   const picked = part.id === view.selected ? HIGHLIGHT.selected : part.id === view.hover ? HIGHLIGHT.hover : HIGHLIGHT.none;
   let fade = 1;
@@ -185,12 +203,24 @@ export function partLook(part: { id: string; kind: PartKind }, view: View): { hi
     if (view.selected !== null) fade = part.id === view.selected ? 1 : FADED;
     else if (!view.journeyOver && !inStep) fade = JOURNEY_FADE;
   }
-  return { highlight: Math.max(inStep ? HIGHLIGHT.step : HIGHLIGHT.none, picked), fade, mark: inStep ? 1 : 0 };
+  return {
+    highlight: Math.max(inStep ? HIGHLIGHT.step : HIGHLIGHT.none, picked),
+    fade,
+    mark: inStep ? 1 : 0,
+    front: view.selected === null ? inStep : part.id === view.selected,
+  };
 }
 
-/** The fixed renderOrder for a part. */
-export function drawOrder(id: string): number {
+/**
+ * The fixed renderOrder for a part. One brought to the front draws after
+ * every part that is not, and the front parts keep their own order among
+ * themselves, so two of them never re-sort as the camera turns.
+ */
+export function drawOrder(id: string, front = false): number {
   const index = DRAW_ORDER.indexOf(id);
   if (index < 0) throw new Error(`no draw order for part "${id}"`);
-  return index;
+  return front ? DRAW_ORDER.length + index : index;
 }
+
+/** The first renderOrder after every part, in front or not: where the route line draws. */
+export const AFTER_PARTS = 2 * DRAW_ORDER.length;

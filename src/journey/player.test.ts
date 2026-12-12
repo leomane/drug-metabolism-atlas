@@ -236,6 +236,85 @@ describe('the journey, under reduced motion', () => {
   });
 });
 
+describe("how much of its time a step has had, for the cue on the step bar", () => {
+  it('runs from nothing to all of it across a played step, the travel and the reading as one span', () => {
+    const { player, run } = setUp();
+    player.restart();
+    const first = STEPS[0];
+    expect(player.spent).toBe(0);
+    run(first.seconds / 2);
+    expect(player.spent).toBeCloseTo(0.5, 1);
+    // The dose has arrived and the step is being read: this is when the cue matters.
+    run(first.seconds / 2 - 0.2);
+    expect(player.through).toBe(1);
+    expect(player.spent).toBeGreaterThan(0.9);
+    expect(player.spent).toBeLessThan(1);
+    // The next step starts its own count.
+    run(0.4);
+    expect(player.step).toBe(STEPS[1]);
+    expect(player.spent).toBeLessThan(0.1);
+  });
+
+  it('fills as the dose arrives at the fork, then stays full while the journey waits there', () => {
+    const { player, run } = setUp();
+    player.goTo(FORK.step - 1);
+    run(TRAVEL_SECONDS + 0.1);
+    player.play();
+    expect(player.step).toBe(FORK);
+    run(TRAVEL_SECONDS / 2);
+    expect(player.spent).toBeCloseTo(0.5, 1);
+    run(600);
+    expect(player.playing).toBe(false);
+    expect(player.spent).toBe(1);
+  });
+
+  it('is all of it for a step shown by hand, where no timer runs', () => {
+    const { player, run } = setUp();
+    player.goTo(3);
+    expect(player.spent).toBe(1);
+    run(TRAVEL_SECONDS / 2);
+    expect(player.through).toBeLessThan(1);
+    expect(player.spent).toBe(1);
+    run(600);
+    expect(player.spent).toBe(1);
+  });
+
+  it('keeps its place when paused while the dose travels, and carries on from there', () => {
+    const { player, run } = setUp();
+    player.restart();
+    run(1);
+    player.pause();
+    const paused = player.spent;
+    expect(paused).toBeGreaterThan(0);
+    expect(paused).toBeLessThan(TRAVEL_SECONDS / STEPS[0].seconds);
+    run(600);
+    expect(player.spent).toBe(paused);
+    player.play();
+    run(0.5);
+    expect(player.spent).toBeGreaterThan(paused);
+    expect(player.step).toBe(STEPS[0]);
+  });
+
+  it('is all of it once paused with the dose arrived, because Play then moves on rather than waits', () => {
+    const { player, run } = setUp();
+    player.restart();
+    run(TRAVEL_SECONDS + 0.5);
+    expect(player.spent).toBeLessThan(1);
+    player.pause();
+    expect(player.spent).toBe(1);
+    player.play();
+    expect(player.step).toBe(STEPS[1]);
+  });
+
+  it('is all of it under reduced motion, where nothing counts', () => {
+    const { player, run } = setUp({ reducedMotion: true });
+    player.restart();
+    expect(player.spent).toBe(1);
+    run(600);
+    expect(player.spent).toBe(1);
+  });
+});
+
 describe('a journey with nothing in it', () => {
   it('is refused', () => {
     expect(() => new JourneyPlayer([], () => false, vi.fn())).toThrow('at least one step');

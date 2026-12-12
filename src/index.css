@@ -348,7 +348,22 @@ body {
   background: rgba(232, 236, 241, 0.45);
 }
 
-.journey-rail button[aria-current='step']::before {
+/* The steps behind the dose stay lit, a little under the one on show. */
+.journey-rail button[data-passed]::before {
+  background: rgba(232, 236, 241, 0.5);
+}
+
+/* The step on show fills as its time runs while the journey plays (--spent,
+   from 0 to 1), so a step at rest reads as counting, not stuck. Wherever no
+   timer runs the bar is full: a step shown by hand, the fork, reduced motion. */
+.journey-rail button[aria-current='step']::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: calc(50% - 1.5px);
+  width: calc(var(--spent, 1) * 100%);
+  height: 3px;
+  border-radius: 2px;
   background: var(--ink);
 }
 

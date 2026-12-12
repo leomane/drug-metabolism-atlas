@@ -72,6 +72,20 @@ export class JourneyPlayer {
     return Math.min(1, this.elapsed / TRAVEL_SECONDS);
   }
 
+  /**
+   * How much of its time the step on show has had, from 0 to 1: what the
+   * step bar draws, so a reader can see a resting step is counting and not
+   * stuck. A played step's time is the travel and the reading after it, as
+   * one span. Where no timer runs the answer is 1: a step shown by hand, and
+   * a stopped journey whose dose has arrived, since Play then moves on
+   * rather than waits. A journey paused while the dose travels keeps its
+   * place, because Play carries on from there.
+   */
+  get spent(): number {
+    if (this.motion === 'step' || (this.arrived && !this.playing)) return 1;
+    return Math.min(1, this.elapsed / this.step.seconds);
+  }
+
   get playing(): boolean {
     return this.motion === 'play';
   }

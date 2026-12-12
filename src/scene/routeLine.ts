@@ -33,7 +33,7 @@ import {
 } from 'three/webgpu';
 import { float, fract, step, uniform, uv } from 'three/tsl';
 import { CODEINE_PATH, type JourneyPath, type Run, runs } from '../journey/path';
-import { DRAW_ORDER } from './bodyLook';
+import { AFTER_PARTS } from './bodyLook';
 
 /** A warm white: the dose itself, not one of the parts, so it takes none of their hues. */
 const DOSE = 0xfff1d6;
@@ -187,7 +187,7 @@ export function buildRouteLine(journey: JourneyPath = CODEINE_PATH): RouteLine {
   object.name = 'route';
   const meshes: Mesh[] = [];
   const paths = new Map<string, DrawnPath>();
-  const order = DRAW_ORDER.length + 1; // after every part, including the skin
+  const order = AFTER_PARTS; // after every part, including the skin and a part drawn in front
   const dose = doseMarker(order + 1);
 
   for (const path of journey.paths) {

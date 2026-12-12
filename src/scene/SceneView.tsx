@@ -49,7 +49,9 @@ function statsLines(stats: FrameStats): string[] {
  * The journey plays beside it: the dose travels the route, the line lights
  * up behind it, and a panel carries each step's caption and its sources.
  * Space plays and pauses, the arrow keys step, and under reduced motion
- * nothing moves on its own and each step shows where it ends.
+ * nothing moves on its own and each step shows where it ends. While the
+ * journey plays, the step's bar on the rail fills as its time runs, so a
+ * step at rest reads as counting rather than stuck.
  *
  * While the journey plays by itself the live region stays quiet, as it does
  * for a carousel: a caption read aloud every few seconds would talk over
@@ -73,6 +75,8 @@ export default function SceneView() {
   const [announcement, setAnnouncement] = createSignal('');
   const [stats, setStats] = createSignal<FrameStats | null>(null);
   const [journey, setJourney] = createSignal<JourneyState | null>(null);
+  /** How much of its time the step on show has had (0 to 1): the fill of its bar on the rail. */
+  const [spent, setSpent] = createSignal(1);
   const params = new URLSearchParams(window.location.search);
 
   const labelOf = (id: string | null) => parts().find((part) => part.id === id)?.label;
@@ -87,6 +91,7 @@ export default function SceneView() {
         onBodyProgress: (share) => setBody((state) => (typeof state === 'number' ? share : state)),
         onHover: setHovered,
         onStats: params.has('stats') ? setStats : undefined,
+        onStepTime: setSpent,
         onJourney: (state) => {
           const wasPlaying = journey()?.playing ?? false;
           setJourney(state);
@@ -248,13 +253,14 @@ export default function SceneView() {
       <Show when={step()}>
         {(current) => (
           <aside class="journey" aria-label="The journey, step by step">
-            <ol class="journey-rail">
+            <ol class="journey-rail" style={{ '--spent': spent() }}>
               <For each={STEPS}>
-                {(entry) => (
+                {(entry, index) => (
                   <li>
                     <button
                       type="button"
                       data-step={entry.step}
+                      data-passed={index() < STEPS.indexOf(current()) ? '' : undefined}
                       aria-current={entry.step === current().step ? 'step' : undefined}
                       aria-label={`Step ${entry.step}: ${entry.title}`}
                       onClick={() => scene?.goToStep(entry.step)}

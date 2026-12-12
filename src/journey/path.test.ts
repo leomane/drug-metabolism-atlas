@@ -3,6 +3,7 @@ import { resolve } from 'node:path';
 import { Box3, Mesh, type TubeGeometry, Vector3 } from 'three/webgpu';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { HERO_BODY_URL, parseHeroBody } from '../scene/heroBody';
+import { AFTER_PARTS } from '../scene/bodyLook';
 import { buildRouteLine, curveOf } from '../scene/routeLine';
 import { CODEINE_PATH, drawFrom, legFor, type RoutePath, runs } from './path';
 import { CODEINE } from './journey';
@@ -181,7 +182,7 @@ describe('the route line', () => {
       const { path, run } = drawn[index];
       expect(mesh).toBeInstanceOf(Mesh);
       expect(mesh.name).toBe(`route:${path.id}`);
-      expect(mesh.renderOrder).toBeGreaterThan(20);
+      expect(mesh.renderOrder).toBeGreaterThanOrEqual(AFTER_PARTS); // over every part, a lit one included
       // The tube starts where its run does. A tube's first ring of vertices is
       // centred on its curve's first point, and the ring's last vertex repeats its first.
       const { radialSegments } = (mesh.geometry as TubeGeometry).parameters;

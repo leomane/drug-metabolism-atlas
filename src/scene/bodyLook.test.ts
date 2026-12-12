@@ -3,7 +3,7 @@ import { resolve } from 'node:path';
 import { Color, SRGBColorSpace } from 'three/webgpu';
 import { describe, expect, it } from 'vitest';
 import { ACCENTS } from './accents';
-import { DRAW_ORDER, FADED, HIGHLIGHT, HUES, JOURNEY_FADE, type View, drawOrder, glassMaterial, partLook } from './bodyLook';
+import { AFTER_PARTS, DRAW_ORDER, FADED, HIGHLIGHT, HUES, JOURNEY_FADE, type View, drawOrder, glassMaterial, partLook } from './bodyLook';
 
 const groups = (
   JSON.parse(readFileSync(resolve(__dirname, '../../pipeline/anatomy_parts.json'), 'utf8')) as {
@@ -59,6 +59,14 @@ describe('body look', () => {
     expect(drawOrder('skin')).toBe(DRAW_ORDER.length - 1);
   });
 
+  it('draws a part brought to the front after every part that is not, and the route line after them all', () => {
+    // The kidneys are drawn first of the organs, behind the gut; in front, they come after even the skin.
+    expect(drawOrder('kidney', true)).toBeGreaterThan(drawOrder('skin'));
+    // Two parts in front keep their own order, so they never re-sort as the camera turns.
+    expect(drawOrder('aorta', true) - drawOrder('kidney', true)).toBe(drawOrder('aorta') - drawOrder('kidney'));
+    for (const id of DRAW_ORDER) expect(AFTER_PARTS).toBeGreaterThan(drawOrder(id, true));
+  });
+
   it('makes see-through glass that never writes depth', () => {
     const { material } = glassMaterial('liver', 'organ');
     expect(material.transparent).toBe(true);
@@ -96,10 +104,17 @@ describe('what a part looks like, given what the view is about', () => {
   /** The journey on a step that lights the liver, with nothing picked. */
   const onLiver: View = { selected: null, hover: null, stepParts: ['liver'], journeyOver: false };
 
-  it('lights the parts of the step on show, in their accent, and steps the rest back', () => {
-    expect(partLook(liver, onLiver)).toEqual({ highlight: HIGHLIGHT.step, fade: 1, mark: 1 });
-    expect(partLook(stomach, onLiver)).toEqual({ highlight: HIGHLIGHT.none, fade: JOURNEY_FADE, mark: 0 });
+  it('lights the parts of the step on show, in their accent and in front, and steps the rest back', () => {
+    expect(partLook(liver, onLiver)).toEqual({ highlight: HIGHLIGHT.step, fade: 1, mark: 1, front: true });
+    expect(partLook(stomach, onLiver)).toEqual({ highlight: HIGHLIGHT.none, fade: JOURNEY_FADE, mark: 0, front: false });
     expect(partLook(portal, onLiver).fade).toBe(JOURNEY_FADE);
+  });
+
+  it('lights a step part as fully as a selected one, and steps the rest back as far', () => {
+    // Any less and the lit organ is hard to tell from the ones around it.
+    expect(HIGHLIGHT.step).toBe(HIGHLIGHT.selected);
+    expect(JOURNEY_FADE).toBeLessThanOrEqual(FADED);
+    expect(JOURNEY_FADE).toBeGreaterThan(0.2); // the rest of the body is still there to place the organ in
   });
 
   it('never fades the skeleton or the skin, which frame the body', () => {
@@ -109,10 +124,14 @@ describe('what a part looks like, given what the view is about', () => {
 
   it('gives the view to a selected part, over the step', () => {
     const picked = { ...onLiver, selected: 'stomach' };
-    expect(partLook(stomach, picked)).toEqual({ highlight: HIGHLIGHT.selected, fade: 1, mark: 0 });
-    // The step's own part stays lit and in its accent, but fades like any other.
-    expect(partLook(liver, picked)).toEqual({ highlight: HIGHLIGHT.step, fade: FADED, mark: 1 });
-    expect(FADED).toBeLessThan(JOURNEY_FADE);
+    expect(partLook(stomach, picked)).toEqual({ highlight: HIGHLIGHT.selected, fade: 1, mark: 0, front: true });
+    // The step's own part stays lit and in its accent, but fades like any other and gives up the front.
+    expect(partLook(liver, picked)).toEqual({ highlight: HIGHLIGHT.step, fade: FADED, mark: 1, front: false });
+  });
+
+  it('never brings the skeleton or the skin to the front', () => {
+    expect(partLook(skin, onLiver).front).toBe(false);
+    expect(partLook(skin, { ...onLiver, selected: 'liver' }).front).toBe(false);
   });
 
   it('lifts a hovered part a little, and never dims a lit one by hovering it', () => {
@@ -124,6 +143,6 @@ describe('what a part looks like, given what the view is about', () => {
   it('brings the whole body back once a played journey is over, with its last parts still marked', () => {
     const over = { ...onLiver, journeyOver: true };
     expect(partLook(stomach, over).fade).toBe(1);
-    expect(partLook(liver, over)).toEqual({ highlight: HIGHLIGHT.step, fade: 1, mark: 1 });
+    expect(partLook(liver, over)).toEqual({ highlight: HIGHLIGHT.step, fade: 1, mark: 1, front: true });
   });
 });

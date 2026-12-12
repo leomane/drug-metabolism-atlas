@@ -365,8 +365,22 @@ describe('the journey panel', () => {
     const spoken = () => root.querySelector('[aria-live]')?.textContent;
     const control = (label: string) =>
       [...root.querySelectorAll<HTMLButtonElement>('.journey-controls button')].find((b) => b.textContent === label);
-    return { root, report, spoken, control };
+    return { root, options, report, spoken, control };
   }
+
+  it("fills the bar of the step on show with that step's time, and keeps the steps behind it lit", async () => {
+    const { root, options, report } = await mountJourney();
+    report({ step: 3, playing: true });
+    const rail = root.querySelector<HTMLElement>('.journey-rail')!;
+    // Full until the scene says otherwise: a bar that starts empty would look stuck.
+    expect(rail.style.getPropertyValue('--spent')).toBe('1');
+    options.onStepTime?.(0.4);
+    expect(rail.style.getPropertyValue('--spent')).toBe('0.4');
+    const passed = () => [...rail.querySelectorAll('[data-passed]')].map((bar) => bar.getAttribute('data-step'));
+    expect(passed()).toEqual(['1', '2']);
+    report({ step: 1, playing: true });
+    expect(passed()).toEqual([]);
+  });
 
   it('stays quiet while the journey plays by itself, and speaks when it stops', async () => {
     const { report, spoken } = await mountJourney();

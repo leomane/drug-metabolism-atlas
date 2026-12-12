@@ -3,8 +3,9 @@
  * production build, on the real model:
  *
  * - it plays by itself from the moment the body is in, leaves every step up
- *   long enough to be read, stops at the fork until someone presses Play,
- *   and can be played again from the end;
+ *   long enough to be read and shows that step's time running on its bar,
+ *   stops at the fork until someone presses Play, and can be played again
+ *   from the end;
  * - every step can be reached by button, by the rail and from the keyboard,
  *   and says what data/codeine.json says, with its sources linked;
  * - the fork is drawn to scale, with both molecules, and its controls stay
@@ -87,6 +88,15 @@ function panel(page: Page) {
   };
 }
 
+/** The step on show and how much of its bar on the rail is filled, from 0 to 1, as the browser draws it. */
+const cue = (page: Page) =>
+  page.evaluate(() => {
+    const bar = document.querySelector<HTMLElement>('.journey-rail [aria-current="step"]')!;
+    return { step: bar.dataset.step, fill: parseFloat(getComputedStyle(bar, '::after').width) / bar.getBoundingClientRect().width };
+  });
+/** The bar of the step on show is full: no timer is running. */
+const cueIsFull = (page: Page) => expect.poll(async () => (await cue(page)).fill, SLOW).toBeCloseTo(1, 2);
+
 const onStep = (current: Locator, step: number, options?: { timeout: number }) =>
   expect(current).toHaveAttribute('data-step', String(step), options);
 
@@ -99,11 +109,24 @@ test('plays by itself at a pace that can be read, stops at the fork, and plays a
   await expect(play).toHaveText('Pause');
   await expect(spoken).toHaveText('The journey is playing.');
 
+  // A step at rest shows that it is counting: two looks at one step's bar, and the second is fuller.
+  await expect
+    .poll(async () => {
+      const before = await cue(page);
+      await page.waitForTimeout(800);
+      const after = await cue(page);
+      return before.step === after.step && before.fill < after.fill && after.fill < 1;
+    }, { ...SLOW, message: "the bar of the step on show fills while the step is read" })
+    .toBe(true);
+
   // Nobody touches anything: it reaches the fork, and stops there.
   await onStep(current, FORK.step, { timeout: 200_000 });
   await expect(title).toHaveText(FORK.title);
   await expect(play).toHaveText('Play', SLOW);
   await expect(page.locator('.fork-bar')).toBeVisible();
+  // Nothing is counting at the fork, so its bar is full, and the steps behind the dose stay lit.
+  await cueIsFull(page);
+  await expect(page.locator('.journey-rail [data-passed]')).toHaveCount(FORK.step - 1);
   // Quiet while it played; now the step it stopped on is read out.
   await expect(spoken).toContainText(`Step ${FORK.step} of ${ROUTE.length}. ${FORK.title}.`);
 
@@ -140,10 +163,11 @@ test('steps by button, rail and keyboard, and says what the data file says', asy
   const errors = await openJourney(page);
   const { current, rail, title, caption, controls, play, back, next, spoken } = panel(page);
 
-  // A step by hand stops the journey playing.
+  // A step by hand stops the journey playing, and with no timer running its bar is full.
   await next.click();
   await onStep(current, 2);
   await expect(play).toHaveText('Play');
+  await cueIsFull(page);
   await expect(spoken).toContainText(`Step 2 of ${ROUTE.length}. ${ROUTE[1].title}.`);
   await back.click();
   await onStep(current, 1);
@@ -270,6 +294,7 @@ test('moves nothing by itself under reduced motion', async ({ page }) => {
   await onStep(current, 1);
   await expect(play).toHaveCount(0);
   await expect(page.locator('.journey-pace')).toContainText('reduced motion');
+  await cueIsFull(page);
   // Longer than the first step takes to play: it has not moved on.
   await page.waitForTimeout((readingSeconds(ROUTE[0]) + 4) * 1000);
   await onStep(current, 1);
