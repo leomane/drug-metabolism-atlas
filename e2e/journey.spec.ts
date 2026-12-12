@@ -360,6 +360,9 @@ async function colours(page: Page): Promise<Colours> {
 }
 
 test('lights the organ each step is about, and grows the line as the dose travels', async ({ page }) => {
+  // Reading the picture is the slow part: in CI one reading takes several seconds, and this check
+  // takes a dozen. It has run there in 84 to 108 s, too close to the usual 120 s to leave it at that.
+  test.setTimeout(300_000);
   // Without motion a step shows its end at once, so the picture can be read without waiting on it.
   await page.emulateMedia({ reducedMotion: 'reduce' });
   const errors = await openJourney(page);
@@ -391,12 +394,23 @@ test('lights the organ each step is about, and grows the line as the dose travel
   expect(last.coralAtHead).toBeLessThan(20);
   expect(last.line).toBeGreaterThan(first.line * 3);
 
-  // With motion back on, a step by hand moves the dose: the line grows while it travels.
+  // With motion back on, a step by hand moves the dose, and the line grows behind it. The growth is
+  // measured from where the step before ends, read while nothing moves. A reading taken once the dose
+  // has set off races it: the dose travels for 3.2 s, and one reading in CI can take longer than that.
+  await rail(3).click();
+  await onStep(current, 3);
+  let rest!: Colours;
+  await expect
+    .poll(async () => (rest = await colours(page)).line, { ...SLOW, message: 'the line at the end of step 3' })
+    .toBeLessThan(last.line / 2); // the frame that showed the whole route has gone
+  expect(rest.line).toBeGreaterThan(first.line);
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await rail(4).click();
   await onStep(current, 4);
-  const start = (await colours(page)).line;
-  await expect.poll(async () => (await colours(page)).line, SLOW).toBeGreaterThan(start + 30);
+  // The stretch to the liver adds about 115 warm-white pixels by its end, and none if the dose stays put.
+  await expect
+    .poll(async () => (await colours(page)).line, { ...SLOW, message: 'the line once the dose has travelled step 4' })
+    .toBeGreaterThan(rest.line + 60);
 
   expect(errors).toEqual([]);
 });
