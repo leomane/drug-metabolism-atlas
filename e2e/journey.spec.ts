@@ -767,23 +767,28 @@ test.describe('with a finger', () => {
     expect(await page.evaluate(() => (window as unknown as { __presses: string[] }).__presses)).toEqual([...Array<string>(6).fill('touch'), 'mouse']);
     await expect(stage).not.toHaveAttribute('data-selected');
 
-    // A phone goes on "hovering" over the last thing tapped. Next, tapped, looks as it did before:
-    // lit while the finger is on it and not after, or it would read as switched on.
-    // The browser takes a moment to say so: for about 0.3 s after the click it counts whatever lies
-    // under its unseen mouse pointer as hovered, and only then the button. So both facts are read in
-    // one look, and that look is waited for: a look taken while the button is not hovered proves nothing.
-    const tapped = () =>
-      next.evaluate((button) => {
-        const style = getComputedStyle(button);
-        return { hovered: button.matches(':hover'), look: [style.color, style.backgroundColor, style.borderTopColor].join(' ') };
+    // A phone goes on "hovering" over the last thing tapped, so a look that hovering gives would stay
+    // on the button as if it were switched on. The app gives that look only where the device can hover,
+    // and this one has said it cannot. What this browser counts as hovered after a tap is no ground
+    // to stand on, though: besides the finger it has a mouse pointer nobody sees, and any change of
+    // layout hands the hover back to whatever lies under that pointer (in CI, at times before the
+    // check could look). So the pointer is rested on the button, which is then hovered for certain.
+    const button = () =>
+      next.evaluate((element) => {
+        const style = getComputedStyle(element);
+        return { hovered: element.matches(':hover'), look: [style.color, style.backgroundColor, style.borderTopColor].join(' ') };
       });
-    const atRest = (await tapped()).look;
+    const atRest = (await button()).look;
     const target = await box(next);
-    await page.touchscreen.tap(target.x + target.width / 2, target.y + target.height / 2);
-    await onStep(current, 2);
+    const middle: Point = [target.x + target.width / 2, target.y + target.height / 2];
+    await page.mouse.move(...middle);
     await expect
-      .poll(tapped, { message: 'Next, tapped, is counted as hovered and looks as it did at rest' })
+      .poll(button, { message: 'Next, hovered where nothing can hover, looks as it did at rest' })
       .toEqual({ hovered: true, look: atRest });
+    // And a tap leaves it as it was: lit while the finger is on it and not after.
+    await page.touchscreen.tap(...middle);
+    await onStep(current, 2);
+    await expect.poll(async () => (await button()).look, { message: 'Next, tapped, looks as it did at rest' }).toBe(atRest);
 
     expect(errors).toEqual([]);
   });
