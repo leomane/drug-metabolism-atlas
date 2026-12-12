@@ -62,12 +62,20 @@ interface StepSeen {
 async function openJourney(page: Page): Promise<string[]> {
   const errors = collectErrors(page);
   // Note, inside the page, the moment each step comes up: the test's own clock is too far away to time it.
-  // Likewise the moment the sheet opens, by itself or by hand.
+  // Likewise the moment the sheet opens, by itself or by hand. And count the frames the page draws:
+  // the journey only moves on a frame, so a check that finds it standing still can say whether the
+  // page had stopped drawing.
   await page.addInitScript(() => {
     const seen: { step: string; at: number }[] = [];
     const opened: { step: string; at: number }[] = [];
+    const frames = { drawn: 0 };
     let open = false;
-    Object.assign(window, { __stepsSeen: seen, __sheetOpened: opened });
+    Object.assign(window, { __stepsSeen: seen, __sheetOpened: opened, __frames: frames });
+    const count = () => {
+      frames.drawn += 1;
+      requestAnimationFrame(count);
+    };
+    requestAnimationFrame(count);
     new MutationObserver(() => {
       const step = document.querySelector('.journey-rail [aria-current="step"]')?.getAttribute('data-step');
       if (!step) return;
@@ -629,11 +637,23 @@ test('lights the organ each step is about, and grows the line as the dose travel
     .toBeLessThan(last.line / 2); // the frame that showed the whole route has gone
   expect(rest.line).toBeGreaterThan(first.line);
   await page.emulateMedia({ reducedMotion: 'no-preference' });
+  const framesDrawn = () => page.evaluate(() => (window as unknown as { __frames: { drawn: number } }).__frames.drawn);
+  const [framesBefore, setOff] = [await framesDrawn(), Date.now()];
   await rail(4).click();
   await onStep(current, 4);
+  // Nothing reads the picture while the dose travels. One CI run read it over and over for 45 s and
+  // found the dose still at the start of the stretch every time (run 49004027595, 12 Dec 2026), and
+  // the log could not say whether the page had stopped drawing or the journey had stopped moving.
+  // So the page says when the dose has arrived, and if it never does, this says how much was drawn.
+  const arrived = await page
+    .locator('.stage[data-dose="arrived"]')
+    .waitFor({ state: 'attached', ...SLOW })
+    .then(() => true, () => false);
+  const drawn = `${(await framesDrawn()) - framesBefore} frames drawn in ${((Date.now() - setOff) / 1000).toFixed(0)} s, page errors: ${JSON.stringify(errors)}`;
+  expect(arrived, `the dose reaches the end of step 4 (${drawn})`).toBe(true);
   // The stretch to the liver adds about 115 warm-white pixels by its end, and none if the dose stays put.
   await expect
-    .poll(async () => (await colours(page)).line, { ...SLOW, message: 'the line once the dose has travelled step 4' })
+    .poll(async () => (await colours(page)).line, { ...SLOW, message: `the line once the dose has travelled step 4 (${drawn})` })
     .toBeGreaterThan(rest.line + 60);
 
   expect(errors).toEqual([]);

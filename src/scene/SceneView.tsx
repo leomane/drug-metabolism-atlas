@@ -81,6 +81,11 @@ function statsLines(stats: FrameStats): string[] {
  * list and the sheet, since the model is then the thing to look at. Escape
  * or a press anywhere else puts the list away too.
  *
+ * The stage says what state the scene is in, for a stylesheet or a check to
+ * read: which renderer drew it, whether the body is in, which part is
+ * selected, and whether the dose is still travelling the step's stretch or
+ * has arrived (data-dose).
+ *
  * Add ?stats to the URL for an overlay with frame rate, draw calls and
  * triangles (in any build, so it works on a deployed preview too).
  */
@@ -247,6 +252,7 @@ export default function SceneView() {
       data-renderer={status()}
       data-body={typeof body() === 'number' ? 'loading' : body()}
       data-selected={selected() ?? undefined}
+      data-dose={journey() ? (journey()?.arrived ? 'arrived' : 'travelling') : undefined}
     >
       <div
         class="stage-canvas"

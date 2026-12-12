@@ -493,6 +493,19 @@ describe('the journey panel', () => {
     expect(sheet().hasAttribute('data-open')).toBe(true);
   });
 
+  it('says on the stage whether the dose is still travelling or has arrived', async () => {
+    const { root, report } = await mountJourney();
+    const stage = root.querySelector<HTMLElement>('.stage')!;
+    // Before the journey has said anything there is no dose to speak of.
+    expect(stage.hasAttribute('data-dose')).toBe(false);
+    report({ step: 4, arrived: false });
+    expect(stage.getAttribute('data-dose')).toBe('travelling');
+    report({ step: 4 });
+    expect(stage.getAttribute('data-dose')).toBe('arrived');
+    report({ step: 5, playing: true, arrived: false });
+    expect(stage.getAttribute('data-dose')).toBe('travelling');
+  });
+
   it('lets the reader open the figure before the dose arrives, and keeps a figure they closed closed', async () => {
     const { root, report } = await mountJourney();
     const sheet = () => root.querySelector<HTMLElement>('.journey')!;
