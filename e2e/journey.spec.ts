@@ -769,17 +769,21 @@ test.describe('with a finger', () => {
 
     // A phone goes on "hovering" over the last thing tapped. Next, tapped, looks as it did before:
     // lit while the finger is on it and not after, or it would read as switched on.
-    const look = () =>
+    // The browser takes a moment to say so: for about 0.3 s after the click it counts whatever lies
+    // under its unseen mouse pointer as hovered, and only then the button. So both facts are read in
+    // one look, and that look is waited for: a look taken while the button is not hovered proves nothing.
+    const tapped = () =>
       next.evaluate((button) => {
         const style = getComputedStyle(button);
-        return [style.color, style.backgroundColor, style.borderTopColor].join(' ');
+        return { hovered: button.matches(':hover'), look: [style.color, style.backgroundColor, style.borderTopColor].join(' ') };
       });
-    const atRest = await look();
+    const atRest = (await tapped()).look;
     const target = await box(next);
     await page.touchscreen.tap(target.x + target.width / 2, target.y + target.height / 2);
     await onStep(current, 2);
-    expect(await next.evaluate((button) => button.matches(':hover')), 'the browser counts the tapped button as hovered').toBe(true);
-    await expect.poll(look, { message: 'Next, tapped, looks as it did at rest' }).toBe(atRest);
+    await expect
+      .poll(tapped, { message: 'Next, tapped, is counted as hovered and looks as it did at rest' })
+      .toEqual({ hovered: true, look: atRest });
 
     expect(errors).toEqual([]);
   });
