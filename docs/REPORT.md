@@ -200,11 +200,22 @@ gives them a shape to fit:
     notes and the fork's figure always shown.
 
   Four more browser checks cover it: the per-step check at 320 px, two
-  sideways sizes, and a touch check in an emulated phone. Of 23 deliberate
-  faults, 22 were caught. The other set a whole turn to 480 px of swipe
+  sideways sizes, and a touch check in an emulated phone. Of 25 deliberate
+  faults, 24 were caught. The other set a whole turn to 480 px of swipe
   instead of 560; the browser check tells a whole turn from a wrong one by
   what a tap finds afterwards, and it still found the liver. A unit test
   now states the turn in degrees and catches it.
+
+  CI then failed both runs of the first two pushes, for a real fault. On
+  the smallest phone on its side the credit ended 12 px past the model's
+  area, under the sheet. GitHub's browser draws text hinted, every letter a
+  whole number of pixels wide, which makes that fifty-letter line 300 px
+  long where this machine draws 280, and the credit had been sized to fit
+  by its font size alone. On its side its box now ends where the model's
+  area does and it takes a second line when it must; upright it is sized
+  with more to spare (`c1fa96f`). The check reads the credit as drawn and
+  again with wider letters. To see what CI sees, run the checks with the
+  headless shell and `--font-render-hinting=full`; all 14 pass both ways.
 
   Still to do: a look on a real phone. None of this is on the preview yet,
   and nobody has measured frame rate on a phone. What the third task leaves
@@ -220,6 +231,10 @@ gives them a shape to fit:
     model a third of the screen (152 px). Nothing is cut there.
   - On a small phone on its side (under about 670 px wide) the longest
     steps' sources are a short scroll down the sheet.
+  - Upright, the credit stays on one line by its size, not by its box: at
+    320 px and wider it ends at least 12 px short of the screen's edge in
+    either kind of text drawing. A browser set to a larger minimum font
+    size could still cut its end off.
 - **One browser check has failed once in CI for a reason not yet known.**
   On one of the two runs of `a8e34c9` the picture check found the dose
   standing at the start of step 4 for 45 s, with motion on. It has not
