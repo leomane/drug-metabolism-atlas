@@ -58,7 +58,7 @@ was not touched.
 | Drawn each frame | 37 draw calls, 574k triangles (Step 1: 20 and 560k). The line and the dose are 9 tubes and 2 spheres. |
 | First frame with the body | 0.9 to 1.0 s, headless and software-rendered. Frame rate on a real GPU has not been measured in Step 2; that is for Tony to judge on the preview. |
 | The journey, played through | 36 s to the fork, where it waits, then 62 s to the end, at 200 words a minute |
-| Tests | 138 Vitest, 42 pytest, 9 Playwright (about 4 minutes) |
+| Tests | 143 Vitest, 42 pytest, 10 Playwright (about 4 minutes) |
 
 ## What the review changed
 
@@ -178,10 +178,13 @@ gives them a shape to fit:
   bottom sheet on 12 December, built as four small tasks before Step 3.
   The first is in (`886367f`): a one-line title, the model in its own area
   above a sheet of fixed height (53% of an iPhone's screen, from 26%), and
-  a step's notes and the fork's figure one tap away. Still to do: the
-  organ list off the main screen, touch, phones under 360 px wide,
-  landscape, and a look on a real phone. Nobody has measured frame rate on
-  one.
+  a step's notes and the fork's figure one tap away. The second is in too
+  (`d0e6a27`): the organ list waits behind an Organs button beside the
+  title, which gives the model 57% of the screen, and the fork's figure
+  opens once the dose has reached the liver, so the arrival is seen first.
+  Still to do: touch, phones under 360 px wide, landscape, and a look on a
+  real phone. Neither task is on the preview yet, and nobody has measured
+  frame rate on a phone.
 - **Two things are still Tony's call:** the reading pace, and that the
   thesis sentence in the data file appears nowhere on screen.
 - **The sex-differences block is not shown.** Liu 2021 was read in full.
@@ -282,6 +285,7 @@ same results.
   the trachea 0.2 to 0.3 mm short of the bronchi. BodyParts3D has no
   sigmoid colon, so the large intestine has a gap above the rectum.
 - On phones, the organ row along the bottom overlaps the pelvis (Polish).
+  Fixed in Step 2: on a phone the list now waits behind a button.
 - `firebase.json` sets no Content-Security-Policy or
   Cross-Origin-Opener-Policy. Adding one needs Google Fonts and
   `wasm-unsafe-eval` (the meshopt decoder) allowed.
