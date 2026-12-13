@@ -47,9 +47,17 @@ export interface PocketScene {
  * Draw the scene at `sceneUrl` into `host`. Resolves once it has been drawn,
  * and rejects if the browser has no WebGL or the scene or its atoms do not
  * load.
+ *
+ * Nothing of Mol* is shown until then. Its canvas is white until the scene
+ * gives it the page's colour, and the scene arrives a part at a time. A
+ * caller that wants another view than the scene's own (the way down, when
+ * the crystal arrives part-way) asks for it in `first`, which is given the
+ * scene before any picture of it is shown: the first one shown is then the
+ * one asked for.
  */
-export async function mountPocket(host: HTMLElement, sceneUrl: string): Promise<PocketScene> {
+export async function mountPocket(host: HTMLElement, sceneUrl: string, first?: (scene: PocketScene) => void): Promise<PocketScene> {
   const canvas = document.createElement('canvas');
+  canvas.style.visibility = 'hidden';
   host.append(canvas);
   const plugin = new PluginContext({
     // Only what reads a MolViewSpec scene. Mol*'s default behaviours (hover
@@ -84,10 +92,9 @@ export async function mountPocket(host: HTMLElement, sceneUrl: string): Promise<
     if (!chain) throw new Error(`${sceneUrl}: no structure loaded`);
     await drawn(plugin);
     keepSidesIn(plugin, stood);
-    performance.mark(MARKS.firstPocketFrame);
 
     const { camera, didDraw } = plugin.canvas3d!;
-    return {
+    const pocket: PocketScene = {
       lookAt(span, closed) {
         const { width, height } = camera.viewport;
         const by = furtherBack(width, height);
@@ -112,6 +119,13 @@ export async function mountPocket(host: HTMLElement, sceneUrl: string): Promise<
       },
       dispose,
     };
+    if (first) {
+      first(pocket);
+      await drawn(plugin);
+    }
+    canvas.style.visibility = '';
+    performance.mark(MARKS.firstPocketFrame);
+    return pocket;
   } catch (error) {
     dispose();
     throw error;

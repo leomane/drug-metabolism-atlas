@@ -465,6 +465,36 @@ describe('the two ways down', () => {
     expect(closed).toBe(0);
   });
 
+  it('asks for the course’s view before any picture of the crystal is shown, if the crystal arrives part-way', async () => {
+    const { from, to } = COURSE.handovers[2];
+    const at = 2 + Math.log(COURSE.rests[2] / Math.sqrt(from * to)) / Math.log(COURSE.rests[2] / COURSE.rests[3]);
+    let arrive!: (scene: typeof pocket) => void;
+    vi.mocked(mountPocket).mockReturnValue(new Promise((resolve) => (arrive = resolve as never)));
+    const root = await open(`?descent&at=${at}`, { pocket: 'loading' });
+    await vi.waitFor(() => expect(mountPocket).toHaveBeenCalled());
+    // PocketScene hands the scene over while its canvas is still hidden, and shows the picture drawn after that.
+    const first = vi.mocked(mountPocket).mock.calls[0][2]!;
+    expect(pocket.lookAt).not.toHaveBeenCalled();
+    first(pocket);
+    expect(pocket.lookAt).toHaveBeenCalledTimes(1);
+    const [span, closed] = pocket.lookAt.mock.calls[0];
+    expect(span * 1e-10).toBeCloseTo(Math.sqrt(from * to), 15);
+    expect(closed).toBe(0);
+    arrive(pocket);
+    await vi.waitFor(() => expect(stage(root).dataset.pocket).toBe('ready'));
+  });
+
+  it('leaves the crystal at the scene’s own view if it arrives while it does not show', async () => {
+    let arrive!: (scene: typeof pocket) => void;
+    vi.mocked(mountPocket).mockReturnValue(new Promise((resolve) => (arrive = resolve as never)));
+    const root = await open('?descent&way=cut', { pocket: 'loading' });
+    await vi.waitFor(() => expect(mountPocket).toHaveBeenCalled());
+    vi.mocked(mountPocket).mock.calls[0][2]!(pocket);
+    arrive(pocket);
+    await vi.waitFor(() => expect(stage(root).dataset.pocket).toBe('ready'));
+    expect(pocket.lookAt).not.toHaveBeenCalled();
+  });
+
   it('never shows the crystal without the line that says which drug is in it, coming or going', async () => {
     const root = await open('?descent&at=3');
     press(root, 'Back');

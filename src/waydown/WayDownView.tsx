@@ -194,11 +194,20 @@ export default function WayDownView() {
     }
   }
 
+  /** Stand the crystal's camera where the course has the view, if the crystal shows there. */
+  function place(scene: PocketScene): void {
+    const { span: wide, shows } = shot();
+    if (shows[POCKET] === 0) return;
+    const { handovers, rests } = course();
+    scene.lookAt(wide / ANGSTROM, passed(wide, handovers[MEMBRANE].to, rests[POCKET]));
+  }
+
   async function startPocket(): Promise<void> {
     try {
       const { mountPocket } = await import('../closeup/PocketScene');
       if (unmounted) return;
-      const mounted = await mountPocket(pocketHost, CLOSEUP.sceneUrl);
+      // If the crystal arrives while the picture is part-way, its first picture is already at the course's width.
+      const mounted = await mountPocket(pocketHost, CLOSEUP.sceneUrl, place);
       if (unmounted) {
         mounted.dispose();
         return;
@@ -226,11 +235,7 @@ export default function WayDownView() {
   // The crystal, seen at the course's width while the picture travels. Once it has arrived the view is the reader's.
   // A picture that changes shape needs nothing from here: PocketScene keeps the sides in by itself.
   createEffect(() => {
-    if (pocketState() !== 'ready' || !pocket) return;
-    const { span: wide, shows } = shot();
-    if (shows[POCKET] === 0) return;
-    const { handovers, rests } = course();
-    pocket.lookAt(wide / ANGSTROM, passed(wide, handovers[MEMBRANE].to, rests[POCKET]));
+    if (pocketState() === 'ready' && pocket) place(pocket);
   });
 
   // A reader who turns motion off part-way gets the stop they asked for at once.
