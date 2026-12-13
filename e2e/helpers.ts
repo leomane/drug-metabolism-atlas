@@ -62,13 +62,20 @@ export interface Tint {
  * Where one colour is drawn in a part of the page: how many pixels wear it,
  * and the box they lie in, in CSS pixels from that part's top left corner.
  * The box is empty (right less than left) when there are none.
+ *
+ * The picture is read back in the page on a canvas kept in memory
+ * (`willReadFrequently`), here and in the two readers below. A canvas of the
+ * usual kind is kept by the graphics process, and reading it waits for all
+ * that process has still to draw: twelve seconds a reading at the liver's
+ * close view, in the Chrome that GitHub's runners use, where the software
+ * that stands in for a graphics card is that far behind.
  */
 export async function painted(page: Page, part: Locator, tint: Tint): Promise<{ count: number; left: number; right: number; top: number; bottom: number }> {
   const png = (await page.screenshot({ clip: await box(part) })).toString('base64');
   return page.evaluate(
     async ([base64, { hue: wanted, saturation: leastSaturation, value: leastValue }]) => {
       const bitmap = await createImageBitmap(await (await fetch(`data:image/png;base64,${base64}`)).blob());
-      const context = new OffscreenCanvas(bitmap.width, bitmap.height).getContext('2d')!;
+      const context = new OffscreenCanvas(bitmap.width, bitmap.height).getContext('2d', { willReadFrequently: true })!;
       context.drawImage(bitmap, 0, 0);
       const { data, width, height } = context.getImageData(0, 0, bitmap.width, bitmap.height);
       const seen = { count: 0, left: width, right: -1, top: height, bottom: -1 };
@@ -103,13 +110,77 @@ export async function lightShare(page: Page, part: Locator): Promise<number> {
   const png = (await page.screenshot({ clip: await box(part) })).toString('base64');
   return page.evaluate(async (base64) => {
     const bitmap = await createImageBitmap(await (await fetch(`data:image/png;base64,${base64}`)).blob());
-    const context = new OffscreenCanvas(bitmap.width, bitmap.height).getContext('2d')!;
+    const context = new OffscreenCanvas(bitmap.width, bitmap.height).getContext('2d', { willReadFrequently: true })!;
     context.drawImage(bitmap, 0, 0);
     const { data } = context.getImageData(0, 0, bitmap.width, bitmap.height);
     let light = 0;
     for (let at = 0; at < data.length; at += 4) if (Math.max(data[at], data[at + 1], data[at + 2]) > 127) light += 1;
     return light / (data.length / 4);
   }, png);
+}
+
+/**
+ * How many pixels differ between two pictures of one size, by more than a
+ * step or two of rounding. Each is a screenshot, as Playwright returns it.
+ */
+export function differing(page: Page, one: Buffer, other: Buffer): Promise<number> {
+  return page.evaluate(
+    async (shots) => {
+      const pixels = async (base64: string) => {
+        const bitmap = await createImageBitmap(await (await fetch(`data:image/png;base64,${base64}`)).blob());
+        const context = new OffscreenCanvas(bitmap.width, bitmap.height).getContext('2d', { willReadFrequently: true })!;
+        context.drawImage(bitmap, 0, 0);
+        return context.getImageData(0, 0, bitmap.width, bitmap.height).data;
+      };
+      const first = await pixels(shots[0]);
+      const second = await pixels(shots[1]);
+      if (first.length !== second.length) return Number.NaN;
+      let changed = 0;
+      for (let at = 0; at < first.length; at += 4) {
+        if (Math.abs(first[at] - second[at]) + Math.abs(first[at + 1] - second[at + 1]) + Math.abs(first[at + 2] - second[at + 2]) > 6) changed += 1;
+      }
+      return changed;
+    },
+    [one.toString('base64'), other.toString('base64')],
+  );
+}
+
+/**
+ * Lets a check hold the page's own frames back. Call it before the page is
+ * opened. The function it returns holds them (true) or lets them go (false).
+ *
+ * While they are held, whatever the page asks to do at its next frame waits:
+ * nothing in it moves and its scenes draw nothing new. The browser goes on
+ * laying the page out and showing it, so the window can change shape, a
+ * style can change and a picture can be taken meanwhile, and what was done
+ * is sure to be in place before the page's next step on any machine, slow or
+ * fast. It also lets the graphics process catch up, so pictures taken one
+ * after another while the frames are held do not each wait for it.
+ *
+ * Do not wait on `twoFrames` while they are held: it would wait for ever. A
+ * held frame has no number to cancel it by, so hold them only where the page
+ * cancels none: at rest, or on a camera's travel that nothing interrupts.
+ */
+export async function frameHold(page: Page): Promise<(held: boolean) => Promise<void>> {
+  await page.addInitScript(() => {
+    const ask = window.requestAnimationFrame.bind(window);
+    const waiting: FrameRequestCallback[] = [];
+    const frames = {
+      held: false,
+      release() {
+        frames.held = false;
+        for (const callback of waiting.splice(0)) ask(callback);
+      },
+    };
+    Object.assign(window, { __frameHold: frames });
+    window.requestAnimationFrame = (callback) => (frames.held ? (waiting.push(callback), 0) : ask(callback));
+  });
+  return (held) =>
+    page.evaluate((hold) => {
+      const own = (window as unknown as { __frameHold: { held: boolean; release: () => void } }).__frameHold;
+      if (hold) own.held = true;
+      else own.release();
+    }, held);
 }
 
 /**

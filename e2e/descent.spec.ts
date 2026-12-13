@@ -48,7 +48,7 @@
 import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 import type { Journey } from '../src/journey/journey';
-import { PHONES, SIDEWAYS, type Tint, box, collectErrors, creditWords, holdBack, painted, pageFits, twoFrames } from './helpers';
+import { PHONES, SIDEWAYS, type Tint, box, collectErrors, creditWords, differing, frameHold, holdBack, painted, pageFits, twoFrames } from './helpers';
 
 const JOURNEY = JSON.parse(readFileSync(new URL('../data/codeine.json', import.meta.url), 'utf8')) as Journey;
 const WAY = JOURNEY.way_down;
@@ -226,39 +226,6 @@ async function liverByTheBar(page: Page): Promise<{ metres: number; share: numbe
   return { metres: across * (await scale(page)).byBar, share: across / shorter, offCentre, lit };
 }
 
-/**
- * How much of the body model's picture shows in a part of the page: how many
- * pixels there change when the model is taken away. For a picture that is
- * standing still.
- */
-async function ofTheModel(page: Page, clip: { x: number; y: number; width: number; height: number }): Promise<number> {
-  const shot = async () => (await page.screenshot({ clip })).toString('base64');
-  const show = (shown: boolean) =>
-    page.evaluate((on) => document.querySelector<HTMLElement>('.stage > .stage-canvas')!.style.setProperty('visibility', on ? 'visible' : 'hidden', on ? '' : 'important'), shown);
-  const there = await shot();
-  await show(false);
-  await twoFrames(page);
-  const gone = await shot();
-  await show(true);
-  await twoFrames(page);
-  return page.evaluate(
-    async (shots) => {
-      const [one, other] = await Promise.all(
-        shots.map(async (base64) => {
-          const bitmap = await createImageBitmap(await (await fetch(`data:image/png;base64,${base64}`)).blob());
-          const context = new OffscreenCanvas(bitmap.width, bitmap.height).getContext('2d')!;
-          context.drawImage(bitmap, 0, 0);
-          return context.getImageData(0, 0, bitmap.width, bitmap.height).data;
-        }),
-      );
-      let changed = 0;
-      for (let at = 0; at < one.length; at += 4) if (Math.abs(one[at] - other[at]) + Math.abs(one[at + 1] - other[at + 1]) + Math.abs(one[at + 2] - other[at + 2]) > 6) changed += 1;
-      return changed;
-    },
-    [there, gone],
-  );
-}
-
 /** How big a marked part of a drawing is on screen, in CSS pixels, by the drawing's own geometry. */
 const measured = (page: Page, mark: string) =>
   page.evaluate((name) => {
@@ -295,13 +262,21 @@ test('draws every stop at the size its scale bar says', async ({ page }) => {
   expect(samePlace(seen.lit, after), `the body’s picture after a drag and a wheel: ${JSON.stringify({ before: seen.lit, after })}`).toBe(true);
   await expect(page.locator('.stage-credit')).toContainText('BodyParts3D');
   await expect(page.locator('.journey-count')).toContainText('Body model');
-  // The model is drawn in the journey's canvas, which in a wide window runs on under the words. None of it shows there:
-  // the canvas is cut to the picture's shape. In the picture itself, taking the model away changes a great deal.
+  // The model is drawn in the journey's canvas, which in a wide window runs on under the words. That none of it shows
+  // there is checked where some of it would: in a tall window, in the check of a window that changes shape.
   const canvas = await box(model(page));
   expect(canvas.width, 'the journey’s canvas is wider than the way down’s picture').toBeGreaterThan(frame.width + 200);
-  const underTheWords = { x: frame.x + frame.width, y: canvas.y, width: canvas.x + canvas.width - (frame.x + frame.width), height: canvas.height };
-  expect(await ofTheModel(page, underTheWords), 'pixels of the body model under the words').toBe(0);
-  expect(await ofTheModel(page, frame), 'pixels of the body model in the picture').toBeGreaterThan(20_000);
+  // No pointer reaches that canvas on the way down. The way down's own layer lies over all of it: the picture, the
+  // words, and the gaps round the words, where the canvas would otherwise show its own cursor and take a drag.
+  const reached = await model(page).evaluate((host: HTMLElement) => {
+    const at = host.getBoundingClientRect();
+    const points: string[] = [];
+    for (let x = at.left + 4; x < at.right; x += 8) {
+      for (let y = at.top + 4; y < at.bottom; y += 8) if (host.contains(document.elementFromPoint(x, y))) points.push(`${x},${y}`);
+    }
+    return points;
+  });
+  expect(reached.slice(0, 5), `points of the stage where a pointer reaches the body’s canvas (${reached.length} of them)`).toEqual([]);
 
   // The cell: 25 µm across by its own outline, and by the bar.
   await next(page).click();
@@ -715,6 +690,7 @@ test('keeps every picture to its bar when a phone is turned or a window changes 
   let shape = 0;
   await page.setViewportSize(SHAPES[shape]);
   await page.emulateMedia({ reducedMotion: 'reduce' });
+  const frames = await frameHold(page);
   const errors = await openWay(page);
   const liver = Number(await stage(page).getAttribute('data-liver'));
   let offCentre = 0;
@@ -755,18 +731,33 @@ test('keeps every picture to its bar when a phone is turned or a window changes 
       expect(at.byBar / at.bySpan, `${stop}: the bar is drawn to the page’s scale`).toBeCloseTo(1, 2);
       if (stop === 'liver' && SHAPES[shape] === TABLET) {
         // In a picture this tall the model's arm and flank lie where the words are, and the canvas runs on under them.
-        // It is cut where the words begin, so none of the model shows there. Without the cut a great deal would: the
-        // cut is taken off first, to show that this is a check of something.
+        // It is cut where the words begin, so none of the model shows there. Three pictures of that strip say so: with
+        // the cut taken off, with the page's own cut, and with all of the canvas cut away. Off, a great deal of the
+        // model shows, so this is a check of something. With the page's cut, the strip is as it is with no model at all.
+        // The page's frames are held meanwhile: the model stands still and nothing new is drawn between the pictures.
+        // The strip holds the words themselves, so the pictures wait until the molecule viewer is in, which is the last
+        // thing on the page that can change by itself.
+        await expect(stage(page)).toHaveAttribute('data-pocket', 'ready', SLOW);
         const [canvas, frame] = [await box(model(page)), await box(picture(page))];
         const underTheWords = { x: frame.x + frame.width, y: canvas.y, width: canvas.x + canvas.width - (frame.x + frame.width), height: canvas.height };
-        const cut = async (on: boolean) => {
-          await model(page).evaluate((host: HTMLElement, kept) => void (kept ? host.style.removeProperty('mask-image') : host.style.setProperty('mask-image', 'none', 'important')), on);
-          await twoFrames(page);
+        const strip = async (name?: string, value?: string) => {
+          await model(page).evaluate(
+            (host: HTMLElement, [set, to]) => {
+              for (const own of ['mask-image', '--edge']) host.style.removeProperty(own);
+              if (set && to) host.style.setProperty(set, to, 'important');
+            },
+            [name, value] as const,
+          );
+          return page.screenshot({ clip: underTheWords });
         };
-        await cut(false);
-        expect(await ofTheModel(page, underTheWords), 'pixels of the body model under the words, were the canvas not cut there').toBeGreaterThan(5_000);
-        await cut(true);
-        expect(await ofTheModel(page, underTheWords), 'pixels of the body model under the words').toBe(0);
+        await frames(true);
+        const uncut = await strip('mask-image', 'none');
+        const cut = await strip();
+        const bare = await strip('--edge', '100%');
+        await strip();
+        await frames(false);
+        expect(await differing(page, uncut, bare), 'pixels of the body model under the words, were the canvas not cut there').toBeGreaterThan(5_000);
+        expect(await differing(page, cut, bare), 'pixels of the body model under the words').toBe(0);
       }
     }
     if (stop !== 'pocket') await next(page).click();
@@ -808,6 +799,31 @@ interface ViewSeen {
 }
 /** What the body's camera has said since this was last asked: at home, moving, held by the way down, or turned by the reader. */
 const viewsSince = async (page: Page) => (await page.evaluate(() => (window as unknown as { __views: ViewSeen[] }).__views.splice(0))).map((seen) => ({ ...seen, at: Math.round(seen.at) }));
+
+/**
+ * Keep the page busy for a while at its next click, before the click reaches
+ * what was clicked. Leaving the way down shuts the molecule viewer down in
+ * the click itself, which keeps a page busy like this where graphics are
+ * drawn in software: for four seconds in the Chrome that GitHub's runners
+ * use. The frame that follows a busy spell carries a time from before it, so
+ * a camera whose travel was counted from that time is at its end by the
+ * frame after. This makes the same happen on any machine, so that "the
+ * camera takes its time on the way back" is a check of something: counted
+ * that way, the travel took a quarter of a second here, and 6 ms there.
+ */
+const busyAtNextClick = (page: Page, ms = 1_200) =>
+  page.evaluate((busy) => {
+    document.addEventListener(
+      'click',
+      () => {
+        const until = performance.now() + busy;
+        while (performance.now() < until) {
+          // Busy.
+        }
+      },
+      { capture: true, once: true },
+    );
+  }, ms);
 
 /**
  * Open the atlas as a reader does and go to the fork, where the way down
@@ -943,6 +959,8 @@ test('goes down from the fork in the journey’s own stage, and comes back to th
   await viewsSince(page);
   const leave = page.locator('.way-leave');
   await expect(leave).toHaveAccessibleName(`Back to the journey: step ${FORK.step}, ${FORK.title}`);
+  // The page is kept busy as the camera is sent back, as shutting the molecule viewer down keeps it busy on a slow machine.
+  await busyAtNextClick(page);
   await leave.click();
   await expect(stage(page)).toHaveCount(0);
   await expect(model(page)).toHaveAttribute('data-view', 'home', SLOW);
@@ -960,28 +978,9 @@ test('goes down from the fork in the journey’s own stage, and comes back to th
 
 test('ends on the liver, in the picture as it then is, when the window changes shape while the camera is on its way in', async ({ page }) => {
   test.setTimeout(LONG);
-  // The page's own frames can be held back from here, so that the window is sure to have changed before the camera
-  // takes its first step, on any machine. The browser goes on laying the page out and drawing it meanwhile.
-  await page.addInitScript(() => {
-    const ask = window.requestAnimationFrame.bind(window);
-    const waiting: FrameRequestCallback[] = [];
-    const frames = {
-      held: false,
-      release() {
-        frames.held = false;
-        for (const callback of waiting.splice(0)) ask(callback);
-      },
-    };
-    Object.assign(window, { __frames: frames });
-    // A held frame has no number to cancel it by. Nothing here cancels one: the stops are cut between, and the reader stays on the liver.
-    window.requestAnimationFrame = (callback) => (frames.held ? (waiting.push(callback), 0) : ask(callback));
-  });
-  const frames = (held: boolean) =>
-    page.evaluate((hold) => {
-      const own = (window as unknown as { __frames: { held: boolean; release: () => void } }).__frames;
-      if (hold) own.held = true;
-      else own.release();
-    }, held);
+  // The page's own frames are held back, so that the window is sure to have changed before the camera takes its first
+  // step, on any machine. Nothing cancels a frame meanwhile: the stops are cut between, and the reader stays on the liver.
+  const frames = await frameHold(page);
   const { errors } = await openAtTheFork(page, '?way=cut');
   await viewsSince(page);
 
@@ -1207,11 +1206,26 @@ test('turns the crystal from the keyboard, takes it further and nearer, and puts
 
 test('leaves the journey as it was when the way down cannot be fetched', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.route(WAY_FILE, (route) => route.abort());
+  // When the file was asked for and refused, by this check's clock: the page asks at the fork and again when the button is pressed.
+  const began = Date.now();
+  const refused: number[] = [];
+  await page.route(WAY_FILE, (route) => {
+    refused.push(Date.now() - began);
+    return route.abort();
+  });
   const { errors } = await openAtTheFork(page);
   const way = page.locator('.fork-way');
   await way.click();
-  await expect(spoken(page)).toHaveText('The way down could not be loaded. The journey is as it was.');
+  const pressed = Date.now() - began;
+  // The page hears of the refusal from the browser and then says so. How soon is the browser's affair, so the wait is
+  // the long one. If the sentence never comes, the failure says when the button was pressed, when the file was refused
+  // and what the page logged, since a runner keeps nothing else.
+  const sentence = 'The way down could not be loaded. The journey is as it was.';
+  await expect(spoken(page))
+    .toHaveText(sentence, SLOW)
+    .catch((error: unknown) => {
+      throw new Error(`The page did not say that the way down could not be loaded. ${JSON.stringify({ pressed, refused, logged: errors })}\n${String(error)}`);
+    });
   await expect(page.locator('.stage')).not.toHaveAttribute('data-inside');
   await expect(stage(page)).toHaveCount(0);
   await expect(page.locator('.journey h2')).toHaveText(FORK.title);
