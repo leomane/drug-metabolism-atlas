@@ -1,6 +1,7 @@
 /**
- * Step 3's promises about the way down (/?descent), checked in a real
- * browser against the production build:
+ * Step 3's promises about the way down, checked in a real browser against
+ * the production build. The first half opens it by its address (/?descent),
+ * where a stop or a moment between two can be held still:
  *
  * - every stop is drawn at the size the scale bar says: the liver in the
  *   body model, the cell 25 µm across, the membrane 3.75 nm thick with the
@@ -19,7 +20,23 @@
  *   arrives while the view is part-way its first picture is already at the
  *   course's width;
  * - on a phone, upright or on its side, the picture and the words do not
- *   overlap and the scale bar lies over the picture.
+ *   overlap and the scale bar lies over the picture;
+ * - the keyboard can turn the crystal, bring it nearer and put it back.
+ *
+ * The second half comes to it as a reader does, from the journey's fork:
+ *
+ * - the button on the branch that makes morphine takes the reader down in
+ *   the journey's own stage, with the same body model, whose camera travels
+ *   in to the liver and holds it in the way down's picture at the bar's
+ *   scale. Escape, or the button over the picture, brings the journey back
+ *   as it was, with the focus on the button that led down;
+ * - the way down is fetched when the journey reaches the fork, and the
+ *   molecule viewer when the reader goes down, and neither before;
+ * - under reduced motion the camera cuts both ways;
+ * - on a phone the way in is in the fork's figure, the way back is in the
+ *   title's row, and what in a drawing is to scale waits behind the same
+ *   button as a step's notes;
+ * - if the way down cannot be fetched, the journey stays as it was.
  *
  * The first check runs with reduced motion, which also holds that the way
  * down then cuts and nothing moves. CI draws in software, so no time here is
@@ -32,7 +49,8 @@ import type { Journey } from '../src/journey/journey';
 import { PHONES, SIDEWAYS, type Tint, box, collectErrors, creditWords, holdBack, painted, pageFits, twoFrames } from './helpers';
 
 const JOURNEY = JSON.parse(readFileSync(new URL('../data/codeine.json', import.meta.url), 'utf8')) as Journey;
-const [, CELL, MEMBRANE] = JOURNEY.way_down.stops;
+const WAY = JOURNEY.way_down;
+const [FIRST, CELL, MEMBRANE] = WAY.stops;
 const CLOSEUP = JOURNEY.enzyme_closeup;
 /** Software rendering is slow, and the viewer is 3 MB to read: how long to wait for a picture. */
 const SLOW = { timeout: 90_000 };
@@ -47,10 +65,23 @@ const TEAL = { hue: [160, 185] as [number, number], saturation: 0.45, value: 0.4
 /** The enzyme's ribbon in the crystal's picture: see-through gold over a dark page. */
 const GOLD = { hue: [30, 55] as [number, number], saturation: 0.4, value: 0.12 };
 
+/** The step the way down leaves from. */
+const FORK = JOURNEY.route.find((step) => step.fork)!;
+/** The smallest thing a finger is asked to press, in CSS pixels, as on the journey. */
+const MIN_TARGET_PX = 24;
+/** What the way down is fetched as, and the molecule viewer it asks for in its turn. */
+const WAY_FILE = /\/assets\/WayDownView-[\w-]+\.js$/;
+const VIEWER_FILE = /\/assets\/PocketScene-[\w-]+\.js$/;
+const STRUCTURE_FILE = /\/structures\/.*\.(cif|mvsj)$/;
+
 const stage = (page: Page) => page.locator('.way');
+/** The journey's own canvas, which holds the body model on the way down too. Its box says where the camera is (data-view). */
+const model = (page: Page) => page.locator('.stage > .stage-canvas');
 const picture = (page: Page) => page.locator('.way-picture');
 const next = (page: Page) => page.locator('.journey-controls > button').last();
 const back = (page: Page) => page.locator('.journey-controls > button').first();
+/** What a screen reader is told. */
+const spoken = (page: Page) => page.locator('p.sr-only[aria-live]');
 
 /** Open the way down and wait for the body model. Returns the errors the page logs from then on. */
 async function openWay(page: Page, search = ''): Promise<string[]> {
@@ -189,6 +220,39 @@ async function liverByTheBar(page: Page): Promise<{ metres: number; share: numbe
   return { metres: across * (await scale(page)).byBar, share: across / shorter, offCentre, lit };
 }
 
+/**
+ * How much of the body model's picture shows in a part of the page: how many
+ * pixels there change when the model is taken away. For a picture that is
+ * standing still.
+ */
+async function ofTheModel(page: Page, clip: { x: number; y: number; width: number; height: number }): Promise<number> {
+  const shot = async () => (await page.screenshot({ clip })).toString('base64');
+  const show = (shown: boolean) =>
+    page.evaluate((on) => document.querySelector<HTMLElement>('.stage > .stage-canvas')!.style.setProperty('visibility', on ? 'visible' : 'hidden', on ? '' : 'important'), shown);
+  const there = await shot();
+  await show(false);
+  await twoFrames(page);
+  const gone = await shot();
+  await show(true);
+  await twoFrames(page);
+  return page.evaluate(
+    async (shots) => {
+      const [one, other] = await Promise.all(
+        shots.map(async (base64) => {
+          const bitmap = await createImageBitmap(await (await fetch(`data:image/png;base64,${base64}`)).blob());
+          const context = new OffscreenCanvas(bitmap.width, bitmap.height).getContext('2d')!;
+          context.drawImage(bitmap, 0, 0);
+          return context.getImageData(0, 0, bitmap.width, bitmap.height).data;
+        }),
+      );
+      let changed = 0;
+      for (let at = 0; at < one.length; at += 4) if (Math.abs(one[at] - other[at]) + Math.abs(one[at + 1] - other[at + 1]) + Math.abs(one[at + 2] - other[at + 2]) > 6) changed += 1;
+      return changed;
+    },
+    [there, gone],
+  );
+}
+
 /** How big a marked part of a drawing is on screen, in CSS pixels, by the drawing's own geometry. */
 const measured = (page: Page, mark: string) =>
   page.evaluate((name) => {
@@ -225,6 +289,13 @@ test('draws every stop at the size its scale bar says', async ({ page }) => {
   expect(samePlace(seen.lit, after), `the body’s picture after a drag and a wheel: ${JSON.stringify({ before: seen.lit, after })}`).toBe(true);
   await expect(page.locator('.stage-credit')).toContainText('BodyParts3D');
   await expect(page.locator('.journey-count')).toContainText('Body model');
+  // The model is drawn in the journey's canvas, which in a wide window runs on under the words. None of it shows there:
+  // the canvas is cut to the picture's shape. In the picture itself, taking the model away changes a great deal.
+  const canvas = await box(model(page));
+  expect(canvas.width, 'the journey’s canvas is wider than the way down’s picture').toBeGreaterThan(frame.width + 200);
+  const underTheWords = { x: frame.x + frame.width, y: canvas.y, width: canvas.x + canvas.width - (frame.x + frame.width), height: canvas.height };
+  expect(await ofTheModel(page, underTheWords), 'pixels of the body model under the words').toBe(0);
+  expect(await ofTheModel(page, frame), 'pixels of the body model in the picture').toBeGreaterThan(20_000);
 
   // The cell: 25 µm across by its own outline, and by the bar.
   await next(page).click();
@@ -301,7 +372,8 @@ test('crossfades down and back with two pictures at one scale, and never the cry
     const note = () => {
       const way = document.querySelector<HTMLElement>('.way');
       if (!way) return;
-      const layers = Array.from(way.querySelectorAll<HTMLElement>('.way-layer'));
+      // The four pictures in the order of the stops: the body model is in the journey's own canvas, under the way down's three.
+      const layers = [document.querySelector<HTMLElement>('.stage > .stage-canvas')!, ...Array.from(way.querySelectorAll<HTMLElement>('.way-layer'))];
       frames.push({
         at: performance.now(),
         span: Number(way.dataset.span),
@@ -388,7 +460,9 @@ test('hands over where both pictures show the same thing in the same place', asy
       return onScreen(strand, point.x, point.y);
     });
     const membrane = document.querySelector<SVGLineElement>('.way-membrane line')!;
-    const layers = Array.from(document.querySelectorAll<HTMLElement>('.way-layer')).map((layer) => (layer.style.visibility === 'visible' ? Number(layer.style.opacity) : 0));
+    const layers = [document.querySelector<HTMLElement>('.stage > .stage-canvas')!, ...Array.from(document.querySelectorAll<HTMLElement>('.way-layer'))].map((layer) =>
+      layer.style.visibility === 'visible' ? Number(layer.style.opacity) : 0,
+    );
     return { along, membrane: onScreen(membrane, 0, 0).y, layers };
   });
   expect(lines.layers[0] + lines.layers[3], 'only the two drawings show').toBe(0);
@@ -530,6 +604,7 @@ for (const phone of [...PHONES, ...SIDEWAYS]) {
       }
       // What kind of picture this is stays in view.
       await expect(page.locator('.journey-count')).toBeInViewport({ ratio: 1 });
+      if (stop === 'liver') expect(await wayBack(page), 'the way back is in the title’s row, whole, beside the title').toEqual({ whole: true, tall: true, clear: true, above: true });
       if (stop === 'pocket') {
         // The label is read without scrolling or opening anything, picture or no picture yet.
         await expect(page.locator('.pocket-label')).toHaveText(CLOSEUP.honesty_label);
@@ -571,6 +646,25 @@ for (const phone of [...PHONES, ...SIDEWAYS]) {
     expect(errors).toEqual([]);
   });
 }
+
+/**
+ * Where the button that goes back to the journey lies on a phone: all of it
+ * on the screen with its name not cut short, tall enough for a finger, clear
+ * of the title's own words, and above the picture.
+ */
+const wayBack = (page: Page) =>
+  page.evaluate((least) => {
+    const button = document.querySelector<HTMLElement>('.way-leave')!;
+    const [at, name] = [button.getBoundingClientRect(), button.querySelector('span')!];
+    const title = document.createRange();
+    title.selectNodeContents(document.querySelector('h1')!);
+    return {
+      whole: at.left >= 0 && at.right <= document.documentElement.clientWidth && at.top >= 0 && name.scrollWidth <= name.clientWidth,
+      tall: at.height >= least,
+      clear: at.left > title.getBoundingClientRect().right,
+      above: at.bottom <= document.querySelector('.way-picture')!.getBoundingClientRect().top + 1,
+    };
+  }, MIN_TARGET_PX);
 
 test('keeps every picture to its bar when a phone is turned or a window changes shape', async ({ page }) => {
   test.setTimeout(LONG);
@@ -646,4 +740,347 @@ test('keeps the way down and its words when the crystal’s scene cannot be fetc
   await expect(page.locator('.way-bar')).toHaveCount(0);
   await expect(page.locator('.stage-credit')).toHaveCount(0);
   expect(logged.some((line) => line.includes('The enzyme close-up is unavailable')), 'the failure is logged').toBe(true);
+});
+
+/** What the body's camera said it was doing, and when by the page's own clock. */
+interface ViewSeen {
+  view: string;
+  at: number;
+}
+/** What the body's camera has said since this was last asked: at home, moving, held by the way down, or turned by the reader. */
+const viewsSince = async (page: Page) => (await page.evaluate(() => (window as unknown as { __views: ViewSeen[] }).__views.splice(0))).map((seen) => ({ ...seen, at: Math.round(seen.at) }));
+
+/**
+ * Open the atlas as a reader does and go to the fork, where the way down
+ * leaves from. Returns the errors the page logs and the path of every file
+ * it asks for, from the start.
+ */
+async function openAtTheFork(page: Page, search = ''): Promise<{ errors: string[]; fetched: (file: RegExp) => string[] }> {
+  const errors = collectErrors(page);
+  const asked: string[] = [];
+  page.on('request', (request) => asked.push(new URL(request.url()).pathname));
+  const fetched = (file: RegExp) => asked.filter((path) => file.test(path));
+  // Note down what the body's camera says it is doing, each time that changes. It says so on its canvas's box, on the
+  // frame it happens, so nothing here has to catch a moving picture.
+  await page.addInitScript(() => {
+    const views: { view: string; at: number }[] = [];
+    let last: string | undefined;
+    Object.assign(window, { __views: views });
+    new MutationObserver(() => {
+      const view = document.querySelector<HTMLElement>('.stage > .stage-canvas')?.dataset.view;
+      if (!view || view === last) return;
+      last = view;
+      views.push({ view, at: performance.now() });
+    }).observe(document, { subtree: true, attributes: true, attributeFilter: ['data-view'] });
+  });
+  await page.goto(`/${search}`);
+  await expect(page.locator('.stage')).toHaveAttribute('data-body', 'ready', SLOW);
+  await page.waitForLoadState('networkidle');
+  expect(fetched(WAY_FILE), 'the way down is not fetched before the journey reaches the fork').toEqual([]);
+  await page.locator(`.journey-rail [data-step="${FORK.step}"]`).click();
+  await expect(page.locator('.stage')).toHaveAttribute('data-dose', 'arrived', SLOW);
+  await expect(page.locator('.journey h2')).toHaveText(FORK.title);
+  return { errors, fetched };
+}
+
+/**
+ * Read a colour in the body's picture once the picture has stopped changing:
+ * when two readings running find the same thing in the same place.
+ */
+async function steady(page: Page, tint: Tint, atLeast: number): Promise<Painted> {
+  let seen: Painted | undefined;
+  await expect
+    .poll(
+      async () => {
+        await twoFrames(page);
+        const now = await painted(page, model(page), tint);
+        const alike = now.count >= atLeast && seen !== undefined && samePlace(seen, now);
+        seen = now;
+        return alike;
+      },
+      { ...SLOW, message: 'the body’s picture shows and has stopped changing' },
+    )
+    .toBe(true);
+  return seen!;
+}
+
+test('goes down from the fork in the journey’s own stage, and comes back to the journey as it was', async ({ page }) => {
+  test.setTimeout(LONG);
+  // Cutting between stops, so that the one thing that moves here is the body's camera.
+  const { errors, fetched } = await openAtTheFork(page, '?way=cut');
+  const way = page.locator('.fork-way');
+
+  // The way down is a small file, fetched once the journey is where it can be asked for. What its last stop shows is the large one.
+  await expect.poll(() => fetched(WAY_FILE).length, { message: 'the way down is fetched at the fork' }).toBe(1);
+  await page.waitForLoadState('networkidle');
+  expect([...fetched(VIEWER_FILE), ...fetched(STRUCTURE_FILE)], 'the molecule viewer and its files are not fetched at the fork').toEqual([]);
+  // The button is on the branch that makes morphine, and says where it goes in the data file's own words.
+  await expect(page.locator('.fork-keys li').first().locator('.fork-way')).toHaveCount(1);
+  await expect(way).toHaveCount(1);
+  await expect(way).toContainText(WAY.title);
+  for (const stop of WAY.stops) await expect(way).toContainText('title' in stop ? stop.title : CLOSEUP.title);
+
+  // The journey's picture at the fork, to come back to.
+  const canvas = await box(model(page));
+  const home = await steady(page, TEAL, 150);
+  expect((await viewsSince(page)).at(-1)?.view, 'the body is at the journey’s own view').toBe('home');
+
+  // Down, from the keyboard.
+  await way.focus();
+  await page.keyboard.press('Enter');
+  await expect(stage(page)).toHaveAttribute('data-stop', 'liver');
+  await expect(model(page)).toHaveAttribute('data-view', 'held', SLOW);
+  const down = await viewsSince(page);
+  expect(down.map((seen) => seen.view), 'the camera travels in to the liver, and is then held there').toEqual(['moving', 'held']);
+  expect(down[1].at - down[0].at, 'and takes its time over it, by the page’s clock').toBeGreaterThan(800);
+  // The same canvas, where it was: the picture is the part of it beside the words, and the liver is held in that part at the bar's scale.
+  expect(await box(model(page)), 'the journey’s canvas keeps its place and its size').toEqual(canvas);
+  const frame = await box(picture(page));
+  expect(frame.width, 'the way down’s picture is narrower than the canvas').toBeLessThan(canvas.width - 200);
+  const liver = Number(await stage(page).getAttribute('data-liver'));
+  let seen!: Awaited<ReturnType<typeof liverByTheBar>>;
+  await expect.poll(async () => (seen = await liverByTheBar(page)).lit.count, { ...SLOW, message: 'the lit liver is in the picture' }).toBeGreaterThan(2_000);
+  const told = `the liver after the camera has travelled in: ${JSON.stringify({ ...seen, liver })}`;
+  expect(seen.metres / liver, told).toBeGreaterThan(0.95);
+  expect(seen.metres / liver, told).toBeLessThan(1.12);
+  expect(seen.share, told).toBeGreaterThan(0.55);
+  expect(seen.offCentre, told).toBeLessThan(OFF_CENTRE);
+  // The words are the way down's, and have the focus, since the button that had it has left the page.
+  await expect(page.locator('.way .journey')).toBeFocused();
+  await expect(page.locator('.way .journey h2')).toHaveText(FIRST.title);
+  await expect(spoken(page)).toContainText(`${WAY.title}. Stop 1 of ${WAY.stops.length}. ${FIRST.title}.`);
+  await expect(spoken(page)).toContainText('The scale bar stands for');
+  await expect(spoken(page)).toContainText('Escape goes back to the journey.');
+  // The journey's own things are off the stage, and its picture is no longer described as the journey's.
+  for (const gone of ['.parts', '.parts-toggle', '.stage-hint', '.journey-play', '.fork']) await expect(page.locator(gone), `${gone} is off the stage`).toHaveCount(0);
+  await expect(page.locator('.journey')).toHaveCount(1);
+  await expect(model(page)).toHaveAttribute('aria-hidden', 'true');
+  // Now the viewer is asked for.
+  await expect(stage(page)).toHaveAttribute('data-pocket', 'ready', SLOW);
+  expect(fetched(VIEWER_FILE).length, 'the molecule viewer is fetched once the reader has gone down').toBe(1);
+
+  // On to the next stop and back to the journey, both from the keyboard. No body shows at the cell, so its camera has nothing to travel through.
+  await page.keyboard.press('ArrowRight');
+  await expect(stage(page)).toHaveAttribute('data-stop', 'cell');
+  await expect(model(page)).toBeHidden();
+  await expect(spoken(page)).toContainText(`Stop 2 of ${WAY.stops.length}. ${CELL.title}.`);
+  await page.keyboard.press('Escape');
+  await expect(stage(page)).toHaveCount(0);
+  await expect(page.locator('.stage')).not.toHaveAttribute('data-inside');
+  await expect(model(page)).toHaveAttribute('data-view', 'home', SLOW);
+  expect((await viewsSince(page)).map((seen) => seen.view), 'from a stop without the body, the camera is simply back').toEqual(['home']);
+  await expect(model(page)).toBeVisible();
+  await expect(model(page)).not.toHaveAttribute('aria-hidden');
+  await expect(way).toBeFocused();
+  await expect(page.locator('.journey h2')).toHaveText(FORK.title);
+  await expect(spoken(page)).toContainText(`Back on the journey. Step ${FORK.step} of ${JOURNEY.route.length}. ${FORK.title}.`);
+  await expect(page.locator('.parts')).toHaveCount(1);
+  expect(new URL(page.url()).search, 'the address no longer asks for anything of the way down').toBe('');
+
+  // Down again with the mouse, and back from the liver by the button over the picture: the camera travels out as it travelled in.
+  await way.click();
+  await expect(stage(page)).toHaveAttribute('data-stop', 'liver');
+  await expect(model(page)).toHaveAttribute('data-view', 'held', SLOW);
+  await viewsSince(page);
+  const leave = page.locator('.way-leave');
+  await expect(leave).toHaveAccessibleName(`Back to the journey: step ${FORK.step}, ${FORK.title}`);
+  await leave.click();
+  await expect(stage(page)).toHaveCount(0);
+  await expect(model(page)).toHaveAttribute('data-view', 'home', SLOW);
+  const up = await viewsSince(page);
+  expect(up.map((seen) => seen.view), 'from the liver the camera travels back out').toEqual(['moving', 'home']);
+  expect(up[1].at - up[0].at, 'and takes its time').toBeGreaterThan(800);
+  // The journey's picture is the one it was: the same canvas, with the liver where the fork had it.
+  expect(await box(model(page))).toEqual(canvas);
+  const again = await steady(page, TEAL, 150);
+  expect(samePlace(home, again), `the journey’s picture before and after: ${JSON.stringify({ home, again })}`).toBe(true);
+  await expect(way).toBeFocused();
+  await expect(page.locator('.stage')).toHaveAttribute('data-dose', 'arrived');
+  expect(errors).toEqual([]);
+});
+
+for (const phone of [PHONES[0], SIDEWAYS[0]]) {
+  const upright = phone.height > phone.width;
+  test(`on ${phone.name} ${upright ? 'upright' : 'on its side'}, goes down from the fork’s figure and back, with what is to scale ${upright ? 'one tap away' : 'in the sheet'}`, async ({ page }) => {
+    test.setTimeout(LONG);
+    await page.setViewportSize(phone);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    const { errors } = await openAtTheFork(page);
+    const sheet = page.locator('.journey');
+    const way = page.locator('.fork-way');
+    // Upright, the fork's figure opens by itself once the dose is in the liver. On its side it is always in the sheet.
+    if (upright) await expect(sheet).toHaveAttribute('data-open', '');
+    await way.scrollIntoViewIfNeeded();
+    await expect(way, 'the way in is in the figure, whole').toBeInViewport({ ratio: 1 });
+    const [button, around] = [await box(way), await box(sheet)];
+    expect(button.height, 'tall enough for a finger').toBeGreaterThanOrEqual(MIN_TARGET_PX);
+    expect(button.x >= around.x && button.x + button.width <= around.x + around.width, `the button lies inside the sheet: ${JSON.stringify({ button, around })}`).toBe(true);
+    await viewsSince(page);
+
+    await way.click();
+    await expect(stage(page)).toHaveAttribute('data-stop', 'liver');
+    await expect(model(page)).toHaveAttribute('data-view', 'held', SLOW);
+    expect((await viewsSince(page)).map((seen) => seen.view), 'under reduced motion the camera cuts to the liver').toEqual(['held']);
+    // The sheet is the way down's now, closed, whatever the journey's was: the picture has the model's own area, clear of it.
+    await expect(sheet).not.toHaveAttribute('data-open');
+    const [frame, words] = [await box(picture(page)), await box(sheet)];
+    if (upright) {
+      expect(frame.y + frame.height, 'the picture ends above the sheet').toBeLessThanOrEqual(words.y + 1);
+      expect([frame.x, frame.width], 'the picture is as wide as the screen').toEqual([0, phone.width]);
+    } else {
+      expect(frame.x + frame.width, 'the picture ends before the words').toBeLessThanOrEqual(words.x + 1);
+    }
+    expect(await pageFits(page), 'nothing scrolls but the sheet’s own words').toBe(true);
+    expect(await wayBack(page), 'the way back is in the title’s row, whole, beside the title').toEqual({ whole: true, tall: true, clear: true, above: true });
+    const liver = Number(await stage(page).getAttribute('data-liver'));
+    let seen!: Awaited<ReturnType<typeof liverByTheBar>>;
+    await expect.poll(async () => (seen = await liverByTheBar(page)).lit.count, { ...SLOW, message: 'the lit liver is in the picture' }).toBeGreaterThan(1_000);
+    const told = `the liver, come to from the fork: ${JSON.stringify({ ...seen, liver })}`;
+    expect(seen.metres / liver, told).toBeGreaterThan(0.95);
+    expect(seen.metres / liver, told).toBeLessThan(1.12);
+    expect(seen.offCentre, told).toBeLessThan(OFF_CENTRE);
+
+    // What in a drawing is to scale is the stop's extra matter, as a step's notes are the journey's.
+    await next(page).click();
+    await expect(stage(page)).toHaveAttribute('data-stop', 'cell');
+    const [toggle, line] = [page.locator('.way .journey-toggle'), page.locator('.way-to-scale')];
+    if (upright) {
+      await expect(toggle).toHaveText('Notes');
+      await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+      await expect(line).toBeHidden();
+      const closed = await box(sheet);
+      await toggle.click();
+      await expect(toggle).toHaveText('Hide notes');
+      await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+      await expect(line).toHaveText(CELL.to_scale);
+      await expect(line, 'what is to scale is read without scrolling').toBeInViewport({ ratio: 1 });
+      const open = await box(sheet);
+      expect(open.height, 'the sheet grows up over the picture for it').toBeGreaterThan(closed.height);
+      expect(Math.abs(open.y + open.height - (closed.y + closed.height)), 'and its foot stays where it was').toBeLessThanOrEqual(1);
+      // No further than the words need: most of the drawing is still in view above it.
+      const spare = await page.evaluate(() => {
+        const words = document.querySelector('.way .journey-body')!;
+        return words.getBoundingClientRect().bottom - words.lastElementChild!.getBoundingClientRect().bottom;
+      });
+      expect(spare, 'the open sheet has no empty room under its words').toBeLessThan(20);
+      expect(open.y - frame.y, 'the picture keeps most of its height above the open sheet').toBeGreaterThan(0.6 * frame.height);
+      await expect(next(page)).toBeInViewport({ ratio: 1 });
+      expect(await pageFits(page)).toBe(true);
+      // The next stop starts with its own put away, whatever was done at this one.
+      await next(page).click();
+      await expect(stage(page)).toHaveAttribute('data-stop', 'membrane');
+      await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+      await expect(line).toBeHidden();
+      expect((await box(sheet)).height, 'the sheet is back at its closed height').toBe(closed.height);
+    } else {
+      await expect(toggle).toBeHidden();
+      await expect(line).toHaveText(CELL.to_scale);
+      await expect(line).toBeVisible();
+    }
+
+    // Back by the button in the title's row, from a stop without the body: the journey is at the fork with its figure as it was left.
+    await viewsSince(page);
+    await page.locator('.way-leave').click();
+    await expect(stage(page)).toHaveCount(0);
+    await expect(model(page)).toHaveAttribute('data-view', 'home', SLOW);
+    expect((await viewsSince(page)).map((seen) => seen.view)).toEqual(['home']);
+    await expect(page.locator('.journey h2')).toHaveText(FORK.title);
+    if (upright) await expect(sheet).toHaveAttribute('data-open', '');
+    await expect(way).toBeFocused();
+    await expect(way).toBeInViewport({ ratio: 1 });
+    await expect(page.locator('.parts-toggle')).toBeVisible();
+    expect(await pageFits(page)).toBe(true);
+    expect(errors).toEqual([]);
+  });
+}
+
+test('turns the crystal from the keyboard, takes it further and nearer, and puts it back', async ({ page }) => {
+  test.setTimeout(LONG);
+  const errors = await openWay(page, '&way=cut&at=3');
+  await expect(stage(page)).toHaveAttribute('data-pocket', 'ready', SLOW);
+  const own = CLOSEUP.scene.span_angstrom;
+  await expect.poll(() => spanInAngstrom(page), { ...SLOW, message: 'the crystal is at the scene’s own view' }).toBeCloseTo(own, 1);
+  // The keyboard's way to the crystal comes straight after the way back to the journey, and says what the keys do.
+  const turner = page.locator('.way-turn');
+  await page.locator('.way-leave').focus();
+  await page.keyboard.press('Tab');
+  await expect(turner).toBeFocused();
+  await expect(turner).toHaveAccessibleDescription(/arrow keys turn the molecule/);
+  await expect(page.locator('#way-keys')).toBeInViewport({ ratio: 1 });
+  const ring = await turner.evaluate((element) => {
+    const style = getComputedStyle(element);
+    return { style: style.outlineStyle, width: parseFloat(style.outlineWidth) };
+  });
+  expect(ring.style !== 'none' && ring.width >= 1, `the picture shows that it has the focus: ${JSON.stringify(ring)}`).toBe(true);
+
+  // The heme, in teal, in the middle of the picture: where it lies says which way the crystal is turned.
+  const opening = await still(page, TEAL, 500);
+  for (const key of ['ArrowRight', 'ArrowRight', 'ArrowRight']) await page.keyboard.press(key);
+  const turned = await still(page, TEAL, 500);
+  expect(samePlace(opening, turned), `three presses of the right arrow turn the crystal: ${JSON.stringify({ opening, turned })}`).toBe(false);
+  for (const key of ['ArrowLeft', 'ArrowLeft', 'ArrowLeft']) await page.keyboard.press(key);
+  const undone = await still(page, TEAL, 500);
+  expect(samePlace(opening, undone), `and three of the left arrow turn it back: ${JSON.stringify({ opening, undone })}`).toBe(true);
+  await page.keyboard.press('ArrowUp');
+  const tipped = await still(page, TEAL, 500);
+  expect(samePlace(opening, tipped), `the up arrow tips it: ${JSON.stringify({ opening, tipped })}`).toBe(false);
+  expect(await spanInAngstrom(page), 'a turn leaves the view as wide as it was').toBeCloseTo(own, 1);
+
+  // Further and nearer, a fifth at a press, with the bar following what Mol* shows.
+  await page.keyboard.press('-');
+  await expect.poll(() => spanInAngstrom(page), { ...SLOW, message: 'the minus key takes the crystal further' }).toBeCloseTo(own * 1.2, 1);
+  const further = await scale(page);
+  expect(further.byBar / further.bySpan, 'the bar is drawn to what Mol* shows').toBeCloseTo(1, 2);
+  await page.keyboard.press('+');
+  await page.keyboard.press('+');
+  await expect.poll(() => spanInAngstrom(page), { ...SLOW, message: 'the plus key brings it nearer' }).toBeCloseTo(own / 1.2, 1);
+  // 0 puts it back: the scene's own width, and the picture it opened on.
+  await page.keyboard.press('0');
+  await expect.poll(() => spanInAngstrom(page), { ...SLOW, message: '0 puts the view back' }).toBeCloseTo(own, 1);
+  const reset = await still(page, TEAL, 500);
+  expect(samePlace(opening, reset), `and the crystal as it opened: ${JSON.stringify({ opening, reset })}`).toBe(true);
+  // Neither key goes on for ever. The view stops closing in at 6 Å across, and stops drawing back with the whole chain small in the picture.
+  for (let press = 0; press < 12; press += 1) await page.keyboard.press('+');
+  await expect.poll(() => spanInAngstrom(page), { ...SLOW, message: 'the view stops closing in' }).toBeCloseTo(6, 1);
+  for (let press = 0; press < 24; press += 1) await page.keyboard.press('-');
+  await expect.poll(() => spanInAngstrom(page), { ...SLOW, message: 'the view draws back past the whole chain' }).toBeGreaterThan(1.5 * MEMBRANE.enzyme_widest_angstrom);
+  await twoFrames(page);
+  expect(await spanInAngstrom(page), 'and stops there').toBeLessThan(3 * MEMBRANE.enzyme_widest_angstrom);
+  const furthest = await scale(page);
+  expect(furthest.byBar / furthest.bySpan, 'the bar still measures what Mol* shows').toBeCloseTo(1, 2);
+  // All of that was the crystal's: the arrows did not go from stop to stop.
+  await expect(stage(page)).toHaveAttribute('data-stop', 'pocket');
+  await expect(turner).toBeFocused();
+
+  // With the focus on the words, the arrows are the way down's again.
+  await page.locator('.way .journey').focus();
+  await page.keyboard.press('ArrowLeft');
+  await expect(stage(page)).toHaveAttribute('data-stop', 'membrane');
+  await expect(turner).toHaveCount(0);
+  await expect(page.locator('#way-keys')).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+
+test('leaves the journey as it was when the way down cannot be fetched', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.route(WAY_FILE, (route) => route.abort());
+  const { errors } = await openAtTheFork(page);
+  const way = page.locator('.fork-way');
+  await way.click();
+  await expect(spoken(page)).toHaveText('The way down could not be loaded. The journey is as it was.');
+  await expect(page.locator('.stage')).not.toHaveAttribute('data-inside');
+  await expect(stage(page)).toHaveCount(0);
+  await expect(page.locator('.journey h2')).toHaveText(FORK.title);
+  await expect(way).toBeVisible();
+  await expect(page.locator('.parts')).toHaveCount(1);
+  await expect(model(page)).toHaveAttribute('data-view', 'home');
+  expect(errors.some((line) => line.includes('The way down could not be fetched')), `the failure is logged: ${JSON.stringify(errors)}`).toBe(true);
+
+  // Asked for by its address and not to be had, the atlas opens on the journey.
+  await page.goto('/?descent');
+  await expect(page.locator('.stage')).toHaveAttribute('data-body', 'ready', SLOW);
+  await expect(page.locator('.stage')).not.toHaveAttribute('data-inside');
+  await expect(stage(page)).toHaveCount(0);
+  await expect(page.locator('.journey')).toBeVisible();
+  await expect(page.locator('.parts')).toHaveCount(1);
 });
