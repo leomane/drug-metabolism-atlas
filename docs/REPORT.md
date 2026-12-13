@@ -13,7 +13,7 @@ Tony's word.
 | 1 | The facts and the structure file | Done, below |
 | 2 | The pocket alone in Mol\*, loaded only when asked for, with its download size and a phone check | Done, below |
 | 3 | The way down: liver, hepatocyte, ER membrane, pocket, with a scale readout; crossfade and clean cut both built | Done, below |
-| 4 | Wired into the journey at the morphine branch, with captions, keyboard, screen reader and browser checks | Not started |
+| 4 | Wired into the journey at the morphine branch, with captions, keyboard, screen reader and browser checks | Done, below |
 | 5 | The decision, the report, the tidy, a preview on Tony's word, then the retro before Gate A | Not started |
 
 ## Task 1: the facts and the structure file
@@ -591,7 +591,7 @@ checks, and chasing the first found a fault in the page.
 - **The browser run has outgrown its 15-minute limit on GitHub.** With the
   fixes pushed, 36 of the 37 checks passed in both runs and the job's own
   limit cut off the last one while it was running. On a runner the 37
-  checks take 14 to 16 minutes with their setup (11 to 13 for the 35
+  checks take 13 to 17 minutes with their setup (11 to 13 for the 35
   before), and a runner's speed varies by a fifth from one run to the next.
   The limit is there against a hang, so it is now 30 minutes. If Task 4's
   checks make the run much longer, it can be split into three jobs that
@@ -670,12 +670,270 @@ checks, and chasing the first found a fault in the page.
   taller box so that the longest stop's sources show without scrolling, and
   no check holds that.
 
+## Task 4: wired into the journey
+
+The way down is now part of the journey. At the fork, the branch that makes
+morphine carries a button, and pressing it takes the reader down to the
+enzyme without leaving the page they are on: the same body model moves in on
+its liver, and the four stops follow as Task 3 built them. Escape, or a
+button over the picture, brings the journey back as it was. Pictures:
+`/mnt/project-files/atlas/step3/` (`journey-*.png`).
+
+### What the reader meets
+
+- **At the fork, on the morphine branch's row**, a button reads "The way
+  down ↓" and under that names its four stops: "The liver › One liver cell ›
+  The membrane › Inside CYP2D6". Every word of it is from
+  `data/codeine.json`. No other branch has one, and no other step.
+- **Going down**, the organ list and the step's panel leave the stage and
+  the way down's own panel stands where the step's was, at "Stop 1 of 4".
+  The body model stays. Its camera travels for 0.9 s, the same ease the
+  journey uses for a selected organ, until the liver is held in the middle
+  of the picture at the scale the bar gives.
+- **Coming back**: a small button at the picture's top corner, named for
+  where it goes ("‹ The fork"), or Escape. From the liver the camera travels
+  back out. From any other stop the body is not on screen, so the journey is
+  simply there. Either way the journey is at the fork as it was left, with
+  the dose in the liver and the focus on the button that led down.
+- **Under reduced motion** the camera cuts both ways, as the pictures do.
+- **`/?descent` still opens the atlas inside the way down**, now at the
+  fork's step, and the way back from there lands on the journey at the
+  fork. Going back also takes `descent`, `at` and `way` out of the address,
+  so a reload opens what is on screen.
+
+### How it is made
+
+- **One stage and one body model.** Task 3's page had a body model of its
+  own, in a box narrower than the journey's. The way down is now a state of
+  the journey's stage (`SceneView`) and borrows the journey's `GlassScene`,
+  so the body is never loaded or drawn twice.
+- **The canvas keeps its size and the view is slid across it.** In a wide
+  window the way down's picture is the part of the stage beside the words,
+  which is narrower than the body's canvas. Resizing the canvas would have
+  made the body jump. Instead `lookInto()` is given the picture's box, and
+  holds the liver in the middle of that box at that box's scale: the
+  distance comes from the box's shorter side, and the camera's view is slid
+  sideways by the difference between the two middles (`viewWithin()` in
+  `cameraMath.ts`). The canvas is masked to the picture's shape, so none of
+  the body shows under the words.
+- **The camera reads where it is going on every frame of its way in**, so
+  a window that changes shape during those 0.9 seconds still ends with the
+  liver in the middle of the picture as it then is, at the bar's scale. At
+  rest, the way down asks for the view again whenever its picture's box
+  changes. The scene itself no longer re-places a held view on a resize:
+  that line did the same job a second time and is gone.
+- **The scene says what its camera is doing** on its canvas's box
+  (`data-view`: `home`, `moving`, `held` or `free`), on the frame it
+  happens. The browser checks wait on that and never read a moving picture.
+- **The way down is a file of its own**, fetched when the journey reaches
+  the fork (or at once for `/?descent`). Mol\* is still fetched only when
+  the reader has gone down, and after the body is in.
+- **If that file cannot be fetched**, nothing leaves the stage: from the
+  fork the journey stays as it was and a screen reader is told, and by the
+  address the atlas opens on the journey.
+
+### Keyboard and screen reader
+
+| Where the focus is | Key | What it does |
+| --- | --- | --- |
+| The fork's button | Enter or Space | Goes down |
+| Anywhere on the way down | Escape | Back to the journey at the fork |
+| Anywhere but a button or the crystal | Left and right arrows | The stop before, the stop after |
+| The crystal's picture, at rest on the pocket | Arrows | Turn the molecule, 10° a press |
+| | `+` (or `=`) and `-` | Nearer and further, a fifth a press, between 6 Å across and twice the chain's width |
+| | `0` or Home | The view it opened on |
+
+- **The crystal's picture takes the focus by Tab**, straight after the way
+  back, and shows an outline when it has it. The note under Back and Next
+  then says what the keys do, and the picture is described by that note.
+  Only at rest on the pocket: on the way there is nothing to turn.
+- **The focus follows the reader.** Going down it moves to the way down's
+  panel, since the button that had it has left the page, so a screen reader
+  starts from the stop's words. Coming back it returns to the button.
+- **One live region speaks**, the journey's own. On arrival: "The way down.
+  Stop 1 of 4. The liver. Body model.", the caption, what the scale bar
+  stands for, and "Escape goes back to the journey." At each stop: its
+  number, title, kind of picture, label, caption, what is to scale and the
+  bar. On return: "Back on the journey. Step 5 of 9. The fork." and the
+  fork's caption.
+- **While the reader is down, the journey's own keys are off** (Space to
+  play, the arrows to step, Escape to reset the view), and the body's
+  picture is described by the way down, stop by stop.
+
+### The phone
+
+- **Upright**, the way in is in the fork's figure, which opens by itself as
+  before. The way back takes the Organs button's place in the title's row.
+  The way down's words are in the journey's sheet, at the journey's closed
+  height, so the picture has the same room the body has on the journey.
+- **What in a drawing is to scale is behind "Notes"**, the button a step's
+  notes are behind, at the cell and the membrane. The sheet opens only as
+  far as its words need and every stop starts closed. In Task 3 that line
+  was one scroll down inside the sheet.
+- **On its side**, the sheet stands beside the picture with everything in
+  it and nothing to open, as on the journey.
+
+### Measurements
+
+- **A first visit is unchanged at 2.97 MB here**, of the 5 MB budget. The
+  page's own script is 36.1 kB gzipped. It was 40.6 kB after Task 3 and
+  28.2 kB before it. The way down's code is now a file of its own, 9.6 kB
+  gzipped, and what stays in the page's script is the data file's new
+  blocks, which the fork's button takes its words from.
+- **Going down costs what Task 3 said it would**: that 9.6 kB file at the
+  fork, then the close-up's 1.04 MB when the button is pressed.
+- **The 43 browser checks take about 13 minutes here** (the 37 took about
+  9). On GitHub's runners the 37 took 12.8 and 16.5 minutes with their
+  setup, so the 43 should take 18 to 24, inside the job's 30-minute limit.
+  The measured figure is in the pull request's description, since it is
+  only known after this is pushed.
+
+### Checks
+
+- **266 Vitest** (250 before). The new ones mount the whole app, go to the
+  fork, press the button and come back: what leaves the stage and what
+  stays, the one body model, what the camera is asked for, the focus, every
+  spoken sentence, the address, a body model lost and replaced on the way,
+  the crystal's keys, and the phone's Notes button. `viewWithin()` and the
+  crystal's turn are tested on their own, the turn against Mol\*'s own
+  camera.
+- **43 browser checks** (37 before). The six new ones:
+  - down from the fork by keyboard and by mouse in a wide window, with the
+    camera's travel read from the page and timed by the page's clock, the
+    liver measured against the bar after the travel, the focus, the spoken
+    words, what is fetched and when, and the journey's picture the same
+    afterwards as before;
+  - the same on a phone upright and on its side, under reduced motion,
+    with the Notes button and the height of the open sheet;
+  - the keyboard on the crystal: a turn and its undoing read from the
+    picture, nearer and further against the bar, both limits, and back;
+  - a way down that cannot be fetched, from the fork and by the address;
+  - a window that changes shape while the camera is on its way in. The
+    check holds the page's own frames back, presses the button, changes the
+    window to an upright tablet's, and lets the frames go, so the change is
+    sure to land before the camera's first step on any machine.
+
+  The earlier checks of the way down now read the body in the journey's own
+  canvas. All 43 pass drawn here, the phone checks also pass drawn the way
+  GitHub's runner draws text, and the checks that read a picture pass with
+  the page's frames slowed to a twelfth of their speed.
+- **132 deliberate faults, one at a time**: 94 against the unit tests and
+  38 against the browser checks, each of those with a build and a browser
+  run.
+  - Of the 94, ten were not caught at first. Eight tests were added. One
+    fault was not a fault as written and was caught when redone. One showed
+    a guard in the way back that could never be reached, which was removed.
+  - Of the 38, ten were not caught at first. What they led to:
+    - the sixth new check above. Without the camera's re-reading, every
+      earlier check still passed;
+    - the keyboard check now takes the crystal half a turn over the top and
+      compares the heme with half a turn sideways (each is the other turned
+      about the picture's middle, to within 6 px here), and presses `-` in
+      a picture taller than it is wide. A turn that left the camera's
+      upright behind, and a distance worked out from the picture's width
+      alone, had both passed;
+    - on an upright tablet the body's arm and flank lie where the words
+      are. The check takes the canvas's cut off, finds 34,845 pixels of the
+      model under the words, puts the cut back and finds none. The same
+      assertion in a wide window was true with or without the cut, since
+      nothing of the body reaches the words there;
+    - on phones, a touch 6 px under the way back's pill still lands on the
+      button, and a step name too long for the row is cut short of the
+      title;
+    - two lines did nothing and are gone. The body canvas's
+      `pointer-events: none` is one: the way down's own layer lies over all
+      of the canvas, and with that line and the scene's own guard both
+      taken away a drag and a wheel still changed nothing. The scene
+      re-placing a held view on a resize is the other;
+    - one fault was not a fault as written (a "thin" button that was still
+      24 px tall) and was caught when redone;
+    - one is not caught: see the limits.
+
+    Run again after those changes, with one more fault for the line that
+    now does the removed one's job alone, all are caught but that one.
+- **What the work on the checks found in the page itself:**
+  - Opened by its address, the way down said what the liver's scale bar
+    stood for before the model was there to measure. It now says nothing of
+    a bar until there is one.
+  - The up arrow first turned the crystal down. The turn was rewritten as a
+    plain function and is now proven against Mol\*'s own projection.
+  - Pressing the fork's button emptied the stage before the way down's file
+    had arrived, which would have flickered on a slow line and left nothing
+    on a failed one. Nothing leaves now until the file is there.
+  - By the address, the molecule viewer started while the body was still
+    loading, two renderers at once. It waits its turn again.
+  - On a phone the opened Notes sheet was 160 px taller than its words and
+    covered most of the drawing it was describing. No check saw it: it was
+    found by looking at the final pictures. A check holds it now.
+
+### Decisions
+
+- **The way down is a state of the journey's stage, not a page.** It keeps
+  the body, the dose and the step where they were, which is what makes the
+  way back cheap.
+- **The button is on the morphine branch's row**, where the plan put it,
+  and its words are the data file's titles. See the first limit below.
+- **The way back always goes to the fork**, also for a reader who came by
+  the address.
+- **The browser's Back button does not leave the way down.** Going down
+  adds no entry to the history, as stepping through the journey adds none.
+- **The crystal's keys work only while its picture has the focus.** The
+  arrows mean "the next stop" everywhere else, and a key that did two
+  things depending on the stop would surprise.
+- **On a phone, what is to scale is one tap away and not one scroll away.**
+  This follows the journey's own rule for a step's notes.
+- **Both ways between stops are still on the page**, behind their switch,
+  until Task 5 keeps one.
+- **Four of Task 3's limits are closed**: the body is no longer in a
+  narrower box of its own, the crystal can be turned from the keyboard, the
+  way down's code is no longer in the page's first script, and the line
+  that says what is to scale is no longer a scroll down on a phone.
+
+### Known limits
+
+- **The way in is below the fold of the fork's panel in every window
+  measured.** The fork's figure is long: the bar, its note, the two
+  molecules, then the branches. The button is on the first branch's row,
+  about 600 px down the panel, and the panel shows 265 to 545 px of its
+  figure in windows from 1366 by 650 to 1920 by 950. On a phone upright the
+  morphine row's name shows at the foot of the sheet and the button is
+  45 px further. A reader who does not scroll the figure will not find the
+  way down. The plan asked for it at the morphine branch and that is where
+  it is. A second way in beside Play, which never scrolls, would fix it,
+  and is a change to the fork's panel for Tony to decide.
+- **No real graphics card or phone has drawn any of it.** The camera's
+  travel in to the liver joins the crossfade's first leg as the thing a
+  preview has to show: software draws the liver up close at about five
+  frames a second.
+- **No screen reader has been run.** The spoken sentences, the focus and
+  the names are checked in the page. Nobody has listened to them in
+  VoiceOver or NVDA.
+- **A failed fetch from the fork is told only to a screen reader.** A
+  sighted reader sees a button that does nothing. The file is 10 kB and is
+  fetched when the fork comes up, so the press normally finds it there.
+- **The names in the crystal are placed for the view it opens on**, as in
+  Task 2. They stay with their atoms when the keyboard turns the molecule,
+  and can then lie over one another.
+- **With Notes open on a phone, the sheet covers the scale bar.**
+- **The keyboard does not turn the body or the drawings on the way down.**
+  The body's view is held there, and the drawings have one view.
+- **One deliberate fault is not caught**: handing the held camera back to
+  the reader (`controls.enabled`). No pointer reaches the body's canvas on
+  the way down, because the way down's layer lies over all of it, so no
+  check that acts as a reader can tell the difference. The guard is kept as
+  the scene's own rule for a caller that does not cover the canvas.
+- **Task 3's other limits stand**: the glow between the liver and the cell,
+  how much of each drawing is a sketch, the three figures that rest on less
+  than a full reading, and the bar being true at the picture's middle depth
+  in the two 3D pictures.
+
 ## Commands added in Step 3
 
 ```sh
 uv run --directory pipeline python enzyme_closeup.py   # check the data file against PDB 3TBG, then write the close-up's atoms and its scene
-npm run dev                                            # then open /?pocket for the close-up on its own
-                                                       # or /?descent for the way down (add &way=cut to open it cutting)
+npm run dev                                            # then go to step 5, the fork, and press "The way down" on the morphine branch
+                                                       # or open /?descent to start inside it (add &way=cut to open it cutting)
+                                                       # or /?pocket for the close-up on its own
 ```
 
 # Step 2 report
