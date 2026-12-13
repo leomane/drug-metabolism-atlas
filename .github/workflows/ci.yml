@@ -32,7 +32,10 @@ jobs:
   e2e:
     name: Budget check (Playwright)
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    # A guard against a hang, not a budget. A runner draws in software and takes about 15
+    # minutes over the 37 checks Step 3 has, a fifth more or less from run to run: at 15
+    # this limit cut off two runs that were passing.
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -41,8 +44,8 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npx playwright install --with-deps chromium
-      # Builds the app, serves it with vite preview, and checks the first-visit budget
-      # and the journey (e2e/journey.spec.ts) in a real browser.
+      # Builds the app, serves it with vite preview, and checks the first-visit budget,
+      # the journey, the close-up and the way down (e2e/*.spec.ts) in a real browser.
       - run: npm run e2e
 
   pipeline:

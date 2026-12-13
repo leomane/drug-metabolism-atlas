@@ -588,6 +588,14 @@ checks, and chasing the first found a fault in the page.
   and reads the first picture shown. Six deliberate faults against the fix
   were all caught: five only by these two checks, since no unit test
   drives Mol\* itself.
+- **The browser run has outgrown its 15-minute limit on GitHub.** With the
+  fixes pushed, 36 of the 37 checks passed in both runs and the job's own
+  limit cut off the last one while it was running. On a runner the 37
+  checks take 14 to 16 minutes with their setup (11 to 13 for the 35
+  before), and a runner's speed varies by a fifth from one run to the next.
+  The limit is there against a hang, so it is now 30 minutes. If Task 4's
+  checks make the run much longer, it can be split into three jobs that
+  run side by side.
 
 ### Decisions
 
