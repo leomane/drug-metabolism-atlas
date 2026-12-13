@@ -250,7 +250,6 @@ export default function SceneView() {
 
   /** Come back to the journey, where the reader left it. */
   function leave(): void {
-    if (!inside()) return;
     setInside(false);
     // A reload should open what is on screen, so the address stops asking for the way down.
     const address = new URL(window.location.href);

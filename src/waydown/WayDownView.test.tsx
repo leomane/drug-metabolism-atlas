@@ -644,6 +644,8 @@ describe('the way down when a picture cannot be drawn', () => {
     expect(root.querySelector('.way')).toBeNull();
     expect(text(root, '.stage-note')).toBe('Loading anatomy… 0%');
     await inside(root, { body: 'loading', pocket: 'loading' });
+    // The liver's bar cannot be measured without the model, so the reader is not told one.
+    expect(text(root, '[aria-live]')).toBe(`The way down. Stop 1 of 4. The liver. Body model. ${liver.caption} Escape goes back to the journey.`);
     await vi.waitFor(() => expect(options).toBeDefined());
     options!.onBodyProgress!(0.42);
     // One note, the way down's own, now that it has the stage.
@@ -735,6 +737,24 @@ describe('the way down from the fork', () => {
     await inside(root);
     expect(body.select).toHaveBeenCalledWith(null);
     expect(body.select.mock.invocationCallOrder[0]).toBeLessThan(body.lookInto.mock.invocationCallOrder[0]);
+  });
+
+  it('puts the organ list away on the way in, so that it is not out when the reader comes back', async () => {
+    const root = await atTheFork();
+    root.querySelector<HTMLButtonElement>('.parts-toggle')!.click();
+    expect(root.querySelector('.parts')?.hasAttribute('data-open')).toBe(true);
+    // From the keyboard the button can be pressed with the list still out.
+    root.querySelector<HTMLButtonElement>('.fork-way')!.click();
+    await inside(root);
+    key('Escape');
+    expect(root.querySelector('.parts')).not.toBeNull();
+    expect(root.querySelector('.parts')?.hasAttribute('data-open')).toBe(false);
+  });
+
+  it('opens on the liver from the fork, whatever stop the address names', async () => {
+    const root = await fromTheFork('?at=2&way=cut');
+    expect(stage(root).dataset.stop).toBe('liver');
+    expect(layers(root).map((layer) => layer.shows)).toEqual([1, 0, 0, 0]);
   });
 
   it('comes back to the fork by the button over the picture, and gives the body model back to the journey', async () => {
@@ -842,6 +862,8 @@ describe('the way down from the fork', () => {
     expect(second.goToStep).toHaveBeenCalledWith(FORK.step);
     expect(second.lookInto.mock.calls.at(-1)!.slice(0, 2)).toEqual(['liver', LIVER.x / FRAMING.liverFills]);
     expect(stage(root).dataset.body).toBe('ready');
+    // The crystal's viewer was not lost, and is not asked for again.
+    expect(mountPocket).toHaveBeenCalledTimes(1);
   });
 });
 
@@ -851,6 +873,8 @@ describe('the way down by keyboard and on a phone', () => {
     const handle = root.querySelector<HTMLElement>('.way-turn')!;
     // It can be reached with Tab, and says what the keys do.
     expect(handle.tabIndex).toBe(0);
+    expect(handle.getAttribute('role')).toBe('group');
+    expect(handle.getAttribute('aria-label')).toBe('The molecule, to turn');
     expect(handle.getAttribute('aria-describedby')).toBe('way-keys');
     expect(text(root, '#way-keys')).toMatch(/arrow keys turn the molecule/);
     const step = Math.PI / 18;
@@ -870,14 +894,26 @@ describe('the way down by keyboard and on a phone', () => {
     expect(pocket.stand).toHaveBeenLastCalledWith(1 / 1.2);
     key('-', handle);
     expect(pocket.stand).toHaveBeenLastCalledWith(1.2);
-    pocket.lookAt.mockClear();
-    key('0', handle);
-    expect(pocket.lookAt).toHaveBeenCalledTimes(1);
-    expect(pocket.lookAt.mock.calls[0][0]).toBeCloseTo(closeup.scene.span_angstrom, 9);
-    expect(pocket.lookAt.mock.calls[0][1]).toBe(1);
+    // The plus sign is on the equals key, and nobody should need Shift to come nearer.
+    key('=', handle);
+    expect(pocket.stand).toHaveBeenLastCalledWith(1 / 1.2);
+    expect(pocket.stand).toHaveBeenCalledTimes(3);
+    for (const name of ['0', 'Home']) {
+      pocket.lookAt.mockClear();
+      key(name, handle);
+      expect(pocket.lookAt, name).toHaveBeenCalledTimes(1);
+      expect(pocket.lookAt.mock.calls[0][0]).toBeCloseTo(closeup.scene.span_angstrom, 9);
+      expect(pocket.lookAt.mock.calls[0][1]).toBe(1);
+    }
     // Any other key is left alone.
     expect(key('a', handle)).toBe(true);
     expect(pocket.turn).toHaveBeenCalledTimes(4);
+    // The crystal's keys are its own only while the picture has the focus: from anywhere else the arrows go from stop to stop.
+    key('ArrowLeft');
+    expect(stage(root).dataset.stop).toBe('membrane');
+    expect(pocket.turn).toHaveBeenCalledTimes(4);
+    key('ArrowRight');
+    expect(stage(root).dataset.stop).toBe('pocket');
 
     // Away from the crystal there is nothing to turn, and the note says what it said before.
     press(root, 'Back');
