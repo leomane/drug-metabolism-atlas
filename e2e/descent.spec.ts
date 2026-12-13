@@ -32,6 +32,8 @@
  *   as it was, with the focus on the button that led down;
  * - the way down is fetched when the journey reaches the fork, and the
  *   molecule viewer when the reader goes down, and neither before;
+ * - a window that changes shape while the camera is on its way in still
+ *   ends with the liver in the picture as it then is;
  * - under reduced motion the camera cuts both ways;
  * - on a phone the way in is in the fork's figure, the way back is in the
  *   title's row, and what in a drawing is to scale waits behind the same
@@ -56,8 +58,12 @@ const CLOSEUP = JOURNEY.enzyme_closeup;
 const SLOW = { timeout: 90_000 };
 /** The lit liver's middle may be this far from the picture's, as a share of the picture's shorter side: its lit rim is not even all round. */
 const OFF_CENTRE = 0.05;
-/** A phone upright, the same phone on its side, and a tablet upright, where the picture is taller than it is wide. */
-const SHAPES = [PHONES[0], SIDEWAYS[0], { name: 'a tablet upright', width: 768, height: 1024 }];
+/** A tablet upright: the words are beside the picture, as in any wide window, and the picture is taller than it is wide. */
+const TABLET = { name: 'a tablet upright', width: 768, height: 1024 };
+/** A phone upright, the same phone on its side, and the tablet. */
+const SHAPES = [PHONES[0], SIDEWAYS[0], TABLET];
+/** The heme's edges after half a turn over the top may be this far from where half a turn sideways says, in pixels: the light falls on it from another side. */
+const HALF_TURN_PX = 12;
 /** How long a check that reads the body's picture more than once may take, where a runner draws it slowly. */
 const LONG = 300_000;
 /** The liver as the fork lights it: its rim wears the teal of the place the body clears a drug. */
@@ -604,7 +610,18 @@ for (const phone of [...PHONES, ...SIDEWAYS]) {
       }
       // What kind of picture this is stays in view.
       await expect(page.locator('.journey-count')).toBeInViewport({ ratio: 1 });
-      if (stop === 'liver') expect(await wayBack(page), 'the way back is in the title’s row, whole, beside the title').toEqual({ whole: true, tall: true, clear: true, above: true });
+      if (stop === 'liver') {
+        expect(await wayBack(page), 'the way back is in the title’s row, whole, beside the title, with more than its pill for a finger').toEqual({
+          whole: true,
+          tall: true,
+          reach: true,
+          clear: true,
+          above: true,
+        });
+        // A step with a longer name gets no more room than the title leaves. Upright there is not room for all of this one.
+        const longer = await wayBackNamed(page, LONGER_NAME);
+        expect(longer, `the way back with a longer name: ${JSON.stringify(longer)}`).toEqual({ onScreen: true, clear: true, cut: upright });
+      }
       if (stop === 'pocket') {
         // The label is read without scrolling or opening anything, picture or no picture yet.
         await expect(page.locator('.pocket-label')).toHaveText(CLOSEUP.honesty_label);
@@ -649,8 +666,10 @@ for (const phone of [...PHONES, ...SIDEWAYS]) {
 
 /**
  * Where the button that goes back to the journey lies on a phone: all of it
- * on the screen with its name not cut short, tall enough for a finger, clear
- * of the title's own words, and above the picture.
+ * on the screen with its name not cut short, tall enough for a finger, with
+ * more to aim at than the pill that is drawn (a touch 6px under the pill is
+ * still a touch on the button), clear of the title's own words, and above
+ * the picture.
  */
 const wayBack = (page: Page) =>
   page.evaluate((least) => {
@@ -661,10 +680,35 @@ const wayBack = (page: Page) =>
     return {
       whole: at.left >= 0 && at.right <= document.documentElement.clientWidth && at.top >= 0 && name.scrollWidth <= name.clientWidth,
       tall: at.height >= least,
+      reach: button.contains(document.elementFromPoint((at.left + at.right) / 2, at.bottom + 6)),
       clear: at.left > title.getBoundingClientRect().right,
       above: at.bottom <= document.querySelector('.way-picture')!.getBoundingClientRect().top + 1,
     };
   }, MIN_TARGET_PX);
+
+/** A longer name than any step of the journey has today, for the button that goes back to it. */
+const LONGER_NAME = 'First pass through the liver';
+
+/**
+ * The same button given another name, as a step with a longer title would
+ * give it: whether it is still all on the screen and clear of the title's
+ * words, and whether the name was cut short to keep it so. (Its label for a
+ * screen reader is not the drawn name, and has all of it.) The button's own
+ * name is put back.
+ */
+const wayBackNamed = (page: Page, longer: string) =>
+  page.evaluate((text) => {
+    const button = document.querySelector<HTMLElement>('.way-leave')!;
+    const name = button.querySelector('span')!;
+    const own = name.textContent;
+    name.textContent = text;
+    const at = button.getBoundingClientRect();
+    const title = document.createRange();
+    title.selectNodeContents(document.querySelector('h1')!);
+    const seen = { onScreen: at.left >= 0 && at.right <= document.documentElement.clientWidth, clear: at.left > title.getBoundingClientRect().right, cut: name.scrollWidth > name.clientWidth };
+    name.textContent = own;
+    return seen;
+  }, longer);
 
 test('keeps every picture to its bar when a phone is turned or a window changes shape', async ({ page }) => {
   test.setTimeout(LONG);
@@ -709,6 +753,21 @@ test('keeps every picture to its bar when a phone is turned or a window changes 
       if (stop === 'liver') expect(offCentre, `on ${SHAPES[shape].name}, the liver is in the middle of the picture`).toBeLessThan(OFF_CENTRE);
       const at = await scale(page);
       expect(at.byBar / at.bySpan, `${stop}: the bar is drawn to the page’s scale`).toBeCloseTo(1, 2);
+      if (stop === 'liver' && SHAPES[shape] === TABLET) {
+        // In a picture this tall the model's arm and flank lie where the words are, and the canvas runs on under them.
+        // It is cut where the words begin, so none of the model shows there. Without the cut a great deal would: the
+        // cut is taken off first, to show that this is a check of something.
+        const [canvas, frame] = [await box(model(page)), await box(picture(page))];
+        const underTheWords = { x: frame.x + frame.width, y: canvas.y, width: canvas.x + canvas.width - (frame.x + frame.width), height: canvas.height };
+        const cut = async (on: boolean) => {
+          await model(page).evaluate((host: HTMLElement, kept) => void (kept ? host.style.removeProperty('mask-image') : host.style.setProperty('mask-image', 'none', 'important')), on);
+          await twoFrames(page);
+        };
+        await cut(false);
+        expect(await ofTheModel(page, underTheWords), 'pixels of the body model under the words, were the canvas not cut there').toBeGreaterThan(5_000);
+        await cut(true);
+        expect(await ofTheModel(page, underTheWords), 'pixels of the body model under the words').toBe(0);
+      }
     }
     if (stop !== 'pocket') await next(page).click();
   }
@@ -899,6 +958,60 @@ test('goes down from the fork in the journey’s own stage, and comes back to th
   expect(errors).toEqual([]);
 });
 
+test('ends on the liver, in the picture as it then is, when the window changes shape while the camera is on its way in', async ({ page }) => {
+  test.setTimeout(LONG);
+  // The page's own frames can be held back from here, so that the window is sure to have changed before the camera
+  // takes its first step, on any machine. The browser goes on laying the page out and drawing it meanwhile.
+  await page.addInitScript(() => {
+    const ask = window.requestAnimationFrame.bind(window);
+    const waiting: FrameRequestCallback[] = [];
+    const frames = {
+      held: false,
+      release() {
+        frames.held = false;
+        for (const callback of waiting.splice(0)) ask(callback);
+      },
+    };
+    Object.assign(window, { __frames: frames });
+    // A held frame has no number to cancel it by. Nothing here cancels one: the stops are cut between, and the reader stays on the liver.
+    window.requestAnimationFrame = (callback) => (frames.held ? (waiting.push(callback), 0) : ask(callback));
+  });
+  const frames = (held: boolean) =>
+    page.evaluate((hold) => {
+      const own = (window as unknown as { __frames: { held: boolean; release: () => void } }).__frames;
+      if (hold) own.held = true;
+      else own.release();
+    }, held);
+  const { errors } = await openAtTheFork(page, '?way=cut');
+  await viewsSince(page);
+
+  await frames(true);
+  await page.locator('.fork-way').evaluate((button: HTMLElement) => button.click());
+  await expect(stage(page)).toHaveAttribute('data-stop', 'liver');
+  await expect(model(page), 'the camera has been sent on its way').toHaveAttribute('data-view', 'moving');
+  const [wide, first] = [await box(model(page)), await box(picture(page))];
+  await page.setViewportSize(TABLET);
+  await expect.poll(async () => ((now) => now.width !== first.width || now.height !== first.height)(await box(picture(page))), { message: 'the page has been laid out again' }).toBe(true);
+  const [canvas, frame] = [await box(model(page)), await box(picture(page))];
+  // Where the liver's middle has to be drawn on the canvas has moved, and the scale has changed: the camera has both to follow.
+  expect(Math.abs(frame.width / 2 - canvas.width / 2 - (first.width / 2 - wide.width / 2)), 'the picture’s middle has moved on the canvas').toBeGreaterThan(20);
+  expect(Math.min(frame.width, frame.height) / Math.min(first.width, first.height), 'and its shorter side is not what it was').toBeLessThan(0.95);
+  await frames(false);
+
+  await expect(model(page)).toHaveAttribute('data-view', 'held', SLOW);
+  const down = await viewsSince(page);
+  expect(down.map((seen) => seen.view), 'the camera travels in, and is then held').toEqual(['moving', 'held']);
+  const liver = Number(await stage(page).getAttribute('data-liver'));
+  let seen!: Awaited<ReturnType<typeof liverByTheBar>>;
+  await expect.poll(async () => (seen = await liverByTheBar(page)).metres / liver, { ...SLOW, message: 'the lit liver is in the picture' }).toBeGreaterThan(0.95);
+  const told = `the liver where the camera came to rest: ${JSON.stringify({ ...seen, liver, frame, first })}`;
+  expect(seen.metres / liver, told).toBeLessThan(1.12);
+  expect(seen.offCentre, told).toBeLessThan(OFF_CENTRE);
+  const at = await scale(page);
+  expect(at.byBar / at.bySpan, 'the bar is drawn to the page’s scale').toBeCloseTo(1, 2);
+  expect(errors).toEqual([]);
+});
+
 for (const phone of [PHONES[0], SIDEWAYS[0]]) {
   const upright = phone.height > phone.width;
   test(`on ${phone.name} ${upright ? 'upright' : 'on its side'}, goes down from the fork’s figure and back, with what is to scale ${upright ? 'one tap away' : 'in the sheet'}`, async ({ page }) => {
@@ -931,7 +1044,7 @@ for (const phone of [PHONES[0], SIDEWAYS[0]]) {
       expect(frame.x + frame.width, 'the picture ends before the words').toBeLessThanOrEqual(words.x + 1);
     }
     expect(await pageFits(page), 'nothing scrolls but the sheet’s own words').toBe(true);
-    expect(await wayBack(page), 'the way back is in the title’s row, whole, beside the title').toEqual({ whole: true, tall: true, clear: true, above: true });
+    expect(await wayBack(page), 'the way back is in the title’s row, whole, beside the title').toEqual({ whole: true, tall: true, reach: true, clear: true, above: true });
     const liver = Number(await stage(page).getAttribute('data-liver'));
     let seen!: Awaited<ReturnType<typeof liverByTheBar>>;
     await expect.poll(async () => (seen = await liverByTheBar(page)).lit.count, { ...SLOW, message: 'the lit liver is in the picture' }).toBeGreaterThan(1_000);
@@ -1039,6 +1152,23 @@ test('turns the crystal from the keyboard, takes it further and nearer, and puts
   await expect.poll(() => spanInAngstrom(page), { ...SLOW, message: '0 puts the view back' }).toBeCloseTo(own, 1);
   const reset = await still(page, TEAL, 500);
   expect(samePlace(opening, reset), `and the crystal as it opened: ${JSON.stringify({ opening, reset })}`).toBe(true);
+  // Eighteen presses of an arrow are half a turn. Sideways, that is the far side of the heme, the right way up. Over
+  // the top, it is the far side upside down: the same picture turned about its middle. (A turn that moved the camera
+  // and left its upright where it was would draw the two alike.) The light falls from the other side, so the heme's
+  // edges are compared and not its count.
+  for (let press = 0; press < 18; press += 1) await page.keyboard.press('ArrowRight');
+  const behind = await still(page, TEAL, 500);
+  await page.keyboard.press('0');
+  for (let press = 0; press < 18; press += 1) await page.keyboard.press('ArrowUp');
+  const over = await still(page, TEAL, 500);
+  const shown = await box(picture(page));
+  const about = { left: shown.width - 1 - behind.right, right: shown.width - 1 - behind.left, top: shown.height - 1 - behind.bottom, bottom: shown.height - 1 - behind.top };
+  const told = `the heme half a turn over the top, and where half a turn sideways puts it when that picture is turned about its middle: ${JSON.stringify({ over, about, behind })}`;
+  for (const side of ['left', 'right', 'top', 'bottom'] as const) expect(Math.abs(over[side] - about[side]), told).toBeLessThanOrEqual(HALF_TURN_PX);
+  expect(Math.abs(over.top - behind.top), `and the two are far from alike: ${JSON.stringify({ over, behind })}`).toBeGreaterThan(5 * HALF_TURN_PX);
+  await page.keyboard.press('0');
+  const righted = await still(page, TEAL, 500);
+  expect(samePlace(opening, righted), `0 puts the crystal back from there too: ${JSON.stringify({ opening, righted })}`).toBe(true);
   // Neither key goes on for ever. The view stops closing in at 6 Å across, and stops drawing back with the whole chain small in the picture.
   for (let press = 0; press < 12; press += 1) await page.keyboard.press('+');
   await expect.poll(() => spanInAngstrom(page), { ...SLOW, message: 'the view stops closing in' }).toBeCloseTo(6, 1);
@@ -1051,6 +1181,20 @@ test('turns the crystal from the keyboard, takes it further and nearer, and puts
   // All of that was the crystal's: the arrows did not go from stop to stop.
   await expect(stage(page)).toHaveAttribute('data-stop', 'pocket');
   await expect(turner).toBeFocused();
+
+  // In a picture taller than it is wide the view is measured across its width, and a press is still a fifth.
+  await page.keyboard.press('0');
+  await expect.poll(() => spanInAngstrom(page), { ...SLOW, message: '0 puts the view back from its limit' }).toBeCloseTo(own, 1);
+  await page.setViewportSize(TABLET);
+  await crystalFillsItsBox(page);
+  await expect.poll(() => spanInAngstrom(page), { ...SLOW, message: 'in the tall picture the crystal is at the scene’s own view' }).toBeCloseTo(own, 1);
+  const tall = await box(picture(page));
+  expect(tall.height, 'the picture is taller than it is wide').toBeGreaterThan(tall.width * 1.5);
+  await turner.focus();
+  await page.keyboard.press('-');
+  await expect.poll(() => spanInAngstrom(page), { ...SLOW, message: 'the minus key takes the crystal a fifth further in a tall picture too' }).toBeCloseTo(own * 1.2, 1);
+  const tallFurther = await scale(page);
+  expect(tallFurther.byBar / tallFurther.bySpan, 'the bar is drawn to what Mol* shows').toBeCloseTo(1, 2);
 
   // With the focus on the words, the arrows are the way down's again.
   await page.locator('.way .journey').focus();

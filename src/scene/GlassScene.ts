@@ -352,10 +352,11 @@ export class GlassScene {
    *
    * The picture is the whole canvas unless `within` names a box on the page
    * that lies over part of it: the part is then held in the middle of that
-   * box, at that box's scale, and the canvas keeps its size. With `ease` the
-   * camera travels to the first view asked for, and back home when the view
-   * is let go, as it does to a selected organ. Otherwise it cuts, as it
-   * always does where the browser asks for reduced motion.
+   * box, at that box's scale, and the canvas keeps its size. The box is read
+   * when the view is asked for, so ask again when the box changes. With
+   * `ease` the camera travels to the first view asked for, and back home
+   * when the view is let go, as it does to a selected organ. Otherwise it
+   * cuts, as it always does where the browser asks for reduced motion.
    *
    * While the view is held the camera is the caller's: nothing turns, no
    * part answers the pointer, and each new span is shown at once. The part
@@ -558,10 +559,8 @@ export class GlassScene {
     this.camera.updateProjectionMatrix();
     this.controls.maxDistance = fitDistance(this.bodySize, FOV_DEG, this.camera.aspect, FULL_BODY_MARGIN);
     this.controls.rotateSpeed = rotateSpeedFor(height); // a swipe turns the body no further on a phone's short stage
-    // A held view keeps its scale, and at home the torso stays framed, as the stage changes shape.
-    if (this.held) {
-      if (!this.tween) this.holdView(); // a camera on its way in reads the new shape by itself
-    } else if (this.atHome && !this.tween) {
+    // At home the torso stays framed as the stage changes shape. A held view is its caller's to ask for again: see lookInto().
+    if (this.atHome && !this.tween) {
       const orbit = this.currentOrbit();
       this.placeCamera(this.torso.getCenter(new Vector3()), { ...orbit, radius: this.homeRadius() });
     }
@@ -649,8 +648,7 @@ export class GlassScene {
   /**
    * Where a held view puts the camera: in front of its part, as far back as
    * its span needs in its box, with the view slid so that the part is in the
-   * box's middle. Measured on the page each time, since the box moves when
-   * the window changes shape.
+   * box's middle. Measured on the page each time it is asked for.
    */
   private heldView({ span, within }: NonNullable<GlassScene['held']>): { orbit: Orbit; shift: Shift } {
     const canvas = this.host.getBoundingClientRect();

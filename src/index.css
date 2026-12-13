@@ -851,10 +851,9 @@ button {
   mask-composite: intersect;
 }
 
-/* On the way down the camera is not the reader's, so the body's picture does not answer the pointer. */
+/* The pointer never reaches the body's picture there: the way down's own layer (.way) lies over all of it. */
 .stage[data-inside] > .stage-canvas {
   --edge: var(--words);
-  pointer-events: none;
 }
 
 /* Mol* gives its canvas the size of this box, and again whenever the window changes. */
