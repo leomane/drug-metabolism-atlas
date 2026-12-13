@@ -1,10 +1,17 @@
-import { createEffect, createMemo, createSignal, For, on, onCleanup, onMount, Show } from 'solid-js';
+import { type Component, createEffect, createMemo, createSignal, For, on, onCleanup, onMount, Show } from 'solid-js';
+import { Dynamic } from 'solid-js/web';
 import type { Backend, FrameStats, GlassScene, JourneyState, PartSummary } from './GlassScene';
 import { AGENT_LABEL, PACE_NOTE, journeySteps } from '../journey/steps';
+import type { WayDownProps } from '../waydown/WayDownView';
 import AnatomyCredit from './AnatomyCredit';
 import ForkView from './ForkView';
+import { TOGGLE } from './sheetToggle';
 
 const STEPS = journeySteps();
+/** The step where the dose splits. The way down to the enzyme leaves from it, and comes back to it. */
+const FORK = STEPS.find((candidate) => candidate.fork)!;
+/** What the way down reads in the address, and what is taken out of it when the reader goes back to the journey. */
+const WAY_DOWN_WORDS = ['descent', 'at', 'way'];
 /** Shown in place of the pace note when the browser asks for reduced motion. */
 const REDUCED_NOTE = 'Your browser asks for reduced motion, so nothing moves on its own. Each step shows where the dose ends up.';
 
@@ -17,16 +24,6 @@ const LIST_GROUPS = [
   { kind: 'organ', title: 'Organs' },
   { kind: 'vessel', title: 'Vessels' },
 ] as const;
-
-/**
- * The button that opens and closes a step's extra matter on a phone, where
- * the sheet starts closed so the model shows. On the fork that matter is the
- * figure, and closing it is how to see the body again.
- */
-const TOGGLE = {
-  notes: { closed: 'Notes', open: 'Hide notes' },
-  fork: { closed: 'Figure', open: 'See the body' },
-} as const;
 
 /** The hover label sits this far right of and below the pointer, in CSS pixels. */
 const TIP_OFFSET = 14;
@@ -82,10 +79,19 @@ function statsLines(stats: FrameStats): string[] {
  * this component keeps one state for the sheet and one for the list, and
  * the arrangement that needs neither ignores it.
  *
+ * At the fork, the branch that makes morphine has a way down to the enzyme
+ * that makes it (src/waydown). It takes the journey's place on this stage:
+ * the organ list and the step's panel leave, the body model stays and moves
+ * in on its liver, and the way down's own words and pictures stand where the
+ * journey's were. Leaving it puts everything back as it was at the fork. The
+ * way down is fetched when the journey reaches the fork, not before, and
+ * adding ?descent to the address opens the atlas inside it.
+ *
  * The stage says what state the scene is in, for a stylesheet or a check to
  * read: which renderer drew it, whether the body is in, which part is
- * selected, and whether the dose is still travelling the step's stretch or
- * has arrived (data-dose).
+ * selected, whether the dose is still travelling the step's stretch or has
+ * arrived (data-dose), and whether the reader is on the way down
+ * (data-inside).
  *
  * Add ?stats to the URL for an overlay with frame rate, draw calls and
  * triangles (in any build, so it works on a deployed preview too).
@@ -113,6 +119,20 @@ export default function SceneView() {
   const [opened, setOpened] = createSignal<boolean | null>(null);
   /** Whether the organ list is out, where it is put away behind a button (a phone). */
   const [listOpen, setListOpen] = createSignal(false);
+
+  /** Whether the reader is on the way down, or has asked for it: the journey's own panel and list are then off the stage. */
+  const [inside, setInside] = createSignal(params.has('descent'));
+  /** Whether they got there from the fork, with the body on screen, and not by the address. */
+  const [arriving, setArriving] = createSignal(false);
+  /** The way down's view, once it has been fetched. */
+  const [wayDown, setWayDown] = createSignal<Component<WayDownProps>>();
+  /** The scene whose body is in: what the way down borrows. */
+  const [live, setLive] = createSignal<GlassScene>();
+  /** How strongly the body's picture shows. The way down fades it out as its own pictures come in. */
+  const [bodyShows, setBodyShows] = createSignal(1);
+
+  /** Whether the way down has the stage. Until it has been fetched, the notes about the body loading are still the journey's to show. */
+  const down = () => inside() && wayDown() !== undefined;
 
   const labelOf = (id: string | null) => parts().find((part) => part.id === id)?.label;
   const selectedLabel = createMemo(() => labelOf(selected()));
@@ -155,6 +175,7 @@ export default function SceneView() {
         onLost: (backend) => {
           scene?.dispose();
           scene = undefined;
+          setLive(undefined);
           setSelected(null);
           setHovered(null);
           if (backend === 'webgpu' && !unmounted) void start(true);
@@ -173,6 +194,9 @@ export default function SceneView() {
           if (scene !== created) return;
           setParts(list);
           setBody('ready');
+          // A reader who is on the way down already, by the address, starts from the fork as one who pressed its button does.
+          if (inside()) created.goToStep(FORK.step);
+          setLive(created);
         },
         (error: unknown) => {
           if (scene !== created) return; // disposed or replaced while loading
@@ -201,7 +225,50 @@ export default function SceneView() {
     else scene?.playJourney();
   }
 
+  function fetchWayDown(): Promise<void> {
+    return import('../waydown/WayDownView').then((module) => void setWayDown(() => module.default));
+  }
+
+  /** Leave the journey at the fork for the way down to the enzyme. Nothing leaves the stage until the way down is there to take its place. */
+  function enter(): void {
+    fetchWayDown().then(
+      () => {
+        if (inside()) return;
+        closeList();
+        // Nothing is selected on the way down, and nothing plays behind it.
+        if (selected() !== null) scene?.select(null);
+        scene?.pauseJourney();
+        setArriving(true);
+        setInside(true);
+      },
+      (error: unknown) => {
+        console.error('The way down could not be fetched:', error);
+        setAnnouncement('The way down could not be loaded. The journey is as it was.');
+      },
+    );
+  }
+
+  /** Come back to the journey, where the reader left it. */
+  function leave(): void {
+    if (!inside()) return;
+    setInside(false);
+    // A reload should open what is on screen, so the address stops asking for the way down.
+    const address = new URL(window.location.href);
+    if (WAY_DOWN_WORDS.some((word) => address.searchParams.has(word))) {
+      for (const word of WAY_DOWN_WORDS) address.searchParams.delete(word);
+      window.history.replaceState(window.history.state, '', address);
+    }
+    setAnnouncement(`Back on the journey. Step ${FORK.step} of ${STEPS.length}. ${FORK.title}. ${FORK.caption}`);
+    // The focus goes back to the button that led down, or, where the figure it is in has been put away, to the button that opens the figure.
+    for (const back of ['.fork-way', '.journey-toggle']) {
+      const button = stage.querySelector<HTMLElement>(back);
+      button?.focus();
+      if (button && document.activeElement === button) break;
+    }
+  }
+
   function onKeyDown(event: KeyboardEvent): void {
+    if (inside()) return; // the keys are the way down's
     if (event.key === 'Escape') {
       if (listOpen()) closeList();
       else scene?.select(null);
@@ -233,6 +300,17 @@ export default function SceneView() {
     setTip({ x: event.clientX - rect.left + TIP_OFFSET, y: event.clientY - rect.top + TIP_OFFSET });
   }
 
+  // The way down is a small file, fetched once the reader is where it can be asked for. What it shows at its last stop is the large one, and that waits to be asked for.
+  createEffect(() => {
+    if (!step()?.fork && !inside()) return;
+    fetchWayDown().catch((error: unknown) => {
+      // Asked for by the address and not to be had: the journey is shown instead. From the fork, the button says so when it is pressed.
+      if (!inside()) return;
+      console.error('The way down could not be fetched:', error);
+      setInside(false);
+    });
+  });
+
   onMount(() => {
     window.addEventListener('keydown', onKeyDown);
     window.addEventListener('pointerdown', onPress);
@@ -255,24 +333,42 @@ export default function SceneView() {
       data-body={typeof body() === 'number' ? 'loading' : body()}
       data-selected={selected() ?? undefined}
       data-dose={journey() ? (journey()?.arrived ? 'arrived' : 'travelling') : undefined}
+      data-inside={inside() ? '' : undefined}
     >
+      {/* On the way down the picture is described by the way down, stop by stop. */}
       <div
         class="stage-canvas"
         ref={host}
         role="img"
         aria-label="A glass model of the human body, with the path of the dose drawn through it. Use the list of organs and vessels to explore it."
+        aria-hidden={inside() ? 'true' : undefined}
+        style={{ opacity: bodyShows(), visibility: bodyShows() > 0 ? 'visible' : 'hidden' }}
         onPointerMove={followPointer}
       />
-      <Show when={status() === 'unavailable'}>
+      <Show when={!down() && status() === 'unavailable'}>
         <p class="stage-note">The 3D view needs WebGPU or WebGL 2.</p>
       </Show>
-      <Show when={status() !== 'unavailable' && typeof body() === 'number'}>
+      <Show when={!down() && status() !== 'unavailable' && typeof body() === 'number'}>
         <p class="stage-note" role="status">Loading anatomy… {Math.round((body() as number) * 100)}%</p>
       </Show>
-      <Show when={status() !== 'unavailable' && body() === 'failed'}>
+      <Show when={!down() && status() !== 'unavailable' && body() === 'failed'}>
         <p class="stage-note" role="alert">The anatomy model didn't load. Reload the page to try again.</p>
       </Show>
-      <Show when={parts().length > 0}>
+      <Show when={inside() && wayDown()}>
+        {(view) => (
+          <Dynamic
+            component={view()}
+            body={live()}
+            bodyState={status() === 'unavailable' || body() === 'failed' ? 'unavailable' : live() ? 'ready' : 'loading'}
+            bodyLoaded={typeof body() === 'number' ? (body() as number) : 1}
+            arriving={arriving()}
+            onBody={setBodyShows}
+            announce={setAnnouncement}
+            onLeave={leave}
+          />
+        )}
+      </Show>
+      <Show when={!inside() && parts().length > 0}>
         <button
           type="button"
           class="parts-toggle"
@@ -329,7 +425,7 @@ export default function SceneView() {
           Drag to turn · Scroll to zoom · Click an organ
         </p>
       </Show>
-      <Show when={step()}>
+      <Show when={inside() ? undefined : step()}>
         {(current) => (
           <aside class="journey" aria-label="The journey, step by step" data-open={open() ? '' : undefined}>
             <ol class="journey-rail" style={{ '--spent': spent() }}>
@@ -374,7 +470,7 @@ export default function SceneView() {
                 <Show when={current().partNote}>{(note) => <p class="journey-note">{note()}</p>}</Show>
                 <Show when={current().agentNote}>{(note) => <p class="journey-note">{note()}</p>}</Show>
                 <Show when={current().fork}>
-                  <ForkView />
+                  <ForkView onWayDown={enter} />
                 </Show>
               </div>
               <p class="journey-sources">
@@ -408,14 +504,14 @@ export default function SceneView() {
           </aside>
         )}
       </Show>
-      <Show when={labelOf(hovered())}>
+      <Show when={inside() ? undefined : labelOf(hovered())}>
         {(label) => (
           <div class="stage-tip" style={{ transform: `translate(${tip().x}px, ${tip().y}px)` }} aria-hidden="true">
             {label()}
           </div>
         )}
       </Show>
-      <Show when={status() !== 'unavailable'}>
+      <Show when={!inside() && status() !== 'unavailable'}>
         <AnatomyCredit />
       </Show>
       <p class="sr-only" aria-live="polite">

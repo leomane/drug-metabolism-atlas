@@ -1,6 +1,7 @@
 import { createSignal, For, Show } from 'solid-js';
 import { CODEINE } from '../journey/journey';
 import { HATCH_NOTE, forkBands, heroChange, structureUrl } from '../journey/fork';
+import { WAY_DOWN } from '../waydown/waydown';
 
 const BANDS = forkBands();
 const VARIATION = CODEINE.variation;
@@ -34,8 +35,13 @@ const BAR_LABEL = `What one oral dose of codeine becomes in the liver, drawn to 
  * The CYP2D6 aside sits under the bar, as the data file asks: a person's
  * genotype moves the morphine band, but it is not a branch of its own. The
  * sources for all of it are cited once, by the panel around this view.
+ *
+ * The branch that makes morphine also carries the way down to the enzyme
+ * that makes it (src/waydown), where the page around this view can take the
+ * reader there: a button that names the way and its stops, in the data
+ * file's words.
  */
-export default function ForkView() {
+export default function ForkView(props: { onWayDown?: () => void }) {
   /** The band whose row in the key is under the pointer; the others step back, in the bar and in the key. */
   const [lit, setLit] = createSignal<string | null>(null);
   const dim = (id: string) => (lit() !== null && lit() !== id ? '' : undefined);
@@ -118,6 +124,14 @@ export default function ForkView() {
                   )}
                 </Show>
                 <span class="fork-why">{band.why}</span>
+                <Show when={band.id === WAY_DOWN.fromBranch && props.onWayDown}>
+                  {(go) => (
+                    <button type="button" class="fork-way" onClick={() => go()()}>
+                      <span class="fork-way-title">{WAY_DOWN.title}</span>
+                      <span class="fork-way-stops">{WAY_DOWN.stops.map((stop) => stop.title).join(' › ')}</span>
+                    </button>
+                  )}
+                </Show>
               </li>
             )}
           </For>

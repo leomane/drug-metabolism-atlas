@@ -3,13 +3,14 @@ import { render } from 'solid-js/web';
 import App from '../App';
 import { mountPocket } from '../closeup/PocketScene';
 import { CODEINE } from '../journey/journey';
-import { GlassScene } from '../scene/GlassScene';
-import WayDownView from './WayDownView';
+import { GlassScene, type GlassSceneOptions, type PartSummary } from '../scene/GlassScene';
 import { shotAt, travelSeconds } from './course';
 import { cellShape, membraneShape } from './drawings';
 import { FRAMING, SUNK, WAY_DOWN, courseOf } from './waydown';
 
-// jsdom has no GPU: both pictures that need one are replaced, and each test says what loading them does.
+// The way down is part of the journey's own view, so every test here mounts the whole app: at ?descent, which opens
+// it inside, or on the journey, from whose fork the reader goes down. jsdom has no GPU: both pictures that need one
+// are replaced, and each test says what loading them does.
 vi.mock('../scene/GlassScene', () => ({ GlassScene: { create: vi.fn() } }));
 vi.mock('../closeup/PocketScene', () => ({ mountPocket: vi.fn() }));
 
@@ -20,9 +21,33 @@ const COURSE = courseOf(WAY_DOWN, LIVER.x);
 const WIDE = { width: 900, height: 600 };
 let BOX = WIDE;
 
-const body = { backend: 'webgl2', bodyLoaded: Promise.resolve([]), goToStep: vi.fn(), partSize: vi.fn(() => LIVER), lookInto: vi.fn(), rest: vi.fn(), dispose: vi.fn() };
+const PARTS: PartSummary[] = [{ id: 'liver', label: 'Liver', kind: 'organ', hue: '#f5c451' }];
+const body = {
+  backend: 'webgl2',
+  bodyLoaded: Promise.resolve(PARTS),
+  goToStep: vi.fn(),
+  partSize: vi.fn(() => LIVER),
+  lookInto: vi.fn(),
+  rest: vi.fn(),
+  select: vi.fn(),
+  highlight: vi.fn(),
+  playJourney: vi.fn(),
+  pauseJourney: vi.fn(),
+  restartJourney: vi.fn(),
+  dispose: vi.fn(),
+};
 const unwatch = vi.fn();
-const pocket = { lookAt: vi.fn(), span: vi.fn(() => 34.16), onDraw: vi.fn<(listener: () => void) => () => void>(() => unwatch), dispose: vi.fn() };
+const pocket = {
+  lookAt: vi.fn(),
+  span: vi.fn(() => 34.16),
+  onDraw: vi.fn<(listener: () => void) => () => void>(() => unwatch),
+  turn: vi.fn(),
+  stand: vi.fn(),
+  dispose: vi.fn(),
+};
+/** What the app gave the body model when it last asked for one: how the model tells the app where the journey is. */
+let given: GlassSceneOptions = {};
+const FORK = CODEINE.route.find((step) => step.fork)!;
 
 /** The browser's wish for reduced motion, which a test can set and change. */
 const motion = { matches: false, heard: new Set<() => void>() };
@@ -67,7 +92,10 @@ beforeEach(() => {
       return this.classList.contains('way-picture') ? BOX[across] : 0;
     });
   }
-  vi.mocked(GlassScene.create).mockResolvedValue(body as never);
+  vi.mocked(GlassScene.create).mockImplementation(async (_host, options) => {
+    given = options ?? {};
+    return body as never;
+  });
   vi.mocked(mountPocket).mockResolvedValue(pocket);
 });
 
@@ -81,18 +109,45 @@ afterEach(() => {
   window.history.replaceState({}, '', '/');
 });
 
-/** Open the way down at an address, and wait for both pictures unless told that one never comes. */
-async function open(search = '?descent&way=cut', waitFor: { body?: string; pocket?: string } = {}): Promise<HTMLElement> {
+/** Show the app at an address. */
+function show(search: string): HTMLElement {
   window.history.replaceState({}, '', `/${search}`);
   const root = document.createElement('div');
   document.body.append(root);
-  unmount = render(() => <WayDownView />, root);
+  unmount = render(() => <App />, root);
+  return root;
+}
+
+/** Wait for the way down to be on the stage, with both pictures unless told that one never comes. */
+async function inside(root: HTMLElement, waitFor: { body?: string; pocket?: string } = {}): Promise<HTMLElement> {
   await vi.waitFor(() => {
+    expect(stage(root)).not.toBeNull();
     expect(stage(root).dataset.body).toBe(waitFor.body ?? 'ready');
     expect(stage(root).dataset.pocket).toBe(waitFor.pocket ?? 'ready');
   });
   return root;
 }
+
+/** Open the way down by its address. */
+const open = (search = '?descent&way=cut', waitFor: { body?: string; pocket?: string } = {}) => inside(show(search), waitFor);
+
+/** Open the journey and bring it to the fork, with the dose there, as the body model would report it. */
+async function atTheFork(search = ''): Promise<HTMLElement> {
+  const root = show(search);
+  await vi.waitFor(() => expect(root.querySelector('.stage')?.getAttribute('data-body')).toBe('ready'));
+  given.onJourney?.({ step: FORK.step, playing: false, arrived: true, ended: false, reducedMotion: motion.matches });
+  await vi.waitFor(() => expect(root.querySelector('.fork-way')).not.toBeNull());
+  return root;
+}
+
+/** Go down from the fork, by its button. */
+async function fromTheFork(search = ''): Promise<HTMLElement> {
+  const root = await atTheFork(search);
+  root.querySelector<HTMLButtonElement>('.fork-way')!.click();
+  return inside(root);
+}
+
+const key = (name: string, target: EventTarget = window) => target.dispatchEvent(new KeyboardEvent('keydown', { key: name, bubbles: true, cancelable: true }));
 
 /** Run the animation frames asked for so far, as if the clock stood at `time` milliseconds. */
 function frame(time: number): void {
@@ -104,8 +159,14 @@ function frame(time: number): void {
 const stage = (root: HTMLElement) => root.querySelector<HTMLElement>('.way')!;
 const text = (root: HTMLElement, selector: string) => root.querySelector(selector)?.textContent?.trim();
 const press = (root: HTMLElement, name: string) => [...root.querySelectorAll('button')].find((button) => button.textContent?.trim() === name)!.click();
+/** The four pictures, in the order of the stops: the body model in the journey's own canvas, then the way down's three. */
 const layers = (root: HTMLElement) =>
-  [...root.querySelectorAll<HTMLElement>('.way-layer')].map((layer) => ({ shows: Number(layer.style.opacity), visible: layer.style.visibility === 'visible' }));
+  [root.querySelector<HTMLElement>('.stage > .stage-canvas')!, ...root.querySelectorAll<HTMLElement>('.way-layer')].map((layer) => ({
+    shows: Number(layer.style.opacity),
+    visible: layer.style.visibility === 'visible',
+  }));
+/** The view the body model was last asked for. */
+const looked = () => body.lookInto.mock.calls.at(-1) as [string | null, number, { within?: HTMLElement; ease?: boolean }];
 const [liver, cell, membrane] = CODEINE.way_down.stops;
 const closeup = CODEINE.enzyme_closeup;
 /** Where on the way the view is a given number of metres wide, between one stop and the next. */
@@ -135,8 +196,9 @@ describe('the way down', () => {
     expect(body.goToStep).toHaveBeenCalledWith(CODEINE.route.find((step) => step.fork)!.step);
     expect(body.partSize).toHaveBeenCalledWith('liver');
     expect(stage(root).dataset.liver).toBe('0.2000');
-    // The larger of the liver's width and height takes the framing's share of the picture's shorter side.
-    expect(body.lookInto).toHaveBeenLastCalledWith('liver', LIVER.x / FRAMING.liverFills);
+    // The larger of the liver's width and height takes the framing's share of the shorter side of the way down's picture,
+    // which is the box the body is asked to hold the liver in. By the address it is there at once.
+    expect(looked()).toEqual(['liver', LIVER.x / FRAMING.liverFills, { within: root.querySelector('.way-picture'), ease: false }]);
     expect(body.rest).toHaveBeenLastCalledWith(false);
     expect(pocket.lookAt).not.toHaveBeenCalled();
   });
@@ -145,7 +207,7 @@ describe('the way down', () => {
     body.partSize.mockReturnValueOnce({ x: 0.15, y: 0.22, z: 0.1 });
     const root = await open();
     expect(stage(root).dataset.liver).toBe('0.2200');
-    expect(body.lookInto).toHaveBeenLastCalledWith('liver', 0.22 / FRAMING.liverFills);
+    expect(looked().slice(0, 2)).toEqual(['liver', 0.22 / FRAMING.liverFills]);
   });
 
   it('opens where the address asks, and on the nearest stop when it asks for somewhere off the way', async () => {
@@ -285,8 +347,9 @@ describe('the way down', () => {
   });
 
   it('says where the reader has got to, with the stop’s words and its scale', async () => {
-    const root = await open();
-    expect(text(root, '[aria-live]')).toBe('');
+    const root = await fromTheFork('?way=cut');
+    // On arriving: what this is, the first stop, and the way out.
+    expect(text(root, '[aria-live]')).toBe(`The way down. Stop 1 of 4. The liver. Body model. ${liver.caption} The scale bar stands for 5 centimetres. Escape goes back to the journey.`);
     press(root, 'Next');
     expect(text(root, '[aria-live]')).toBe(`Stop 2 of 4. One liver cell. Drawing. ${cell.caption} ${cell.to_scale} The scale bar stands for 5 micrometres.`);
     press(root, 'Next');
@@ -298,7 +361,6 @@ describe('the way down', () => {
 
   it('takes the arrow keys and the rail, and leaves a focused button its own keys', async () => {
     const root = await open();
-    const key = (name: string, target: EventTarget = window) => target.dispatchEvent(new KeyboardEvent('keydown', { key: name, bubbles: true }));
     key('ArrowRight');
     expect(stage(root).dataset.stop).toBe('cell');
     key('ArrowLeft');
@@ -577,9 +639,15 @@ describe('the way down when a picture cannot be drawn', () => {
       options = given;
       return { ...body, bodyLoaded: new Promise(() => {}) } as never;
     });
-    const root = await open('?descent&way=cut', { body: 'loading', pocket: 'loading' });
+    const root = show('?descent&way=cut');
+    // From the first moment, before the way down itself has been fetched: until then the note is the journey's to show.
+    expect(root.querySelector('.way')).toBeNull();
+    expect(text(root, '.stage-note')).toBe('Loading anatomy… 0%');
+    await inside(root, { body: 'loading', pocket: 'loading' });
     await vi.waitFor(() => expect(options).toBeDefined());
     options!.onBodyProgress!(0.42);
+    // One note, the way down's own, now that it has the stage.
+    expect(root.querySelectorAll('.stage-note')).toHaveLength(1);
     expect(text(root, '.stage-note')).toBe('Loading anatomy… 42%');
     expect(root.querySelector('.stage-note')?.getAttribute('role')).toBe('status');
     expect(root.querySelector('.way-bar')).toBeNull();
@@ -606,8 +674,256 @@ describe('the way down when a picture cannot be drawn', () => {
   });
 });
 
+describe('the way down from the fork', () => {
+  it('is offered on the branch that makes morphine, in the data file’s words, and on no other step', async () => {
+    const root = await atTheFork();
+    const offered = [...root.querySelectorAll<HTMLButtonElement>('.fork-way')];
+    expect(offered).toHaveLength(1);
+    // It is on the row of the branch the data file names, which is the one drawn in coral.
+    const row = offered[0].closest('li')!;
+    const rows = [...root.querySelectorAll('.fork-keys li')];
+    expect(rows.indexOf(row)).toBe(CODEINE.fork.branches.findIndex((branch) => branch.id === CODEINE.way_down.from_branch));
+    expect(row.querySelector('.fork-product')?.textContent).toBe('Morphine');
+    expect(row.dataset.display).toBe('highlight');
+    // It says what it is and where it leads, and says nothing the data file does not.
+    expect(text(root, '.fork-way-title')).toBe(CODEINE.way_down.title);
+    expect(text(root, '.fork-way-stops')).toBe([liver.title, cell.title, membrane.title, closeup.title].join(' › '));
+    expect(offered[0].textContent).toBe(`${CODEINE.way_down.title}${text(root, '.fork-way-stops')}`);
+    // Nothing of the way down is on the stage yet, and no other step offers it.
+    expect(root.querySelector('.way')).toBeNull();
+    expect(mountPocket).not.toHaveBeenCalled();
+    given.onJourney?.({ step: FORK.step - 1, playing: false, arrived: true, ended: false, reducedMotion: false });
+    expect(root.querySelector('.fork-way')).toBeNull();
+  });
+
+  it('takes the journey’s place on the journey’s stage: the same body model stays, and the list and the step make way', async () => {
+    const root = await atTheFork();
+    const canvas = root.querySelector('.stage > .stage-canvas')!;
+    expect(root.querySelector('.parts')).not.toBeNull();
+    expect(canvas.hasAttribute('aria-hidden')).toBe(false);
+    root.querySelector<HTMLButtonElement>('.fork-way')!.click();
+    await inside(root);
+
+    expect(root.querySelector('.stage')?.hasAttribute('data-inside')).toBe(true);
+    // One body model, in the canvas it was already in. It is not asked for again, and the dose does not travel again.
+    expect(GlassScene.create).toHaveBeenCalledTimes(1);
+    expect(root.querySelector('.stage > .stage-canvas')).toBe(canvas);
+    expect(body.goToStep).not.toHaveBeenCalled();
+    expect(body.pauseJourney).toHaveBeenCalledTimes(1);
+    // The camera travels in to the liver, held in the way down's picture.
+    expect(looked()).toEqual(['liver', LIVER.x / FRAMING.liverFills, { within: root.querySelector('.way-picture'), ease: true }]);
+    // The journey's list, hint and panel are off the stage. What is left is the way down's.
+    for (const gone of ['.parts', '.parts-toggle', '.stage-hint', '.fork']) expect(root.querySelector(gone), gone).toBeNull();
+    expect(root.querySelectorAll('.journey')).toHaveLength(1);
+    expect(root.querySelectorAll('.stage-credit')).toHaveLength(1);
+    expect(text(root, 'h2')).toBe(liver.title);
+    // The picture is described by the way down now, stop by stop, so the journey's description of it is put away.
+    expect(canvas.getAttribute('aria-hidden')).toBe('true');
+    expect(root.querySelector('.way-picture')?.getAttribute('aria-label')).toBe('Body model: The liver.');
+    // The button that was pressed has left the page. The focus is on the words that took its place, which a screen reader then starts from.
+    const panel = root.querySelector<HTMLElement>('.way .journey')!;
+    expect(document.activeElement).toBe(panel);
+    expect(panel.tabIndex).toBe(-1);
+    // The viewer is asked for now, and not before.
+    expect(mountPocket).toHaveBeenCalledTimes(1);
+  });
+
+  it('lets go of an organ the reader had selected, so that nothing is faded on the way in', async () => {
+    const root = await atTheFork();
+    given.onSelect?.('liver');
+    root.querySelector<HTMLButtonElement>('.fork-way')!.click();
+    await inside(root);
+    expect(body.select).toHaveBeenCalledWith(null);
+    expect(body.select.mock.invocationCallOrder[0]).toBeLessThan(body.lookInto.mock.invocationCallOrder[0]);
+  });
+
+  it('comes back to the fork by the button over the picture, and gives the body model back to the journey', async () => {
+    const root = await fromTheFork('?way=cut');
+    const back = root.querySelector<HTMLButtonElement>('.way-leave')!;
+    // Named for the step it goes back to, in the data file's words.
+    expect(back.textContent).toBe(FORK.title);
+    expect(back.getAttribute('aria-label')).toBe(`Back to the journey: step ${FORK.step}, ${FORK.title}`);
+    back.click();
+
+    expect(root.querySelector('.way')).toBeNull();
+    expect(root.querySelector('.stage')?.hasAttribute('data-inside')).toBe(false);
+    expect(text(root, '.journey h2')).toBe(FORK.title);
+    expect(root.querySelector('.parts')).not.toBeNull();
+    // The liver was all that was on screen, so the camera travels back to the journey's view.
+    expect(looked()).toEqual([null, 0, { ease: true }]);
+    expect(body.rest).toHaveBeenLastCalledWith(false);
+    const canvas = root.querySelector<HTMLElement>('.stage > .stage-canvas')!;
+    expect([canvas.style.opacity, canvas.style.visibility, canvas.hasAttribute('aria-hidden')]).toEqual(['1', 'visible', false]);
+    // The viewer is given back, and the body model is kept.
+    expect(pocket.dispose).toHaveBeenCalledTimes(1);
+    expect(unwatch).toHaveBeenCalledTimes(1);
+    expect(body.dispose).not.toHaveBeenCalled();
+    // The reader is told where they are, and the focus is on the button that led down.
+    expect(text(root, '[aria-live]')).toBe(`Back on the journey. Step ${FORK.step} of ${CODEINE.route.length}. ${FORK.title}. ${FORK.caption}`);
+    expect(document.activeElement).toBe(root.querySelector('.fork-way'));
+  });
+
+  it('comes back on Escape from any stop, and brings the body model back at once if it was not on screen', async () => {
+    const root = await fromTheFork('?way=cut');
+    press(root, 'Next');
+    press(root, 'Next');
+    expect(body.rest).toHaveBeenLastCalledWith(true);
+    expect(layers(root)[0].visible).toBe(false);
+    // From a focused button too: Escape is not one of a button's own keys.
+    key('Escape', root.querySelector('.journey-controls button')!);
+    expect(root.querySelector('.way')).toBeNull();
+    expect(looked()).toEqual([null, 0, { ease: false }]);
+    expect(body.rest).toHaveBeenLastCalledWith(false);
+    expect(layers(root)[0]).toEqual({ shows: 1, visible: true });
+    // And down again, as often as the reader likes: the viewer is asked for afresh.
+    root.querySelector<HTMLButtonElement>('.fork-way')!.click();
+    await inside(root);
+    expect(stage(root).dataset.stop).toBe('liver');
+    expect(mountPocket).toHaveBeenCalledTimes(2);
+  });
+
+  it('has the keyboard to itself while the reader is on it, and gives it back with the journey', async () => {
+    const root = await fromTheFork('?way=cut');
+    key('ArrowRight');
+    expect(stage(root).dataset.stop).toBe('cell');
+    key(' ');
+    // The journey behind it neither stepped nor played.
+    expect(body.goToStep).not.toHaveBeenCalled();
+    expect(body.playJourney).not.toHaveBeenCalled();
+    key('Escape');
+    // Escape went back, and did not also reset the journey's view.
+    expect(body.select).not.toHaveBeenCalled();
+    key('ArrowRight');
+    expect(body.goToStep).toHaveBeenCalledWith(FORK.step + 1);
+    key(' ');
+    expect(body.playJourney).toHaveBeenCalledTimes(1);
+  });
+
+  it('fades the journey’s own canvas as the cell comes in over it', async () => {
+    // Half-way through the hand-over from the body model to the cell's drawing.
+    const { from, to } = COURSE.handovers[0];
+    const root = await open(`?descent&at=${whereWide(0, Math.sqrt(from * to))}`);
+    const [model, cellLayer] = layers(root);
+    expect(model.visible && cellLayer.visible).toBe(true);
+    expect(model.shows).toBeCloseTo(0.5, 6);
+    expect(model.shows + cellLayer.shows).toBeCloseTo(1, 9);
+    // Both are at one width: the body is asked for the width the cell is drawn to.
+    expect(looked()[1]).toBeCloseTo(Math.sqrt(from * to), 12);
+    expect((windowOf(root, 'cell').height * 1e-6) / Math.sqrt(from * to)).toBeCloseTo(1, 6);
+  });
+
+  it('opens at the fork when it is opened by the address, and going back leaves the journey there with a clean address', async () => {
+    const root = await open('?descent&way=cut&at=1&renderer=webgl2');
+    expect(body.goToStep).toHaveBeenCalledWith(FORK.step);
+    given.onJourney?.({ step: FORK.step, playing: false, arrived: true, ended: false, reducedMotion: false });
+    // By the address nothing takes the focus from where the browser put it.
+    expect(document.activeElement).toBe(document.body);
+    key('Escape');
+    expect(window.location.search).toBe('?renderer=webgl2');
+    expect(text(root, '.journey h2')).toBe(FORK.title);
+    // Down again from the fork starts at the liver, whatever the address once asked for.
+    root.querySelector<HTMLButtonElement>('.fork-way')!.click();
+    await inside(root);
+    expect(stage(root).dataset.stop).toBe('liver');
+    expect(window.location.search).toBe('?renderer=webgl2');
+  });
+
+  it('holds the liver again in a new body model if the first is lost on the way', async () => {
+    const root = await open('?descent&way=cut');
+    const second = { ...body, goToStep: vi.fn(), lookInto: vi.fn(), rest: vi.fn(), dispose: vi.fn() };
+    vi.mocked(GlassScene.create).mockImplementationOnce(async (_host, options) => {
+      given = options ?? {};
+      return second as never;
+    });
+    given.onLost?.('webgpu');
+    expect(body.dispose).toHaveBeenCalledTimes(1);
+    expect(stage(root).dataset.body).toBe('loading');
+    await vi.waitFor(() => expect(second.lookInto).toHaveBeenCalled());
+    expect(second.goToStep).toHaveBeenCalledWith(FORK.step);
+    expect(second.lookInto.mock.calls.at(-1)!.slice(0, 2)).toEqual(['liver', LIVER.x / FRAMING.liverFills]);
+    expect(stage(root).dataset.body).toBe('ready');
+  });
+});
+
+describe('the way down by keyboard and on a phone', () => {
+  it('lets the keyboard turn the crystal once the picture is at rest on it', async () => {
+    const root = await open('?descent&way=cut&at=3');
+    const handle = root.querySelector<HTMLElement>('.way-turn')!;
+    // It can be reached with Tab, and says what the keys do.
+    expect(handle.tabIndex).toBe(0);
+    expect(handle.getAttribute('aria-describedby')).toBe('way-keys');
+    expect(text(root, '#way-keys')).toMatch(/arrow keys turn the molecule/);
+    const step = Math.PI / 18;
+    for (const [name, turned] of [
+      ['ArrowRight', [step, 0]],
+      ['ArrowLeft', [-step, 0]],
+      ['ArrowUp', [0, step]],
+      ['ArrowDown', [0, -step]],
+    ] as const) {
+      // Each key is used up, so the page does not scroll as well.
+      expect(key(name, handle), name).toBe(false);
+      expect(pocket.turn).toHaveBeenLastCalledWith(...turned);
+    }
+    // The arrows turned the molecule and did not also leave the stop.
+    expect(stage(root).dataset.stop).toBe('pocket');
+    key('+', handle);
+    expect(pocket.stand).toHaveBeenLastCalledWith(1 / 1.2);
+    key('-', handle);
+    expect(pocket.stand).toHaveBeenLastCalledWith(1.2);
+    pocket.lookAt.mockClear();
+    key('0', handle);
+    expect(pocket.lookAt).toHaveBeenCalledTimes(1);
+    expect(pocket.lookAt.mock.calls[0][0]).toBeCloseTo(closeup.scene.span_angstrom, 9);
+    expect(pocket.lookAt.mock.calls[0][1]).toBe(1);
+    // Any other key is left alone.
+    expect(key('a', handle)).toBe(true);
+    expect(pocket.turn).toHaveBeenCalledTimes(4);
+
+    // Away from the crystal there is nothing to turn, and the note says what it said before.
+    press(root, 'Back');
+    expect(root.querySelector('.way-turn')).toBeNull();
+    expect(root.querySelector('#way-keys')).toBeNull();
+    expect(text(root, '.journey-pace')).toMatch(/two ways of getting between them/);
+  });
+
+  it('has nothing to turn until the crystal is there', async () => {
+    vi.mocked(mountPocket).mockReturnValue(new Promise(() => {}));
+    const root = await open('?descent&way=cut&at=3', { pocket: 'loading' });
+    expect(root.querySelector('.way-turn')).toBeNull();
+    expect(root.querySelector('#way-keys')).toBeNull();
+  });
+
+  it('keeps what in a drawing is to scale behind the journey’s Notes button for the phone sheet, closed at every new stop', async () => {
+    const root = await open('?descent&way=cut');
+    const panel = root.querySelector<HTMLElement>('.way .journey')!;
+    const toggle = () => root.querySelector<HTMLButtonElement>('.journey-toggle');
+    // The liver's stop has no extra matter, so it has no button.
+    expect(toggle()).toBeNull();
+    press(root, 'Next');
+    expect(toggle()?.textContent).toBe('Notes');
+    expect(toggle()?.getAttribute('aria-expanded')).toBe('false');
+    // The button says what it opens, and what it opens holds the line.
+    const extra = root.querySelector(`#${toggle()?.getAttribute('aria-controls')}`)!;
+    expect(extra.classList.contains('journey-extra')).toBe(true);
+    expect(extra.querySelector('.way-to-scale')?.textContent).toBe(cell.to_scale);
+    expect(panel.hasAttribute('data-open')).toBe(false);
+    toggle()!.click();
+    expect(panel.hasAttribute('data-open')).toBe(true);
+    expect(toggle()?.textContent).toBe('Hide notes');
+    expect(toggle()?.getAttribute('aria-expanded')).toBe('true');
+    // The next stop starts closed, whatever the reader did at this one.
+    press(root, 'Next');
+    expect(panel.hasAttribute('data-open')).toBe(false);
+    expect(toggle()?.textContent).toBe('Notes');
+    press(root, 'Next');
+    // The pocket's label is not extra matter: it is always with the picture, and there is nothing to open.
+    expect(toggle()).toBeNull();
+    expect(text(root, '.pocket-label')).toBe(closeup.honesty_label);
+  });
+});
+
 describe('the way down in the app', () => {
-  it('gives both pictures back when the reader leaves', async () => {
+  it('gives both pictures back when the app is closed', async () => {
     await open();
     unmount!();
     unmount = undefined;
@@ -627,19 +943,21 @@ describe('the way down in the app', () => {
     await vi.waitFor(() => expect(pocket.dispose).toHaveBeenCalledTimes(1));
   });
 
-  it('is what the app shows at ?descent, and only there', async () => {
-    window.history.replaceState({}, '', '/?descent');
-    const root = document.createElement('div');
-    document.body.append(root);
-    unmount = render(() => <App />, root);
-    expect(root.querySelector('.way')).not.toBeNull();
+  it('is where the app opens at ?descent, in the journey’s place, and the close-up alone at ?pocket', async () => {
+    const root = await open('?descent');
+    expect(root.querySelector('.stage')?.hasAttribute('data-inside')).toBe(true);
     expect(root.querySelector('.pocket')).toBeNull();
+    // The journey's own list and panel are off the stage, and there is one panel of words, the way down's.
     expect(root.querySelector('.parts')).toBeNull();
+    expect(root.querySelector('.parts-toggle')).toBeNull();
+    expect(root.querySelectorAll('.journey')).toHaveLength(1);
+    expect(root.querySelector('.journey')?.getAttribute('aria-label')).toBe('The way down');
     expect(text(root, 'h1')).toBe('Drug Metabolism Atlas');
-    unmount();
-    window.history.replaceState({}, '', '/?pocket');
-    unmount = render(() => <App />, root);
-    expect(root.querySelector('.way')).toBeNull();
-    expect(root.querySelector('.pocket')).not.toBeNull();
+    unmount!();
+    root.remove();
+    const alone = show('?pocket');
+    expect(alone.querySelector('.way')).toBeNull();
+    expect(alone.querySelector('.stage[data-inside]')).toBeNull();
+    expect(alone.querySelector('.pocket')).not.toBeNull();
   });
 });

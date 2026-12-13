@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import {
   ROTATE_REFERENCE_PX,
   approach,
-  distanceFor,
   easeInOutCubic,
   fitDistance,
   lerpAngle,
@@ -10,6 +9,7 @@ import {
   listOrder,
   rotateSpeedFor,
   tapSlop,
+  viewWithin,
 } from './cameraMath';
 
 const tanHalf = (deg: number) => Math.tan((deg * Math.PI) / 360);
@@ -30,19 +30,50 @@ describe('camera maths', () => {
   });
 
   it('stands where a given span lies across the shorter side of the picture', () => {
-    // What a camera sees from top to bottom at a distance is 2 d tan(lens / 2), and across, that times the picture's shape.
-    const seen = (distance: number, aspect: number) => {
+    // What a camera sees from top to bottom at a distance is 2 d tan(lens / 2), and across, that times the canvas's shape.
+    const seen = (distance: number, { width, height }: { width: number; height: number }) => {
       const tall = 2 * distance * tanHalf(35);
-      return Math.min(tall, tall * aspect);
+      return Math.min(tall, (tall * width) / height);
     };
-    for (const aspect of [16 / 9, 1, 390 / 424, 9 / 16]) {
+    for (const [width, height] of [
+      [1280, 720],
+      [600, 600],
+      [390, 424],
+      [768, 1024],
+    ]) {
+      const canvas = { left: 0, top: 0, width, height };
       for (const span of [0.34, 0.085]) {
-        expect(seen(distanceFor(span, 35, aspect), aspect)).toBeCloseTo(span, 12);
+        const view = viewWithin(span, 35, canvas);
+        expect(seen(view.distance, canvas)).toBeCloseTo(span, 12);
+        // The picture is the canvas, so nothing is slid.
+        expect(view.shift).toEqual({ x: 0, y: 0 });
       }
     }
     // A wide picture needs no more distance than a square one, and a tall one needs more.
-    expect(distanceFor(0.34, 35, 2)).toBe(distanceFor(0.34, 35, 1));
-    expect(distanceFor(0.34, 35, 0.5)).toBeCloseTo(2 * distanceFor(0.34, 35, 1), 12);
+    const at = (width: number, height: number) => viewWithin(0.34, 35, { left: 0, top: 0, width, height }).distance;
+    expect(at(1200, 600)).toBe(at(600, 600));
+    expect(at(300, 600)).toBeCloseTo(2 * at(600, 600), 12);
+  });
+
+  it('holds a view in a box that takes only part of the canvas, at the box’s scale and in its middle', () => {
+    // The journey's canvas in a wide window, and the way down's picture: the same height, and it stops where the words begin.
+    const canvas = { left: 0, top: 150, width: 1280, height: 570 };
+    const picture = { left: 0, top: 150, width: 912, height: 570 };
+    const view = viewWithin(0.34, 35, canvas, picture);
+    // The same height, so the camera stands exactly where it would if the canvas were only as wide as the picture.
+    expect(view.distance).toBe(viewWithin(0.34, 35, picture).distance);
+    // The picture's middle is 184 px left of the canvas's, and no higher or lower.
+    expect(view.shift).toEqual({ x: -184, y: 0 });
+
+    // A box shorter than the canvas: the scale is the box's, so 0.34 m takes the box's 300 px, not the canvas's 570.
+    const low = { left: 40, top: 400, width: 500, height: 300 };
+    const held = viewWithin(0.34, 35, canvas, low);
+    const metresPerPixel = (2 * held.distance * tanHalf(35)) / canvas.height;
+    expect(metresPerPixel * 300).toBeCloseTo(0.34, 12);
+    expect(held.shift).toEqual({ x: 40 + 250 - 640, y: 400 + 150 - (150 + 285) });
+    // Where the boxes lie on the page does not matter, only where one lies in the other.
+    const moved = (box: typeof canvas) => ({ ...box, left: box.left + 31, top: box.top - 77 });
+    expect(viewWithin(0.34, 35, moved(canvas), moved(low))).toEqual(held);
   });
 
   it('gives a finger or a pen more room than a mouse before a press counts as a drag', () => {

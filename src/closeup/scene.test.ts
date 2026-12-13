@@ -8,7 +8,7 @@ import { Vec4 } from 'molstar/lib/commonjs/mol-math/linear-algebra/3d/vec4';
 import molstar from 'molstar/package.json';
 import { describe, expect, it } from 'vitest';
 import { CODEINE } from '../journey/journey';
-import { distanceForSpan, furtherBack, spanAtDistance } from './pocketCamera';
+import { type Triple, distanceForSpan, furtherBack, spanAtDistance, turned } from './pocketCamera';
 
 /**
  * The scene is written by the pipeline (pipeline/enzyme_closeup.py, whose own
@@ -78,6 +78,56 @@ describe('the close-up’s scene file', () => {
     expect(furtherBack(900, 600)).toBe(1);
     expect(furtherBack(600, 600)).toBe(1);
     expect(furtherBack(600, 900)).toBe(1.5);
+  });
+
+  it('turns the view the way a key points, by Mol*’s own camera, and never rolls it', () => {
+    const target: Triple = [1, 2, 3];
+    const view = { position: [1, 2, 43] as Triple, target, up: [0, 1, 0] as Triple };
+    // The point of the molecule nearest the reader: 5 Å in front of what the camera looks at.
+    const near = Vec3.create(1, 2, 8);
+    const seen = ({ position, up }: { position: Triple; up: Triple }) => {
+      const camera = new Camera();
+      Viewport.set(camera.viewport, 0, 0, 900, 600);
+      camera.setState({ target: Vec3.create(...target), position: Vec3.create(...position), up: Vec3.create(...up), radius: 20, radiusMax: 60 }, 0);
+      camera.update();
+      const [x, y] = camera.project(Vec4(), near);
+      return { x, y };
+    };
+    const step = Math.PI / 18;
+    const start = seen(view);
+    expect(start.x).toBeCloseTo(450, 6);
+    expect(start.y).toBeCloseTo(300, 6);
+    // Right carries the near side right and no higher, and left is its opposite.
+    const right = seen(turned(view, step, 0));
+    expect(right.x - start.x).toBeGreaterThan(5);
+    expect(right.y).toBeCloseTo(start.y, 6);
+    expect(seen(turned(view, -step, 0)).x - start.x).toBeCloseTo(start.x - right.x, 6);
+    // Up carries it up (Mol* counts a picture's height from its foot) and no further across.
+    const up = seen(turned(view, 0, step));
+    expect(up.y - start.y).toBeGreaterThan(5);
+    expect(up.x).toBeCloseTo(start.x, 6);
+    expect(seen(turned(view, 0, -step)).y - start.y).toBeCloseTo(start.y - up.y, 6);
+
+    // However it is turned, the camera stays as far from what it looks at, and its upright stays upright to its line of sight.
+    let now: { position: Triple; target: Triple; up: Triple } = view;
+    for (const [across, over] of [
+      [3, 0],
+      [0, 4],
+      [-2, 5],
+      [7, -3],
+    ]) {
+      now = { ...turned(now, across * step, over * step), target };
+      const away = now.position.map((at, axis) => at - target[axis]);
+      expect(Math.hypot(...away)).toBeCloseTo(40, 9);
+      expect(Math.hypot(...now.up)).toBeCloseTo(1, 9);
+      expect(away[0] * now.up[0] + away[1] * now.up[1] + away[2] * now.up[2]).toBeCloseTo(0, 9);
+    }
+    // A turn and its opposite, in the opposite order, put the camera back where it was.
+    const there = turned(view, 2 * step, 0);
+    const back = turned({ ...turned({ ...there, target }, 0, step), target }, 0, -step);
+    const home = turned({ ...back, target }, -2 * step, 0);
+    home.position.forEach((at, axis) => expect(at).toBeCloseTo(view.position[axis], 9));
+    home.up.forEach((at, axis) => expect(at).toBeCloseTo(view.up[axis], 9));
   });
 
   it('asks for the atoms beside itself, at the address the data file gives', () => {

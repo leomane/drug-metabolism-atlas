@@ -1,15 +1,15 @@
-import { For, Match, Switch } from 'solid-js';
+import { For, Show } from 'solid-js';
 import PocketView from './closeup/PocketView';
 import SceneView from './scene/SceneView';
-import WayDownView from './waydown/WayDownView';
 
 const ACCENTS = ['--teal', '--gold', '--coral', '--lavender'] as const;
 
 export default function App() {
-  // Two views are shown on their own, in place of the body, by adding a word
-  // to the address: ?pocket is the enzyme close-up, and ?descent is the way
-  // down to it from the liver. It is how each is looked at and checked until
-  // Step 3 brings the reader to them from the fork.
+  // Adding ?pocket to the address shows the enzyme close-up on its own, in
+  // place of the body: it is how the crystal's picture is looked at and
+  // checked by itself. The reader comes to it from the fork, at the end of
+  // the way down, which is part of the journey's own view (?descent opens
+  // the atlas there).
   const asked = new URLSearchParams(window.location.search);
   return (
     <main class="shell">
@@ -20,14 +20,9 @@ export default function App() {
           <For each={ACCENTS}>{(token) => <span style={{ background: `var(${token})` }} />}</For>
         </div>
       </header>
-      <Switch fallback={<SceneView />}>
-        <Match when={asked.has('descent')}>
-          <WayDownView />
-        </Match>
-        <Match when={asked.has('pocket')}>
-          <PocketView />
-        </Match>
-      </Switch>
+      <Show when={asked.has('pocket')} fallback={<SceneView />}>
+        <PocketView />
+      </Show>
     </main>
   );
 }

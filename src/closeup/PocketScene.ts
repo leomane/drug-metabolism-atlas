@@ -23,7 +23,15 @@ import { Vec3 } from 'molstar/lib/mol-math/linear-algebra/3d/vec3.js';
 import { PluginConfig } from 'molstar/lib/mol-plugin/config.js';
 import { PluginContext } from 'molstar/lib/mol-plugin/context.js';
 import { MARKS } from '../scene/timing';
-import { distanceForSpan, furtherBack, spanAtDistance } from './pocketCamera';
+import { type Triple, distanceForSpan, furtherBack, spanAtDistance, turned } from './pocketCamera';
+
+/**
+ * How near and how far the keyboard may take the view: the fewest ångströms
+ * across the picture, and the most, as a multiple of the chain's own width.
+ * A wheel or a pinch is Mol*'s own and has Mol*'s limits.
+ */
+const NEAREST = 6;
+const FURTHEST = 2;
 
 export interface PocketScene {
   /**
@@ -37,6 +45,10 @@ export interface PocketScene {
   lookAt(span: number, closed: number): void;
   /** How many ångströms lie across the shorter side of the picture now, wherever the reader has taken the view. */
   span(): number;
+  /** Turn the view about the point it looks at, as a drag across the picture does: see turned() in pocketCamera.ts. */
+  turn(right: number, up: number): void;
+  /** Stand `times` as far from the point the view looks at: nearer below 1, further above it. Stops at the limits of NEAREST and FURTHEST. */
+  stand(times: number): void;
   /** Call `listener` after every frame drawn, which is whenever the view has changed. Returns how to stop. */
   onDraw(listener: () => void): () => void;
   /** Stop drawing and give the canvas and its graphics context back. */
@@ -113,6 +125,21 @@ export async function mountPocket(host: HTMLElement, sceneUrl: string, first?: (
         stood.back = by;
       },
       span: () => spanAtDistance(Vec3.distance(camera.position, camera.target), camera.state.fov, camera.viewport.width, camera.viewport.height),
+      turn(right, up) {
+        const { position, target, up: top } = camera.getSnapshot();
+        const triple = (from: Vec3): Triple => [from[0], from[1], from[2]];
+        const to = turned({ position: triple(position), target: triple(target), up: triple(top) }, right, up);
+        camera.setState({ position: Vec3.create(...to.position), up: Vec3.create(...to.up) }, 0);
+      },
+      stand(times) {
+        const { position, target } = camera.getSnapshot();
+        const { width, height } = camera.viewport;
+        const away = Vec3.sub(Vec3(), position, target);
+        const from = Vec3.magnitude(away);
+        const span = Math.min(2 * chain.radius * FURTHEST, Math.max(NEAREST, spanAtDistance(from * times, camera.state.fov, width, height)));
+        const to = distanceForSpan(span, camera.state.fov, width, height);
+        camera.setState({ position: Vec3.scaleAndAdd(Vec3(), target, away, to / from) }, 0);
+      },
       onDraw(listener) {
         const subscription = didDraw.subscribe(() => listener());
         return () => subscription.unsubscribe();

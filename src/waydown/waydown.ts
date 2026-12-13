@@ -31,8 +31,11 @@ export interface Stop {
 
 export interface WayDown {
   title: string;
-  /** The route step the way down leaves from, by its number, and the part of the body it goes into. */
+  /** The route step the way down leaves from, by its number and its title, and the branch of the fork it follows. */
   fromStep: number;
+  fromTitle: string;
+  fromBranch: string;
+  /** The part of the body it goes into. */
   part: string;
   stops: readonly [Stop, Stop, Stop, Stop];
   /** The liver cell: the width it is drawn to, and the names in the drawing. */
@@ -72,6 +75,8 @@ export function wayDownOf(journey: Journey = CODEINE): WayDown {
   return {
     title: way.title,
     fromStep: step.step,
+    fromTitle: step.title,
+    fromBranch: way.from_branch,
     part: liver.part,
     stops: [
       { id: 'liver', title: liver.title, kind: liver.picture_label, caption: liver.caption, sources: cited(liver.caption_src, 'way_down.liver') },

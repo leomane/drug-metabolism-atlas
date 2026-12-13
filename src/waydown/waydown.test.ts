@@ -62,6 +62,9 @@ describe('the way down, as the page words it', () => {
   it('leaves from the fork, looking at the fork’s organ', () => {
     const fork = CODEINE.route.find((step) => step.fork)!;
     expect(WAY_DOWN.fromStep).toBe(fork.step);
+    // The way back is named for that step, and the way in is on the branch the file names: the one the bar highlights.
+    expect(WAY_DOWN.fromTitle).toBe(fork.title);
+    expect(WAY_DOWN.fromBranch).toBe(CODEINE.fork.branches.find((branch) => branch.display === 'highlight')!.id);
     expect(WAY_DOWN.part).toBe(CODEINE.fork.organ);
   });
 

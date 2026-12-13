@@ -13,7 +13,7 @@ vi.mock('../scene/GlassScene', () => ({ GlassScene: { create: vi.fn(() => new Pr
 const closeup = CODEINE.enzyme_closeup;
 const dispose = vi.fn();
 /** A scene that draws nothing. All the close-up asks of one is that it can be given back. */
-const scene = (): PocketScene => ({ dispose, lookAt: vi.fn(), span: () => closeup.scene.span_angstrom, onDraw: () => () => {} });
+const scene = (): PocketScene => ({ dispose, lookAt: vi.fn(), span: () => closeup.scene.span_angstrom, onDraw: () => () => {}, turn: vi.fn(), stand: vi.fn() });
 let unmount: (() => void) | undefined;
 
 afterEach(() => {

@@ -5,6 +5,7 @@ import StructureCredit from '../closeup/StructureCredit';
 import AnatomyCredit from '../scene/AnatomyCredit';
 import { easeInOutCubic } from '../scene/cameraMath';
 import type { GlassScene } from '../scene/GlassScene';
+import { TOGGLE } from '../scene/sheetToggle';
 import CellDrawing from './CellDrawing';
 import MembraneDrawing from './MembraneDrawing';
 import { passed, shotAt, travelSeconds } from './course';
@@ -14,7 +15,24 @@ import { FRAMING, LIVER_UNSEEN, WAY_DOWN, courseOf } from './waydown';
 /** How the picture gets from one stop to the next: through a matched crossfade, or in one cut. */
 type Way = 'fade' | 'cut';
 /** A picture that has to load: the body model and the crystal structure. The drawings are part of the page. */
-type Loaded = 'loading' | 'ready' | 'unavailable';
+export type Loaded = 'loading' | 'ready' | 'unavailable';
+
+/** What the journey gives the way down: its body model, and the way back. */
+export interface WayDownProps {
+  /** The journey's body model, once it is in and showing the fork's step. */
+  body: GlassScene | undefined;
+  bodyState: Loaded;
+  /** How much of the body model has been downloaded, from 0 to 1. */
+  bodyLoaded: number;
+  /** True if the reader came from the fork, with the body on screen: the camera then moves in on the liver. By the address it is there at once. */
+  arriving: boolean;
+  /** How strongly the body's picture should show, from 0 to 1. The picture is the journey's, and is handed back whole. */
+  onBody: (shows: number) => void;
+  /** Say something to a reader who cannot see the picture. */
+  announce: (words: string) => void;
+  /** Go back to the journey, at the fork. */
+  onLeave: () => void;
+}
 
 const STOPS = WAY_DOWN.stops;
 const [LIVER, CELL, MEMBRANE, POCKET] = [0, 1, 2, 3];
@@ -27,19 +45,31 @@ const WAYS: { way: Way; name: string }[] = [
 ];
 const REDUCED_NOTE = 'Your browser asks for reduced motion, so the picture changes in one cut at every stop.';
 const WAYS_NOTE = 'The same four stops, two ways of getting between them. Both are here to be compared.';
+/** What the keyboard does to the crystal, which a mouse turns by dragging. */
+const KEYS_NOTE = 'With the picture in focus, the arrow keys turn the molecule, + and − bring it nearer or take it further, and 0 puts it back.';
+/** One press of an arrow key turns the crystal by this much, and one press of + or − changes its distance by this factor. */
+const TURN = Math.PI / 18;
+const NEARER = 1 / 1.2;
+const LEAVE = `Back to the journey: step ${WAY_DOWN.fromStep}, ${WAY_DOWN.fromTitle}`;
 
 /**
  * The way down: from the liver, through one liver cell and the membrane of
  * its reticulum, to the pocket of the enzyme at the fork, with a scale bar
  * that is true of every picture on the way.
  *
- * Four pictures lie over one another in one box. The first is the body
- * model and the last is the crystal structure in Mol*. The two between them
- * are drawings. A position along the way says how wide the view is (see
- * course.ts), and every picture that shows is drawn to that width, so two
- * that share the screen during a hand-over are at one scale. The bar below
- * them is worked out from the same width, and in the two 3D pictures it is
- * true at the depth of the picture's middle.
+ * The reader comes to it from the fork, by the button on the branch that
+ * makes morphine, and it takes the journey's place on the journey's stage:
+ * the same body model moves in on its liver, and the words beside it become
+ * the stop's. The button above the picture, or Escape, goes back to the
+ * fork.
+ *
+ * Four pictures lie over one another. The first is the journey's body model,
+ * in the journey's own canvas, and the last is the crystal structure in
+ * Mol*. The two between them are drawings. A position along the way says how
+ * wide the view is (see course.ts), and every picture that shows is drawn to
+ * that width in one box, so two that share the screen during a hand-over are
+ * at one scale. The bar below them is worked out from the same width, and in
+ * the two 3D pictures it is true at the depth of the picture's middle.
  *
  * Between stops the picture either travels, crossfading from one to the next
  * where the two show the same thing, or cuts. Both are built, because Step 3
@@ -51,28 +81,37 @@ const WAYS_NOTE = 'The same four stops, two ways of getting between them. Both a
  * They change as soon as the picture sets off, with one exception: while
  * the crystal is on screen at all, the words are the pocket's, because that
  * picture may not be shown without the line that says which drug is in it.
+ * What in a drawing is to scale is the stop's extra matter: on a phone it
+ * waits behind the button the journey's notes wait behind.
  *
- * For now this view is reached by adding ?descent to the address. Step 3's
- * next task brings the reader to it from the fork. Two more words in the
+ * The arrow keys go from stop to stop. At rest on the crystal the picture
+ * can take the focus, and the arrow keys then turn the molecule.
+ *
+ * Adding ?descent to the address opens the atlas here. Two more words in the
  * address are for looking closely: way=cut opens it cutting, and at=1.5
  * opens it part-way between two stops (here half-way from the second to the
  * third), held still, so that one moment of a crossfade can be studied.
  */
-export default function WayDownView() {
+export default function WayDownView(props: WayDownProps) {
   let frame!: HTMLDivElement;
-  let bodyHost!: HTMLDivElement;
   let pocketHost!: HTMLDivElement;
-  let body: GlassScene | undefined;
+  let panel!: HTMLElement;
   let pocket: PocketScene | undefined;
   let unmounted = false;
   /** The animation frame the travelling picture has asked for, and how to stop hearing from Mol* when it draws. */
   let moving = 0;
   let unwatch: (() => void) | undefined;
+  /** Whether the molecule viewer has been asked for. */
+  let asked = false;
+  /** Whether the body model is all that is on screen: its camera then travels back to the journey's view when the reader leaves. */
+  let bodyAlone = false;
 
   const params = new URLSearchParams(window.location.search);
-  /** Where the address asks the picture to open: `at=1.5` is half-way between the second stop and the third. */
+  /** How the reader came is settled when the way down opens. */
+  const arriving = untrack(() => props.arriving);
+  /** Where the address asks the picture to open: `at=1.5` is half-way between the second stop and the third. From the fork it opens on the liver. */
   const opening = () => {
-    const asked = Number(params.get('at'));
+    const asked = arriving ? 0 : Number(params.get('at'));
     return Number.isFinite(asked) ? Math.min(STOPS.length - 1, Math.max(0, asked)) : 0;
   };
   const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -83,27 +122,32 @@ export default function WayDownView() {
   /** The stop the reader has asked for. */
   const [goal, setGoal] = createSignal(Math.round(opening()));
   const [box, setBox] = createSignal({ width: 1, height: 1 });
-  const [bodyState, setBodyState] = createSignal<Loaded>('loading');
-  const [bodyLoaded, setBodyLoaded] = createSignal(0);
   const [pocketState, setPocketState] = createSignal<Loaded>('loading');
-  /** The larger of the liver's width and height in the model, in metres. */
-  const [liver, setLiver] = createSignal(LIVER_UNSEEN);
   /** How wide the crystal's view is, in metres, as Mol* last drew it at rest: the reader can zoom it there. */
   const [pocketSpan, setPocketSpan] = createSignal<number | null>(null);
-  const [announcement, setAnnouncement] = createSignal('');
+  /** Whether the reader has opened the stop's extra matter, where it is put away (a phone held upright). */
+  const [opened, setOpened] = createSignal(false);
 
+  /** The larger of the liver's width and height in the model, in metres. */
+  const liver = createMemo(() => {
+    if (!props.body) return LIVER_UNSEEN;
+    const { x, y } = props.body.partSize(WAY_DOWN.part);
+    return Math.max(x, y);
+  });
   const course = createMemo(() => courseOf(WAY_DOWN, liver()));
   const shot = createMemo(() => shotAt(course(), at()));
   const travelling = () => at() !== goal();
   /** The picture that shows most, and whether it is there to be seen. */
   const strongest = createMemo(() => shot().shows.indexOf(Math.max(...shot().shows)));
-  const there = () => (strongest() === LIVER ? bodyState() : strongest() === POCKET ? pocketState() : 'ready');
+  const there = () => (strongest() === LIVER ? props.bodyState : strongest() === POCKET ? pocketState() : 'ready');
   /** The stop whose words are up. */
   const told = createMemo(() => STOPS[shot().shows[POCKET] > 0 ? POCKET : goal()]);
+  /** Whether the crystal is the reader's to turn: at rest on it, with the crystal there. */
+  const turnable = () => at() === POCKET && pocketState() === 'ready';
 
   const shorter = () => Math.min(box().width, box().height);
   /** At rest on the crystal the view is the reader's to zoom, so the bar measures what Mol* is showing. */
-  const span = () => (at() === POCKET && pocketState() === 'ready' ? (pocketSpan() ?? shot().span) : shot().span);
+  const span = () => (turnable() ? (pocketSpan() ?? shot().span) : shot().span);
   const barFor = (metres: number) => scaleBar(metres / shorter(), Math.min(BAR.longest, box().width * BAR.share));
   const bar = createMemo(() => barFor(span()));
 
@@ -120,15 +164,22 @@ export default function WayDownView() {
   };
   const layer = (stop: number) => ({ opacity: laidOn(stop), visibility: shot().shows[stop] > 0 ? 'visible' : 'hidden' }) as const;
 
+  /** A stop in words, for a reader who cannot see it: where it is on the way, what its picture is, and what the bar under it stands for. */
+  function said(stop: number): string {
+    const { title, kind, label, caption, toScale } = STOPS[stop];
+    const words = [`Stop ${stop + 1} of ${STOPS.length}`, title, kind, label, caption, toScale].filter(Boolean).map((part) => part!.replace(/\.$/, ''));
+    // The liver's bar is not known, or shown, until the model is there to measure.
+    const measured = stop !== LIVER || props.body !== undefined;
+    return `${words.join('. ')}.${measured ? ` The scale bar stands for ${barFor(course().rests[stop]).spoken}.` : ''}`;
+  }
+
   function go(to: number): void {
     const stop = Math.min(STOPS.length - 1, Math.max(0, to));
     if (stop === goal()) return;
     setGoal(stop);
     // Whatever zoom the reader left the crystal at is given up: it is brought back to the scene's own view.
     setPocketSpan(null);
-    const { title, kind, label, caption, toScale } = STOPS[stop];
-    const said = [`Stop ${stop + 1} of ${STOPS.length}`, title, kind, label, caption, toScale].filter(Boolean).map((part) => part!.replace(/\.$/, ''));
-    setAnnouncement(`${said.join('. ')}. The scale bar stands for ${barFor(course().rests[stop]).spoken}.`);
+    props.announce(said(stop));
     cancelAnimationFrame(moving);
     if (way() === 'cut' || reduced()) {
       setAt(stop);
@@ -155,43 +206,35 @@ export default function WayDownView() {
     }
   }
 
-  function onKeyDown(event: KeyboardEvent): void {
-    // Let a focused button have the arrows to itself.
-    if (event.target instanceof HTMLElement && event.target.closest('button, a, input')) return;
-    if (event.key === 'ArrowRight') go(goal() + 1);
-    if (event.key === 'ArrowLeft') go(goal() - 1);
+  /** The keyboard's hold on the crystal: the arrows turn it, + and − move the view in and out, and 0 or Home puts it back. */
+  function turn(event: KeyboardEvent): void {
+    if (!pocket) return;
+    const { key } = event;
+    if (key === 'ArrowLeft') pocket.turn(-TURN, 0);
+    else if (key === 'ArrowRight') pocket.turn(TURN, 0);
+    else if (key === 'ArrowUp') pocket.turn(0, TURN);
+    else if (key === 'ArrowDown') pocket.turn(0, -TURN);
+    else if (key === '+' || key === '=') pocket.stand(NEARER);
+    else if (key === '-' || key === '−') pocket.stand(1 / NEARER);
+    else if (key === '0' || key === 'Home') pocket.lookAt(course().rests[POCKET] / ANGSTROM, 1);
+    else return;
+    event.preventDefault(); // or the arrows would scroll the page as well
   }
 
-  async function startBody(forceWebGL: boolean): Promise<void> {
-    try {
-      const { GlassScene } = await import('../scene/GlassScene');
-      if (unmounted) return;
-      const created = await GlassScene.create(bodyHost, {
-        forceWebGL,
-        onBodyProgress: setBodyLoaded,
-        onLost: (backend) => {
-          body?.dispose();
-          body = undefined;
-          setBodyState(backend === 'webgpu' && !unmounted ? 'loading' : 'unavailable');
-          if (backend === 'webgpu' && !unmounted) void startBody(true);
-        },
-      });
-      if (unmounted) {
-        created.dispose();
-        return;
-      }
-      body = created;
-      await created.bodyLoaded;
-      if (body !== created) return; // given back, or replaced, while the model loaded
-      // The way down leaves from the fork, with the fork's organ lit as the journey lights it.
-      created.goToStep(WAY_DOWN.fromStep);
-      const { x, y } = created.partSize(WAY_DOWN.part);
-      setLiver(Math.max(x, y));
-      setBodyState('ready');
-    } catch (error) {
-      console.error('The body model is unavailable:', error);
-      if (!unmounted) setBodyState('unavailable');
+  function onKeyDown(event: KeyboardEvent): void {
+    if (event.key === 'Escape') {
+      props.onLeave();
+      return;
     }
+    const from = event.target instanceof Element ? event.target : null;
+    if (from?.closest('.way-turn')) {
+      turn(event);
+      return;
+    }
+    // Let a focused button have the arrows to itself.
+    if (from?.closest('button, a, input')) return;
+    if (event.key === 'ArrowRight') go(goal() + 1);
+    if (event.key === 'ArrowLeft') go(goal() - 1);
   }
 
   /** Stand the crystal's camera where the course has the view, if the crystal shows there. */
@@ -225,11 +268,27 @@ export default function WayDownView() {
   }
 
   // The body model, held on the liver at the course's width while it shows, and at rest while it does not.
+  // It is held in this picture's box, wherever that lies on the journey's canvas, so a box that changes shape is read again.
   createEffect(() => {
-    if (bodyState() !== 'ready' || !body) return;
+    const body = props.body;
+    if (!body) return;
     const { span: wide, shows } = shot();
+    box();
     body.rest(shows[LIVER] === 0);
-    if (shows[LIVER] > 0) body.lookInto(WAY_DOWN.part, wide);
+    if (shows[LIVER] > 0) body.lookInto(WAY_DOWN.part, wide, { within: frame, ease: arriving });
+  });
+  createEffect(() => {
+    const shows = laidOn(LIVER);
+    bodyAlone = shows === 1;
+    props.onBody(shows);
+  });
+
+  // One after the other: the first stop needs only the body, and two renderers starting at once would both be slow.
+  // From the fork the body is there already, and the viewer is asked for at once.
+  createEffect(() => {
+    if (props.bodyState === 'loading' || asked) return;
+    asked = true;
+    void startPocket();
   });
 
   // The crystal, seen at the course's width while the picture travels. Once it has arrived the view is the reader's.
@@ -247,8 +306,13 @@ export default function WayDownView() {
     }),
   );
 
+  // Every stop starts with its extra matter put away, whatever the reader did at the last one.
+  createEffect(on(told, () => setOpened(false), { defer: true }));
+
   onMount(() => {
-    const resized = new ResizeObserver(() => setBox({ width: Math.max(1, frame.clientWidth), height: Math.max(1, frame.clientHeight) }));
+    const measure = () => setBox({ width: Math.max(1, frame.clientWidth), height: Math.max(1, frame.clientHeight) });
+    measure();
+    const resized = new ResizeObserver(measure);
     resized.observe(frame);
     const onMotion = () => setReduced(motion.matches);
     motion.addEventListener('change', onMotion);
@@ -258,18 +322,22 @@ export default function WayDownView() {
       motion.removeEventListener('change', onMotion);
       window.removeEventListener('keydown', onKeyDown);
     });
-    // One after the other: the first stop needs only the body, and two renderers starting at once would both be slow.
-    void startBody(params.get('renderer') === 'webgl2').then(startPocket);
+    props.announce(`${WAY_DOWN.title}. ${said(goal())} Escape goes back to the journey.`);
+    // The button that brought the reader here has left the page: the focus goes to the words that took its place.
+    if (arriving) panel.focus();
   });
 
   onCleanup(() => {
     unmounted = true;
     cancelAnimationFrame(moving);
-    body?.dispose();
-    body = undefined;
     unwatch?.();
     pocket?.dispose();
     pocket = undefined;
+    // The body goes back to the journey: drawing, whole, and at the journey's view.
+    const body = props.body;
+    body?.rest(false);
+    body?.lookInto(null, 0, { ease: bodyAlone });
+    props.onBody(1);
   });
 
   const picture = () => {
@@ -282,17 +350,19 @@ export default function WayDownView() {
 
   return (
     <div
-      class="stage way"
+      class="way"
       data-stop={told().id}
       data-way={reduced() ? 'cut' : way()}
       data-travelling={travelling() ? '' : undefined}
-      data-body={bodyState()}
+      data-body={props.bodyState}
       data-pocket={pocketState()}
       data-span={span().toExponential(4)}
-      data-liver={bodyState() === 'ready' ? liver().toFixed(4) : undefined}
+      data-liver={props.body ? liver().toFixed(4) : undefined}
     >
+      <button type="button" class="way-leave" aria-label={LEAVE} onClick={() => props.onLeave()}>
+        <span>{WAY_DOWN.fromTitle}</span>
+      </button>
       <div class="stage-canvas pocket-canvas way-picture" ref={frame} role="img" aria-label={picture()}>
-        <div class="way-layer way-body" ref={bodyHost} style={layer(LIVER)} />
         <div class="way-layer" data-layer="cell" style={layer(CELL)}>
           <CellDrawing
             cell={WAY_DOWN.cell}
@@ -317,9 +387,13 @@ export default function WayDownView() {
         </div>
         <div class="way-layer way-pocket" ref={pocketHost} style={layer(POCKET)} data-held={at() === POCKET ? undefined : ''} />
       </div>
+      {/* The keyboard's way to the crystal. It lies over the picture and lets every press and drag through to it. */}
+      <Show when={turnable()}>
+        <div class="stage-canvas pocket-canvas way-turn" tabindex="0" role="group" aria-label="The molecule, to turn" aria-describedby="way-keys" />
+      </Show>
       <Show when={there() === 'loading'}>
         <p class="stage-note" role="status">
-          {strongest() === LIVER ? `Loading anatomy… ${Math.round(bodyLoaded() * 100)}%` : 'Loading the molecule viewer…'}
+          {strongest() === LIVER ? `Loading anatomy… ${Math.round(props.bodyLoaded * 100)}%` : 'Loading the molecule viewer…'}
         </p>
       </Show>
       <Show when={there() === 'unavailable'}>
@@ -333,7 +407,7 @@ export default function WayDownView() {
           <span class="way-bar-length">{bar().label}</span>
         </p>
       </Show>
-      <aside class="journey" aria-label={WAY_DOWN.title}>
+      <aside class="journey" ref={panel} tabindex="-1" aria-label={WAY_DOWN.title} data-open={opened() ? '' : undefined}>
         <ol class="journey-rail">
           <For each={STOPS}>
             {(stop, index) => (
@@ -357,10 +431,17 @@ export default function WayDownView() {
           </p>
           <div class="journey-head">
             <h2>{told().title}</h2>
+            <Show when={told().toScale}>
+              <button type="button" class="journey-toggle" aria-expanded={opened()} aria-controls="way-extra" onClick={() => setOpened(!opened())}>
+                {TOGGLE.notes[opened() ? 'open' : 'closed']}
+              </button>
+            </Show>
           </div>
           <Show when={told().label}>{(label) => <p class="pocket-label">{label()}</p>}</Show>
           <p class="journey-caption">{told().caption}</p>
-          <Show when={told().toScale}>{(line) => <p class="journey-note way-to-scale">{line()}</p>}</Show>
+          <div class="journey-extra" id="way-extra">
+            <Show when={told().toScale}>{(line) => <p class="journey-note way-to-scale">{line()}</p>}</Show>
+          </div>
           <p class="journey-sources">
             <For each={told().sources}>
               {(source) => (
@@ -388,17 +469,19 @@ export default function WayDownView() {
             Next
           </button>
         </div>
-        <p class="journey-pace">{reduced() ? REDUCED_NOTE : WAYS_NOTE}</p>
+        {/* At rest on the crystal there is one more thing to say, and it takes the note's place: what the keyboard does there. */}
+        <Show when={turnable()} fallback={<p class="journey-pace">{reduced() ? REDUCED_NOTE : WAYS_NOTE}</p>}>
+          <p class="journey-pace" id="way-keys">
+            {KEYS_NOTE}
+          </p>
+        </Show>
       </aside>
-      <Show when={shot().shows[LIVER] > 0 && bodyState() !== 'unavailable'}>
+      <Show when={shot().shows[LIVER] > 0 && props.bodyState !== 'unavailable'}>
         <AnatomyCredit />
       </Show>
       <Show when={shot().shows[POCKET] > 0 && pocketState() === 'ready'}>
         <StructureCredit />
       </Show>
-      <p class="sr-only" aria-live="polite">
-        {announcement()}
-      </p>
     </div>
   );
 }
