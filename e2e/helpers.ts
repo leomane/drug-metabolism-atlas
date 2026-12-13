@@ -50,3 +50,47 @@ export const creditWords = (page: Page) =>
     const { left, top, right, bottom } = words.getBoundingClientRect();
     return { left, top, right, bottom, height: bottom - top };
   });
+
+/** A colour as a range of hue in degrees, with the least saturation and brightness that count, each from 0 to 1. */
+export interface Tint {
+  hue: [number, number];
+  saturation: number;
+  value: number;
+}
+
+/**
+ * Where one colour is drawn in a part of the page: how many pixels wear it,
+ * and the box they lie in, in CSS pixels from that part's top left corner.
+ * The box is empty (right less than left) when there are none.
+ */
+export async function painted(page: Page, part: Locator, tint: Tint): Promise<{ count: number; left: number; right: number; top: number; bottom: number }> {
+  const png = (await page.screenshot({ clip: await box(part) })).toString('base64');
+  return page.evaluate(
+    async ([base64, { hue: wanted, saturation: leastSaturation, value: leastValue }]) => {
+      const bitmap = await createImageBitmap(await (await fetch(`data:image/png;base64,${base64}`)).blob());
+      const context = new OffscreenCanvas(bitmap.width, bitmap.height).getContext('2d')!;
+      context.drawImage(bitmap, 0, 0);
+      const { data, width, height } = context.getImageData(0, 0, bitmap.width, bitmap.height);
+      const seen = { count: 0, left: width, right: -1, top: height, bottom: -1 };
+      for (let y = 0; y < height; y += 1) {
+        for (let x = 0; x < width; x += 1) {
+          const at = 4 * (y * width + x);
+          const [r, g, b] = [data[at], data[at + 1], data[at + 2]];
+          const max = Math.max(r, g, b);
+          const spread = max - Math.min(r, g, b);
+          if (spread === 0 || max / 255 < leastValue || spread / max < leastSaturation) continue;
+          const sixth = max === r ? (g - b) / spread : max === g ? 2 + (b - r) / spread : 4 + (r - g) / spread;
+          const hue = (sixth * 60 + 360) % 360;
+          if (hue < wanted[0] || hue >= wanted[1]) continue;
+          seen.count += 1;
+          seen.left = Math.min(seen.left, x);
+          seen.right = Math.max(seen.right, x);
+          seen.top = Math.min(seen.top, y);
+          seen.bottom = Math.max(seen.bottom, y);
+        }
+      }
+      return seen;
+    },
+    [png, tint] as const,
+  );
+}

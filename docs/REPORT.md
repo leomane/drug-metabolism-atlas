@@ -12,7 +12,7 @@ Tony's word.
 | --- | --- | --- |
 | 1 | The facts and the structure file | Done, below |
 | 2 | The pocket alone in Mol\*, loaded only when asked for, with its download size and a phone check | Done, below |
-| 3 | The way down: liver, hepatocyte, ER membrane, pocket, with a scale readout; crossfade and clean cut both built | Not started |
+| 3 | The way down: liver, hepatocyte, ER membrane, pocket, with a scale readout; crossfade and clean cut both built | Done, below |
 | 4 | Wired into the journey at the morphine branch, with captions, keyboard, screen reader and browser checks | Not started |
 | 5 | The decision, the report, the tidy, a preview on Tony's word, then the retro before Gate A | Not started |
 
@@ -321,11 +321,294 @@ Emulated, not on a phone.
   not on the preview, so its sizes above are measured from the build, not
   from Hosting.
 
+## Task 3: the way down
+
+The way from the liver to the pocket now exists, as a page of its own at
+`/?descent`. Nothing links to it and the journey is unchanged: Task 4 brings
+the reader to it from the fork. It is built both ways, as a matched crossfade
+and as a clean cut, with a switch between the two on the page, because
+choosing one is what Step 3 is for (Task 5). Pictures:
+`/mnt/project-files/atlas/step3/` (`way-*.png`).
+
+### What is on screen
+
+- **Four stops**, reached with Back and Next or the left and right arrow
+  keys:
+  1. **The liver**, in the body model, lit as the fork lights it.
+  2. **One liver cell**, a drawing: 25 µm across, with its nucleus and its
+     endoplasmic reticulum named.
+  3. **The membrane** of the reticulum, a drawing: a double layer of lipids
+     3.75 nm thick, with CYP2D6 standing on it as a plain disc 7 nm wide and
+     a dashed line for the anchor that holds it.
+  4. **The pocket**: Task 2's close-up in Mol\*, its label first.
+- **A scale bar at the foot of every picture**: a bracket with its length
+  written over it, always 1, 2 or 5 times a power of ten. In a wide window
+  it reads "5 cm" at the liver, "5 µm" at the cell, "2 nm (20 Å)" at the
+  membrane and "0.5 nm (5 Å)" at the pocket. Under 10 nm it gives ångströms
+  as well, because the close-up's own words use them. From the first stop to
+  the last the view narrows by eight powers of ten.
+- **What kind of picture each is**, beside "Stop 2 of 4": "Body model",
+  "Drawing", "Drawing", "Crystal structure". Under each drawing's caption a
+  line says what in it is to scale, for example "A drawing. Only the cell's
+  width is to scale: it is drawn 25 µm across."
+- **Crossfade or clean cut**, by a switch between Back and Next.
+  Crossfading, the view narrows steadily and each picture gives way to the
+  next at the moment the two show the same thing. The three legs take 2.9 s,
+  2.5 s and 1.6 s. Cutting, the next picture is there at once. A browser
+  that asks for reduced motion always gets cuts, and the page says so.
+- **The words change as soon as the picture sets off**, with one exception.
+  While any of the crystal is on screen the words are the pocket's, so the
+  crystal is never seen without the line that says the drug in it is
+  thioridazine.
+- **At rest on the pocket** the crystal turns and zooms as in Task 2, and
+  the bar follows the zoom. On the way down no picture answers the pointer.
+
+### How it is made
+
+- **One number drives everything: how many metres lie across the shorter
+  side of the picture.** Each stop has its own (34 cm, 42 µm, 22 nm,
+  3.4 nm). Between stops the number falls by equal ratios in equal times.
+  All four pictures are drawn to it and the bar is worked out from it, so
+  two pictures that share the screen are at one scale and the bar is true
+  of both (`src/waydown/course.ts`, `scale.ts`).
+- **Each hand-over is placed where both pictures show the same thing in the
+  same place.**
+  - *Liver to cell.* The body model gives way to a plain glow in the
+    liver's gold while the view is between 29 and 14 cm wide. The cell
+    appears in the glow once it is big enough to see. In between there is
+    only the glow: see the limits.
+  - *Cell to membrane.* The view closes on one strand of the cell's
+    reticulum, which the drawing makes level there. By the time the view is
+    3 µm wide that strand is one level gold line through the middle of the
+    picture, and the membrane's drawing begins as the same line. It then
+    gains its thickness, and then its lipids.
+  - *Membrane to crystal.* The drawing first lets go of the membrane, the
+    anchor and the names, leaving only the disc. The crystal then comes in
+    over the disc, at the same scale and about the same middle. The disc is
+    as wide as the enzyme's widest measure, so the whole chain lies in it.
+    Last, the view closes from the whole chain onto the pocket. The crystal
+    is never shown lying on a membrane, because that would claim an
+    orientation that no source here gives.
+- **The two drawings are SVG, worked out from the data file's sizes**
+  (`src/waydown/drawings.ts`). The cell's width, the membrane's thickness
+  and the enzyme's width are to scale. The rest is a sketch, and the page
+  says so.
+- **The body model and Mol\* can each be held at a given scale**
+  (`GlassScene.lookInto`, `PocketScene.lookAt`). Both see in perspective,
+  so in those two pictures the bar is true at the depth of the picture's
+  middle.
+- **The width of the close-up's opening view is now a figure in the data
+  file** (34.16 Å). The page has to know where the way down ends before
+  Mol\* has loaded, and the build stops if the figure disagrees with the
+  camera it writes.
+- **The body loads first and Mol\* after it**, so the first stop needs only
+  the body.
+
+### What the page says, and where it comes from
+
+Every sentence is in `data/codeine.json` with its sources, and was checked
+against them (by Claude Fable 5.2, on 12 December 2026) before it was shown.
+
+| Stop | What the page says | What is drawn to scale | Sources |
+| --- | --- | --- | --- |
+| The liver | Codeine becomes morphine in the liver. Most of the liver's volume is one kind of cell, the hepatocyte. | The body model's own liver, 21 cm across | Vaja 2020, Trefts 2017 |
+| One liver cell | A hepatocyte is 20 to 30 µm across. The endoplasmic reticulum, an extensive network of membrane, runs through it, and CYP2D6 sits on that membrane. | The cell's width: 25 µm | AASLD histology, Baumann 2001, NCBI Gene, Cojocaru 2011 |
+| The membrane | A double layer of lipids about 4 nm thick. CYP2D6 is held in it by a helix at one end of its chain. The rest, about 7 nm at its widest, stands on the side that faces the cytosol, partly sunk in. | The membrane: 3.75 nm. The enzyme: 69.5 Å | Mitra 2004, Cojocaru 2011, Fischer 2018, Berka 2013, PDB 3TBG |
+| The pocket | Task 1's label and caption, unchanged. | The crystal structure itself | As in Task 1 |
+
+- **Eight sources are new** to the data file. How each was read is recorded
+  beside it (`read_via`), and three of those notes matter: see the limits.
+- **The enzyme's width is measured, not quoted.** It is the largest distance
+  between two atoms of the protein in chain A of the crystal, 69.5 Å. The
+  build measures it again every time and stops if the data file is off by
+  more than 0.05 Å.
+- **The membrane's thickness is a measurement in rat liver**: 37.5 ± 0.4 Å
+  between the phosphate groups of the two layers (Mitra 2004). The caption
+  says "about 4 nm".
+
+### Measurements
+
+- **A first visit to the body is 2.97 MB here, against 2.96 MB before**, of
+  the 5 MB budget. The page's own script grew from 28.2 to 40.6 kB gzipped,
+  because the way down's page and its drawings are part of it. Mol\* is
+  still fetched only when a page that shows the crystal is opened.
+- **Opening `/?descent` cold transfers 4.01 MB here**: the body (2.97 MB),
+  then Mol\*, the atoms and the scene (1.04 MB). In the journey the body is
+  already there when the reader reaches the fork, so the way down will add
+  the close-up's 1.04 MB and no more.
+- **Times on this machine**, which has no graphics card and draws in
+  software: opened cold in a 1280 by 720 window, the body was ready after
+  3.3 to 3.4 s and the crystal after 8.8 to 10.7 s. At an iPhone's size it
+  was 2.5 to 2.8 s and 6.7 to 7.2 s. These are not a laptop's times or a
+  phone's.
+- **Software draws the liver slowly when it fills the picture**: about five
+  frames a second in a 1280 by 720 window, against sixty for the drawings
+  and for Mol\*. So the first leg of the crossfade was a slideshow here,
+  and whether it is smooth on a real graphics card is not known. This is
+  the main thing a preview has to show before Task 5 decides.
+
+### The phone check
+
+Emulated, not on a phone.
+
+| Screen | The picture's share of the screen | Letters in the drawings |
+| --- | --- | --- |
+| 390 by 664 (an iPhone) | 57% of the height | 10.6 px |
+| 360 by 640 | 55% | 9.9 px |
+| 320 by 568 | 47% | 7.4 px |
+| 844 by 390 (on its side) | 56% of the width | 10.0 px |
+| 568 by 320 (on its side) | 52% | 8.1 px |
+
+- At all five the bar reads "10 cm", "10 µm", "5 nm (50 Å)" and
+  "1 nm (10 Å)" at the four stops.
+- At every size the picture and the words do not overlap, the bar lies over
+  the picture and clear of the credit, and Back, the switch and Next are in
+  one row inside the panel.
+- On a phone the pocket's label is in view without scrolling. The line that
+  says what is to scale in a drawing is one scroll down, inside the sheet.
+  The word "Drawing" stays in view.
+- The cell's longer name is written in two lines in a picture under 480 px,
+  where one line touched both of the cell's walls.
+- **Drawing the checks the way GitHub's runner draws text found a real
+  fault.** On a phone 568 px wide on its side, the row of four buttons was
+  17 px wider than its panel, and Next ran 5 px past the panel's edge. With
+  GitHub's wider letters it ran off the screen. The check passed here
+  because it only asked whether Next was on the screen. The row is now
+  drawn closer at that size, takes a second line where it still does not
+  fit, and the check holds every button inside the panel.
+- A turned phone keeps every picture true to its bar, at all four stops.
+
+### Checks
+
+- **115 pytest** (100 before): the enzyme's width, the scene's width, and
+  that the build stops when the data file disagrees with either.
+- **248 Vitest** (162 before): the scale bar, the course between
+  stops, the drawings' geometry, the page (its words, its two ways, its
+  three loading states, what a screen reader hears), the two cameras, and
+  the new rules on the data file.
+- **35 browser checks** (25 before), about three minutes more per run. The
+  ten new ones measure the pictures themselves and not the numbers the page
+  was given: the lit liver against the bar and in the middle of the
+  picture, the cell at 25 µm, the membrane at 3.75 nm, the disc at 69.5 Å,
+  the two level lines of the second hand-over within a pixel of the middle,
+  and the whole chain inside its disc at the third. They follow a crossfade
+  frame by frame, down and back, and hold that the crystal never shows
+  without its label. They run at five phone sizes, change the window's
+  shape at every stop and part-way through a hand-over (a phone upright, on
+  its side, and a tablet upright), try a drag and a wheel on pictures that
+  should not answer them, and cut off the scene's download. All 35 pass
+  drawn here and drawn the way GitHub's runner draws text.
+- **New rules on the data file** (`src/journey/validate.ts`): the way down
+  leaves from the fork's organ and follows the highlighted branch to the
+  close-up's enzyme; every stop says what kind of picture it is; every
+  drawing says what in it is to scale, with a source; and the figures in
+  the captions are the figures the drawings are made to.
+- **163 deliberate faults**, one at a time: 9 in the build, 131 in the
+  page's code and 23 that only a browser can see.
+  - *In the build*, all 9 were caught.
+  - *In the page's code*, 12 of the 131 slipped through at first. The unit
+    tests held the geometry of the drawings but not the two components that
+    draw them, nor the easing of a leg, a liver taller than it is wide, or
+    an address that asks for a place off the way. Six tests were added and
+    one tightened, and all 131 are now caught. (One fault sent the tests
+    into an endless loop, which counts.)
+  - *In the browser*, 9 of the 23 were not properly caught at first: six
+    passed, and three were caught only by the check that fails by chance
+    (below). The checks were tightened as listed above and 18 are now
+    caught. One showed a line of the page that did nothing, which is
+    removed. Four are not caught: see the limits.
+- **The fault runs found three faults in the new checks themselves**, before
+  anything was pushed:
+  - one measured the drawing's gold disc where it meant to measure the
+    enzyme inside it, and so proved nothing;
+  - one failed two runs in six by chance. A browser writes how strongly a
+    layer shows to six decimal places, and the check asked two of them to
+    add up to one more exactly than that;
+  - up close the liver takes software seconds to draw, so a check that read
+    its picture four times is cut to two, and the two slowest checks are
+    given five minutes.
+- **The line that did nothing** placed the crystal again when the window
+  changed shape on the way. Mol\*'s wrapper already does that by itself.
+
+### Decisions
+
+- **Both ways are on the page, behind a switch**, until Task 5 keeps one.
+  Two more words in the address are for looking closely: `way=cut` opens it
+  cutting, and `at=1.5` opens it held half-way between the second stop and
+  the third.
+- **The enzyme on the membrane is a disc, not the crystal.** The crystal
+  holds residues 34 to 497. It has neither the anchor nor any record of how
+  the enzyme sits on a membrane.
+- **Between the liver and the cell there is a glow, not a made-up
+  tissue.** Nothing sourced was to hand for the scales in between
+  (lobules, sinusoids), and a drawing of them would be new claims.
+- **The cell is drawn 25 µm across**, the middle of the range its source
+  gives, and the validator holds it inside that range.
+- **The body model leaves early**, by the time the view is 14 cm wide. Up
+  close the route's line and the dose fill the screen.
+- **A leg's time follows the powers of ten it crosses**, three quarters of
+  a second for each, and never less than 1.6 s or more than 3.2 s.
+- **Mol\*'s picture has a background of its own**, so the membrane's drawing
+  stays whole under it while it comes in. A see-through Mol\* was considered
+  and not used.
+- **The page's code is in the main script for now** (12.5 kB gzipped on
+  every first visit). Task 4 decides when it is fetched, since Task 4
+  decides how the reader gets here.
+- **The credits moved into components of their own** (`AnatomyCredit`,
+  `StructureCredit`), because two pages now show each.
+
+### Known limits
+
+- **No real phone has drawn it, and no real graphics card either.** How
+  smooth the crossfade is, above all on the first leg, is the open question
+  for Task 5.
+- **Between about 14 cm and 2 mm the picture is only a glow.** Then one
+  small cell appears and grows. The crossfade's first leg is the weakest of
+  the three for this reason.
+- **Much of each drawing is a sketch**: the cell's outline, its nucleus and
+  strands, the lipids, and how far the enzyme is sunk in the membrane
+  (0.5 nm, a guess that the caption's "partly sunk" allows). The page says
+  which parts are to scale. A sheet of reticulum is two membranes with a
+  space between, and the drawing follows one.
+- **Three figures rest on less than a full reading.** The cell's 20 to
+  30 µm is from a page read through a tool that summarises. The membrane's
+  thickness is from rat liver. That the enzyme is partly sunk, facing the
+  cytosol, is from two simulations read as abstracts (Berka 2013, Fischer
+  2018). Each note is in the data file.
+- **In the two 3D pictures the bar is true at the depth of the picture's
+  middle.** The liver's outline is nearer the eye than its middle and reads
+  up to a tenth large against the bar. The checks allow for that.
+- **On a phone the line that says what is to scale is one scroll down**,
+  inside the sheet.
+- **The body's picture here is in the narrower box the close-up uses.** In
+  the journey the body has the whole stage. Task 4 has to bring the two
+  together.
+- **Whether a phone has the memory for the body and Mol\* at once** is
+  still unknown. This page asks it of the browser, and here it worked.
+- **The names in the drawings are small on the narrowest phones**: 7.4 px
+  letters at 320 px wide, against 11 px in a wide window.
+- **No keyboard control of the crystal yet**, as in Task 2. The stops
+  themselves take the arrow keys, and a screen reader is told each stop's
+  words and what the bar stands for.
+- **After a window changes shape, Mol\*'s picture follows a few tenths of a
+  second late.** Mol\* sizes its own canvas, and until it has, the old
+  picture sits in the new box. The same is true of Task 2's close-up.
+- **Four deliberate faults are not caught.** Two change nothing a reader
+  could see here: letting the body's own camera controls run while the view
+  is held (nothing reaches them, since the body's picture does not answer
+  the pointer), and leaving the drawings to the browser's own sizing (it
+  sizes them the same). One is a matter of taste: the bar sits 8 px lower
+  on a phone on its side, and clears the credit either way. One is real and
+  small: in a window taller than the checks' own 720 px, the words get a
+  taller box so that the longest stop's sources show without scrolling, and
+  no check holds that.
+
 ## Commands added in Step 3
 
 ```sh
 uv run --directory pipeline python enzyme_closeup.py   # check the data file against PDB 3TBG, then write the close-up's atoms and its scene
 npm run dev                                            # then open /?pocket for the close-up on its own
+                                                       # or /?descent for the way down (add &way=cut to open it cutting)
 ```
 
 # Step 2 report
