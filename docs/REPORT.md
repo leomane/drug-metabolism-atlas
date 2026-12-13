@@ -722,6 +722,13 @@ button over the picture, brings the journey back as it was. Pictures:
   rest, the way down asks for the view again whenever its picture's box
   changes. The scene itself no longer re-places a held view on a resize:
   that line did the same job a second time and is gone.
+- **The camera's travel is counted in the frames drawn.** Each frame adds
+  the time since the last one, and never more than a tenth of a second,
+  which is the clock the dose's flight already ran on. A page that is busy
+  for a moment as the camera sets off then holds the camera where it is,
+  and the travel is always shown in ten frames or more. Where frames come
+  slower than ten a second it takes longer than 0.9 s. It was first
+  counted by the clock alone: see what GitHub's run found, below.
 - **The scene says what its camera is doing** on its canvas's box
   (`data-view`: `home`, `moving`, `held` or `free`), on the frame it
   happens. The browser checks wait on that and never read a moving picture.
@@ -782,11 +789,13 @@ button over the picture, brings the journey back as it was. Pictures:
   blocks, which the fork's button takes its words from.
 - **Going down costs what Task 3 said it would**: that 9.6 kB file at the
   fork, then the close-up's 1.04 MB when the button is pressed.
-- **The 43 browser checks take about 13 minutes here** (the 37 took about
-  9). On GitHub's runners the 37 took 12.8 and 16.5 minutes with their
-  setup, so the 43 should take 18 to 24, inside the job's 30-minute limit.
-  The measured figure is in the pull request's description, since it is
-  only known after this is pushed.
+- **The 43 browser checks take about 16 minutes here in the Chrome
+  that GitHub's runners use**, and took about 13 in the older Chrome this
+  container has (the 37 took about 9). On the runners the 37 took 12.8 and
+  16.5 minutes with their setup. The 43 as first pushed took 21.8 minutes
+  there with three failures, ten of those minutes spent in two checks that
+  stalled. What they take now is in the pull request's description, since
+  it is only known after this is pushed. The job's limit is 30 minutes.
 
 ### Checks
 
@@ -814,9 +823,12 @@ button over the picture, brings the journey back as it was. Pictures:
     sure to land before the camera's first step on any machine.
 
   The earlier checks of the way down now read the body in the journey's own
-  canvas. All 43 pass drawn here, the phone checks also pass drawn the way
-  GitHub's runner draws text, and the checks that read a picture pass with
-  the page's frames slowed to a twelfth of their speed.
+  canvas. All 43 pass here in the Chrome that GitHub's runners install
+  (160), and the five checks rewritten after GitHub's run also pass in the
+  older Chrome this container has (158). As first pushed, the phone checks
+  also passed drawn the way the runner draws text, and the checks that read
+  a picture passed with the page's frames slowed to a twelfth of their
+  speed.
 - **132 deliberate faults, one at a time**: 94 against the unit tests and
   38 against the browser checks, each of those with a build and a browser
   run.
@@ -833,10 +845,11 @@ button over the picture, brings the journey back as it was. Pictures:
       upright behind, and a distance worked out from the picture's width
       alone, had both passed;
     - on an upright tablet the body's arm and flank lie where the words
-      are. The check takes the canvas's cut off, finds 34,845 pixels of the
-      model under the words, puts the cut back and finds none. The same
-      assertion in a wide window was true with or without the cut, since
-      nothing of the body reaches the words there;
+      are. The check takes the canvas's cut off, finds tens of thousands of
+      pixels of the model under the words, puts the cut back and finds
+      none. The same assertion in a wide window was true with or without
+      the cut, since nothing of the body reaches the words there. How the
+      check reads this was rewritten after GitHub's run: see below;
     - on phones, a touch 6 px under the way back's pill still lands on the
       button, and a step name too long for the row is cut short of the
       title;
@@ -865,6 +878,102 @@ button over the picture, brings the journey back as it was. Pictures:
   - On a phone the opened Notes sheet was 160 px taller than its words and
     covered most of the drawing it was describing. No check saw it: it was
     found by looking at the final pictures. A check holds it now.
+
+### What GitHub's run found
+
+GitHub's first run of Task 4 failed three of the 43 browser checks, and its
+second copy of the run was cut off by the job's 30-minute limit. None of the
+three failed here, on this container's Chrome, even held to one processor.
+Two were faults in the checks. The third was a fault in the page.
+
+- **The runners draw in a newer Chrome than this container has.**
+  Playwright 1.66 installs Chrome 160 on a runner. This container holds
+  Chrome 158, and the checks here ran in that. With Chrome 160 fetched and
+  run here, all three failures happen as they did on the runner. Drawing in
+  software, Chrome 160 is much slower at one thing, the liver's close view,
+  where glass fills the picture:
+  - it starts at 4.3 frames a second, as Chrome 158 does, and falls to 2.2
+    after six seconds;
+  - its graphics process stands about 13 seconds behind the page there. A
+    screenshot takes 13 seconds (2 in Chrome 158), and reading a picture
+    back inside the page, on a canvas of the usual kind, takes 12 more.
+
+  Task 3's build behaves the same in Chrome 160, so Task 4 did not make the
+  liver heavier. Its new checks leaned harder on pictures of it.
+- **Two checks stalled while reading how much of the body shows under the
+  words.** They took a picture, hid the body's canvas, took another and
+  showed the canvas again. In Chrome 160, while that canvas is hidden and
+  its scene goes on drawing, the page's frames run at fifty a second and
+  each one queues a picture. Once the canvas shows again nothing more is
+  drawn for minutes, and each check's five minutes ran out. A reader never
+  meets this: the app rests the scene whenever it hides the canvas.
+- **That reading is now taken with the page's frames held back, and no
+  check hides a canvas that is drawing.** On an upright tablet the check
+  takes three pictures of the strip the words stand in: with the canvas's
+  cut taken off, with the page's own cut, and with all of the canvas cut
+  away. Between the first and the last, 42,637 pixels differ in Chrome
+  160: that is the model under the words, were it not cut. Between the
+  second and the last, none. Held, the three pictures take 16 seconds in
+  Chrome 160. Not held, they took 51. The same reading in a wide window is
+  gone: nothing of the body reaches the words there, so it held whether
+  the cut was on or off.
+- **Every picture a check reads is now read back on a canvas kept in
+  memory.** That takes a twentieth of a second in Chrome 160, where the
+  usual kind of canvas took 12 seconds at the liver.
+- **The third failure was the page's own.** "Expected: > 800, Received: 7":
+  the camera's travel back out from the liver, which is meant to take
+  0.9 s, was over in 7 ms. Leaving the way down shuts the molecule viewer
+  down inside the click. In Chrome 160 drawing in software that takes four
+  and a half seconds, since the viewer's shut-down waits for the graphics
+  process. The first frame after a busy spell carries a time from before
+  it: here it was stamped at 25.0 s and ran at 30.0 s. The camera counted
+  its travel from the first frame's stamp, so by the second frame the whole
+  0.9 s had gone by and the camera was simply at its end. A reader would
+  see the same wherever the page is busy as the camera sets off: a jump
+  where a glide was meant. In Chrome 158 the shut-down is quick, the travel
+  took 915 ms, and the check passed.
+- **The camera now counts its travel in the frames drawn**, as described
+  under how it is made. Drawn in software, where a frame takes longer than
+  a tenth of a second, the way back now takes 2.0 s in Chrome 158 and 2.8 s
+  in Chrome 160.
+- **The check now keeps the page busy itself**, for 1.2 s at the click that
+  leaves, so that the fault shows on any machine. With the old clock put
+  back, the way back takes 232 ms in Chrome 158 and 6 ms in Chrome 160, and
+  the check fails in both. With the new one it passes in both.
+- **Four more deliberate faults, all caught in the end.** The old clock put
+  back. A long frame counted in full. The canvas's cut taken off. And the
+  way down's layer no longer laid over the stage, which at first slipped
+  past. Looked at, that fault moves nothing: every box on the page is where
+  it was and the picture is the same but for one pixel. Its one effect is that
+  a pointer in the gaps round the words reaches the body's canvas. The
+  reading that caught it in the first round, the one in a wide window that
+  is now gone, read pixels and no pointer, so it did not fail for what the
+  fault does, and why it failed then was not chased. A new assertion holds
+  what the layer is for: on the way down, no point of the stage reaches
+  the body's canvas. With the fault, 702 of the points tried do.
+- **One other check failed once here, in the first full run in Chrome
+  160, and not again.** "Leaves the journey as it was when the way down
+  cannot be fetched" waited five seconds for the page to say that the way
+  down could not be loaded, and the page still held the fork's own
+  sentence. The check had passed on GitHub, and it passed here in 20
+  further runs: six alone, twelve after the checks that come before it,
+  once in a second full run, and once in the older Chrome. Probes in those
+  runs showed two things. Timed inside the page, the sentence comes 10 to
+  18 ms after the button is pressed. And in suite order Chrome 160 shows
+  that page no frame at all for its first 10.5 to 11 seconds, with nothing
+  long-running in the page itself: the graphics side is still busy with
+  what the checks before it left. How that gap held the sentence back in
+  the one run is not known. It was not caught a second time.
+- **That wait now has the long limit, and every wait's own limit is 30
+  seconds** where Playwright's is five (`playwright.config.ts`). The wait
+  that failed had Playwright's five, in a suite whose rule is that no wait
+  is a claim about speed. If the sentence never comes, the failure now says
+  when the button was pressed, when the file was refused and what the page
+  logged. So if this is a fault and not a late answer, the next failure
+  will say more than this one did.
+- **One rule for the checks from here on**: before a push, the browser
+  checks run here in the Chrome the runners use. How to fetch that build is
+  in the commands below.
 
 ### Decisions
 
@@ -903,8 +1012,25 @@ button over the picture, brings the journey back as it was. Pictures:
   and is a change to the fork's panel for Tony to decide.
 - **No real graphics card or phone has drawn any of it.** The camera's
   travel in to the liver joins the crossfade's first leg as the thing a
-  preview has to show: software draws the liver up close at about five
+  preview has to show: software draws the liver up close at two to five
   frames a second.
+- **The molecule viewer starts up while the camera travels in, and shuts
+  down inside the click that leaves.** Drawn in software in Chrome 160 the
+  travel in takes 16 seconds for that reason (3.4 in Chrome 158), and the
+  click that leaves holds the page for four and a half. Neither has been
+  timed on a real graphics card, where both should be a fraction of a
+  second; a preview will show. If either can be felt there, the viewer can
+  start once the camera is held and shut down after the camera is home.
+  Not built: a change to Task 2's loading order, for Task 5 to weigh.
+- **The crossfade between stops still counts its time from its first
+  frame's stamp**, as the camera did. A page that is busy as a leg begins
+  would shorten that leg by as much. The legs last 1.6 to 2.9 s and nothing
+  is shut down as one begins, so no check has seen it, and Task 5 decides
+  whether the crossfade stays at all.
+- **The body is drawn again on every frame, also when nothing in it has
+  changed.** That is what keeps software drawing seconds behind at the
+  liver. Drawing only when something has changed would end it, and would
+  spare a phone's battery. Not built: it reaches into Step 1's scene.
 - **No screen reader has been run.** The spoken sentences, the focus and
   the names are checked in the page. Nobody has listened to them in
   VoiceOver or NVDA.
@@ -934,6 +1060,12 @@ uv run --directory pipeline python enzyme_closeup.py   # check the data file aga
 npm run dev                                            # then go to step 5, the fork, and press "The way down" on the morphine branch
                                                        # or open /?descent to start inside it (add &way=cut to open it cutting)
                                                        # or /?pocket for the close-up on its own
+
+# The browser checks in the Chrome that GitHub's runners use. Playwright installs its own build there; the version is
+# in the runner's log, at "Downloading Chrome for Testing". Fetch that build's headless shell and point the checks at it:
+curl -LO https://storage.googleapis.com/chrome-for-testing-public/160.0.8195.19/linux64/chrome-headless-shell-linux64.zip
+unzip chrome-headless-shell-linux64.zip
+PLAYWRIGHT_CHROMIUM_PATH=$PWD/chrome-headless-shell-linux64/chrome-headless-shell npm run e2e
 ```
 
 # Step 2 report
