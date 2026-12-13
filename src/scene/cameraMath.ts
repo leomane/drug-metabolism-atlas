@@ -34,6 +34,17 @@ export function fitDistance(size: Size3, fovDeg: number, aspect: number, margin:
 }
 
 /**
+ * How far from a point the camera must sit for `span` metres to lie across
+ * the shorter side of the picture, at that point's depth. The way down asks
+ * for its views this way, so that one scale holds from the body to the
+ * enzyme whatever shape the picture is.
+ */
+export function distanceFor(span: number, fovDeg: number, aspect: number): number {
+  const acrossTheHeight = span * Math.max(1, 1 / aspect);
+  return acrossTheHeight / (2 * Math.tan((fovDeg * Math.PI) / 360));
+}
+
+/**
  * How far a press may move, in CSS pixels, and still be a tap or a click
  * rather than a drag. A fingertip rolls as it lands and lifts, so anything
  * that is not a mouse gets twice the room.

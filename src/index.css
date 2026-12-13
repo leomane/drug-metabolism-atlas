@@ -819,6 +819,94 @@ button {
   color: var(--ink);
 }
 
+/* The way down: four pictures in one box, one over another, and a scale bar that is true of each. */
+
+/* Each picture fills the box. How strongly it shows is set as the view travels (WayDownView). */
+.way-layer {
+  position: absolute;
+  inset: 0;
+}
+
+/* On the way down the camera is not the reader's, so the body's picture does not answer the pointer. */
+.way-body {
+  pointer-events: none;
+}
+
+/* The crystal can be turned once the picture has come to rest on it, and not before. */
+.way-pocket[data-held] {
+  pointer-events: none;
+}
+
+.way-drawing {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.way-names {
+  font-family: var(--font-mono);
+}
+
+/* The scale bar: a bracket as long as the length written over it. It sits
+   over the foot of the picture, above the credit, and is not part of the
+   picture's box, so the box's soft edge does not fade it. */
+.way-bar {
+  position: absolute;
+  left: 16px;
+  bottom: 44px;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  line-height: 1;
+  color: var(--ink);
+  pointer-events: none;
+}
+
+.way-bar-line {
+  display: block;
+  height: 7px;
+  margin-bottom: 6px;
+  border: solid var(--ink);
+  border-width: 0 1.5px 1.5px;
+}
+
+/* The words beside the pictures: a little more room than a step of the journey gets, for the stops that say what is to scale. */
+.way .journey-body {
+  flex-basis: 24rem;
+}
+
+/* Back, the two ways and Next are four buttons where a step of the journey has two or three.
+   Where a panel is too narrow for them in one row, the row takes a second line rather than
+   run out of the panel. */
+.way .journey-controls {
+  flex-wrap: wrap;
+}
+
+/* Which way the picture gets from stop to stop. Both are built so that they
+   can be compared, and Step 3 ends by keeping one. */
+.way-ways {
+  flex: none;
+  display: flex;
+}
+
+.journey-controls .way-ways button {
+  flex: none;
+  padding-inline: 7px;
+  border-radius: 4px 0 0 4px;
+}
+
+.journey-controls .way-ways button + button {
+  margin-left: -1px;
+  border-radius: 0 4px 4px 0;
+}
+
+/* The way in use is lit, and its border lies over its neighbour's. */
+.journey-controls .way-ways button[aria-pressed='true'] {
+  position: relative;
+  color: var(--ink);
+  border-color: rgba(232, 236, 241, 0.4);
+  background: rgba(232, 236, 241, 0.08);
+}
+
 /* Phones, and any window as small: narrow, or short and on its side. Three
    blocks follow. The first is what a small screen needs either way up: the
    title shrinks to a line, the organ list waits behind a button, and the step
@@ -940,6 +1028,15 @@ button {
     line-height: 1.5;
   }
 
+  .way-bar {
+    left: 12px;
+    font-size: 0.7rem;
+  }
+
+  .journey-controls .way-ways button {
+    padding-inline: 6px;
+  }
+
   .journey {
     transform: none;
     max-height: none;
@@ -1035,6 +1132,11 @@ button {
     max-height: calc(100% - var(--sheet) - var(--strip) - 8px);
   }
 
+  /* The scale bar stays over the foot of the picture, which now ends where the sheet begins. */
+  .way-bar {
+    bottom: calc(var(--sheet) + var(--strip) + 10px);
+  }
+
   .journey {
     right: 8px;
     left: 8px;
@@ -1094,6 +1196,24 @@ button {
   /* The list drops over the sheet, which leaves the model in view while a part is chosen. */
   .parts {
     max-height: calc(100% - 12px);
+  }
+
+  /* The scale bar clears the credit, which may take two lines here. */
+  .way-bar {
+    bottom: 36px;
+  }
+
+  /* The way down's four buttons, drawn closer, so that they have one row in the narrowest panel (17rem). */
+  .way .journey-controls {
+    gap: 4px;
+  }
+
+  .way .journey-controls > button {
+    padding-inline: 5px;
+  }
+
+  .way .journey-controls .way-ways button {
+    padding-inline: 4px;
   }
 
   .journey {

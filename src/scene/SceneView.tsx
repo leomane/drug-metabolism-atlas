@@ -1,6 +1,7 @@
 import { createEffect, createMemo, createSignal, For, on, onCleanup, onMount, Show } from 'solid-js';
 import type { Backend, FrameStats, GlassScene, JourneyState, PartSummary } from './GlassScene';
 import { AGENT_LABEL, PACE_NOTE, journeySteps } from '../journey/steps';
+import AnatomyCredit from './AnatomyCredit';
 import ForkView from './ForkView';
 
 const STEPS = journeySteps();
@@ -16,12 +17,6 @@ const LIST_GROUPS = [
   { kind: 'organ', title: 'Organs' },
   { kind: 'vessel', title: 'Vessels' },
 ] as const;
-/** Where the on-screen anatomy credit links (CC BY 4.0 asks for the source, the licence and a note of changes). */
-const CREDIT_LINKS = {
-  source: 'https://dbarchive.biosciencedbc.jp/en/bodyparts3d/download.html',
-  licence: 'https://creativecommons.org/licenses/by/4.0/',
-  changes: '/anatomy/LICENSE',
-} as const;
 
 /**
  * The button that opens and closes a step's extra matter on a phone, where
@@ -421,20 +416,7 @@ export default function SceneView() {
         )}
       </Show>
       <Show when={status() !== 'unavailable'}>
-        <p class="stage-credit">
-          Anatomy:{' '}
-          <a href={CREDIT_LINKS.source} target="_blank" rel="noopener">
-            BodyParts3D
-          </a>
-          , © <abbr title="The Database Center for Life Science">DBCLS</abbr>,{' '}
-          <a href={CREDIT_LINKS.licence} target="_blank" rel="noopener">
-            CC BY 4.0
-          </a>{' '}
-          ·{' '}
-          <a href={CREDIT_LINKS.changes} target="_blank" rel="noopener">
-            adapted
-          </a>
-        </p>
+        <AnatomyCredit />
       </Show>
       <p class="sr-only" aria-live="polite">
         {announcement()}

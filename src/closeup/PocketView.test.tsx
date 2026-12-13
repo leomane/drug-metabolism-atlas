@@ -3,7 +3,7 @@ import { render } from 'solid-js/web';
 import App from '../App';
 import { CODEINE } from '../journey/journey';
 import PocketView from './PocketView';
-import { mountPocket } from './PocketScene';
+import { type PocketScene, mountPocket } from './PocketScene';
 
 // jsdom has no WebGL, and Mol* is 3 MB: the module that draws is replaced.
 // Each test says what mounting does.
@@ -12,6 +12,8 @@ vi.mock('../scene/GlassScene', () => ({ GlassScene: { create: vi.fn(() => new Pr
 
 const closeup = CODEINE.enzyme_closeup;
 const dispose = vi.fn();
+/** A scene that draws nothing. All the close-up asks of one is that it can be given back. */
+const scene = (): PocketScene => ({ dispose, lookAt: vi.fn(), span: () => closeup.scene.span_angstrom, onDraw: () => () => {} });
 let unmount: (() => void) | undefined;
 
 afterEach(() => {
@@ -56,7 +58,7 @@ describe('the enzyme close-up', () => {
   });
 
   it('gives the viewer its own box and the scene’s address, and says when the picture is there', async () => {
-    vi.mocked(mountPocket).mockResolvedValue({ dispose });
+    vi.mocked(mountPocket).mockResolvedValue(scene());
     const root = show();
     await vi.waitFor(() => expect(state(root)).toBe('ready'));
     const host = root.querySelector('.pocket-canvas')!;
@@ -83,13 +85,13 @@ describe('the enzyme close-up', () => {
   });
 
   it('gives the picture back if the reader has left before it arrives', async () => {
-    let arrive!: (scene: { dispose: () => void }) => void;
+    let arrive!: (scene: PocketScene) => void;
     vi.mocked(mountPocket).mockReturnValue(new Promise((resolve) => (arrive = resolve)));
     show();
     await vi.waitFor(() => expect(mountPocket).toHaveBeenCalled());
     unmount!();
     unmount = undefined;
-    arrive({ dispose });
+    arrive(scene());
     await vi.waitFor(() => expect(dispose).toHaveBeenCalledTimes(1));
   });
 

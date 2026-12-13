@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   ROTATE_REFERENCE_PX,
   approach,
+  distanceFor,
   easeInOutCubic,
   fitDistance,
   lerpAngle,
@@ -26,6 +27,22 @@ describe('camera maths', () => {
     const expected = 1.1 * (0.25 / (tanHalf(35) * aspect)) + 0.25;
     expect(fitDistance(size, 35, aspect, 1.1)).toBeCloseTo(expected, 10);
     expect(fitDistance(size, 35, aspect, 1.1)).toBeGreaterThan(fitDistance(size, 35, 16 / 9, 1.1));
+  });
+
+  it('stands where a given span lies across the shorter side of the picture', () => {
+    // What a camera sees from top to bottom at a distance is 2 d tan(lens / 2), and across, that times the picture's shape.
+    const seen = (distance: number, aspect: number) => {
+      const tall = 2 * distance * tanHalf(35);
+      return Math.min(tall, tall * aspect);
+    };
+    for (const aspect of [16 / 9, 1, 390 / 424, 9 / 16]) {
+      for (const span of [0.34, 0.085]) {
+        expect(seen(distanceFor(span, 35, aspect), aspect)).toBeCloseTo(span, 12);
+      }
+    }
+    // A wide picture needs no more distance than a square one, and a tall one needs more.
+    expect(distanceFor(0.34, 35, 2)).toBe(distanceFor(0.34, 35, 1));
+    expect(distanceFor(0.34, 35, 0.5)).toBeCloseTo(2 * distanceFor(0.34, 35, 1), 12);
   });
 
   it('gives a finger or a pen more room than a mouse before a press counts as a drag', () => {

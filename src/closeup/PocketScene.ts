@@ -6,6 +6,10 @@
  * the camera stands. Nothing about the enzyme is decided here. This module
  * only gives Mol* a canvas and the scene's address.
  *
+ * The way down (src/waydown) arrives at the scene's view from further out:
+ * lookAt() puts the camera where a view of a given width needs it, and
+ * span() says how wide the view is now, however the reader has zoomed.
+ *
  * It is the one module that imports Mol*, which is about three times the
  * size of the rest of the app, so nothing may import it except through
  * import(): the close-up asks for it when it is opened, and a first visit
@@ -19,8 +23,22 @@ import { Vec3 } from 'molstar/lib/mol-math/linear-algebra/3d/vec3.js';
 import { PluginConfig } from 'molstar/lib/mol-plugin/config.js';
 import { PluginContext } from 'molstar/lib/mol-plugin/context.js';
 import { MARKS } from '../scene/timing';
+import { distanceForSpan, furtherBack, spanAtDistance } from './pocketCamera';
 
 export interface PocketScene {
+  /**
+   * Look at the enzyme from the scene's own side, with `span` ångströms
+   * across the shorter side of the picture at the depth of its middle.
+   * `closed` says what the middle is: at 0 the middle of the whole chain,
+   * with all of it drawn, and at 1 the scene's own, the pocket, with the
+   * protein in front of it cut away as the scene has it. With the scene's
+   * own span and `closed` at 1 this is the view the scene opens on.
+   */
+  lookAt(span: number, closed: number): void;
+  /** How many ångströms lie across the shorter side of the picture now, wherever the reader has taken the view. */
+  span(): number;
+  /** Call `listener` after every frame drawn, which is whenever the view has changed. Returns how to stop. */
+  onDraw(listener: () => void): () => void;
   /** Stop drawing and give the canvas and its graphics context back. */
   dispose(): void;
 }
@@ -57,29 +75,68 @@ export async function mountPocket(host: HTMLElement, sceneUrl: string): Promise<
     const response = await fetch(address);
     if (!response.ok) throw new Error(`${sceneUrl}: ${response.status}`);
     const scene = MVSData.fromMVSJ(await response.text());
-    const stoodBack = standBack(scene, host.clientWidth, host.clientHeight);
+    const own = ownView(scene);
+    const stood = { back: standBack(scene, host.clientWidth, host.clientHeight) };
     await loadMVS(plugin, scene, { sourceUrl: address, doNotReportErrors: true });
     // A scene whose atoms did not arrive loads without complaint and draws nothing.
-    if (plugin.managers.structure.hierarchy.current.structures.length === 0) throw new Error(`${sceneUrl}: no structure loaded`);
+    const [structure] = plugin.managers.structure.hierarchy.current.structures;
+    const chain = structure?.cell.obj?.data.boundary.sphere;
+    if (!chain) throw new Error(`${sceneUrl}: no structure loaded`);
     await drawn(plugin);
-    keepSidesIn(plugin, stoodBack);
+    keepSidesIn(plugin, stood);
     performance.mark(MARKS.firstPocketFrame);
+
+    const { camera, didDraw } = plugin.canvas3d!;
+    return {
+      lookAt(span, closed) {
+        const { width, height } = camera.viewport;
+        const by = furtherBack(width, height);
+        const share = Math.min(1, Math.max(0, closed));
+        const target = Vec3.lerp(Vec3(), chain.center, own.target, share);
+        camera.setState(
+          {
+            target,
+            position: Vec3.scaleAndAdd(Vec3(), target, own.away, distanceForSpan(span, camera.state.fov, width, height)),
+            up: own.up,
+            // What is drawn is what lies within this far of the target: the whole chain, or the scene's own slice of it.
+            radius: chain.radius + (own.radius * by - chain.radius) * share,
+          },
+          0,
+        );
+        stood.back = by;
+      },
+      span: () => spanAtDistance(Vec3.distance(camera.position, camera.target), camera.state.fov, camera.viewport.width, camera.viewport.height),
+      onDraw(listener) {
+        const subscription = didDraw.subscribe(() => listener());
+        return () => subscription.unsubscribe();
+      },
+      dispose,
+    };
   } catch (error) {
     dispose();
     throw error;
   }
-  return { dispose };
+}
+
+/** The view the scene asks for, read from its camera before anything is changed: what it looks at, from which side, and how much it draws. */
+function ownView(scene: MVSData): { target: Vec3; away: Vec3; up: Vec3; radius: number } {
+  const camera = 'root' in scene ? scene.root.children?.find((node) => node.kind === 'camera') : undefined;
+  if (camera?.kind !== 'camera') throw new Error('the scene has no camera');
+  const { target, position, up } = camera.params;
+  const away = Vec3.sub(Vec3(), Vec3.create(...position), Vec3.create(...target));
+  // MolViewSpec's camera stands twice its view's radius from the target, and Mol* draws what lies within that radius.
+  const radius = Vec3.magnitude(away) / 2;
+  return { target: Vec3.create(...target), away: Vec3.normalize(away, away), up: Vec3.create(...(up ?? [0, 1, 0])), radius };
 }
 
 /**
- * The scene's camera stands where a ball around the pocket just fits the
- * picture's height. In a picture taller than it is wide (a tablet held
- * upright) the ball's sides would be cut off, so there the camera has to
- * stand further back, in proportion.
+ * Move the scene's camera back for a picture of this shape, before it is
+ * loaded. The scene's camera stands where a ball around the pocket just
+ * fits the picture's height. In a picture taller than it is wide (a tablet
+ * held upright) the ball's sides would be cut off, so there the camera has
+ * to stand further back, in proportion. Returns how much further back it
+ * now stands.
  */
-const furtherBack = (width: number, height: number) => Math.max(1, height / width);
-
-/** Move the scene's camera back for a picture of this shape, before it is loaded. Returns how much further back it now stands. */
 function standBack(scene: MVSData, width: number, height: number): number {
   const by = furtherBack(width, height);
   const camera = 'root' in scene ? scene.root.children?.find((node) => node.kind === 'camera') : undefined;
@@ -94,17 +151,19 @@ function standBack(scene: MVSData, width: number, height: number): number {
  * Keep doing that when the picture changes shape, as it does when a phone or
  * a tablet is turned. The camera moves by the change in proportion only, so
  * however the reader has turned or zoomed the molecule since is kept.
+ * `stood.back` is how far back the camera stands now, and lookAt() keeps it
+ * up to date when it places the camera itself.
  */
-function keepSidesIn(plugin: PluginContext, stoodBack: number): void {
+function keepSidesIn(plugin: PluginContext, stood: { back: number }): void {
   const { camera, resized } = plugin.canvas3d!;
   // Mol* ends this when the plugin is disposed of.
   resized.subscribe(() => {
     const needed = furtherBack(camera.viewport.width, camera.viewport.height);
-    if (needed === stoodBack) return;
+    if (needed === stood.back) return;
     const { position, target } = camera.getSnapshot();
     const away = Vec3.sub(Vec3(), position, target);
-    camera.setState({ position: Vec3.scaleAndAdd(Vec3(), target, away, needed / stoodBack) }, 0);
-    stoodBack = needed;
+    camera.setState({ position: Vec3.scaleAndAdd(Vec3(), target, away, needed / stood.back) }, 0);
+    stood.back = needed;
   });
 }
 

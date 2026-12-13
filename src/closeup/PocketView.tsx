@@ -1,6 +1,7 @@
 import { For, Show, createSignal, onCleanup, onMount } from 'solid-js';
 import { CLOSEUP } from './closeup';
 import type { PocketScene } from './PocketScene';
+import StructureCredit from './StructureCredit';
 
 type Status = 'loading' | 'ready' | 'unavailable';
 
@@ -86,24 +87,7 @@ export default function PocketView() {
           </p>
         </div>
       </aside>
-      <p class="stage-credit">
-        Structure:{' '}
-        <a href={CLOSEUP.credit.entryUrl} target="_blank" rel="noopener">
-          {CLOSEUP.credit.entry}
-        </a>
-        ,{' '}
-        <a href={CLOSEUP.credit.licenceUrl} target="_blank" rel="noopener">
-          CC0 1.0
-        </a>{' '}
-        ·{' '}
-        <a href={CLOSEUP.credit.changesUrl} target="_blank" rel="noopener">
-          cut down
-        </a>{' '}
-        ·{' '}
-        <a href="https://molstar.org" target="_blank" rel="noopener">
-          Mol*
-        </a>
-      </p>
+      <StructureCredit />
     </div>
   );
 }
