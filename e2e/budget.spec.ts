@@ -8,7 +8,8 @@
  * - when the first frame with the body is drawn (reported; CI draws in
  *   software, so it only fails on a hang);
  * - the title still paints before three.js arrives: the script the page
- *   loads up front stays small, and the 3D bundle comes after it.
+ *   loads up front stays small, and the 3D bundle comes after it;
+ * - the enzyme close-up's viewer and files are not part of a first visit.
  *
  * Results are printed and attached to the test as budget.json.
  */
@@ -84,6 +85,9 @@ test('a first visit fits the budget and loads every organ and vessel', async ({ 
   const eagerBytes = files.find((file) => eager && file.url.endsWith(eager))?.bytes ?? 0;
   expect(eagerBytes, `${eager} is the script the page loads up front`).toBeGreaterThan(0);
   expect(eagerBytes, 'three.js has got into the first script').toBeLessThan(EAGER_SCRIPT_BYTES);
+  // The enzyme close-up's viewer (Mol*, three times the size of the rest) and its files are fetched when the close-up is opened, not before.
+  const early = files.map((file) => new URL(file.url).pathname).filter((path) => /PocketScene|\/structures\/.*\.(cif|mvsj)$/.test(path));
+  expect(early, 'the close-up is not loaded on a first visit').toEqual([]);
   const expected = groups.filter((group) => group.kind !== 'shell').map((group) => group.id);
   expect(listed.sort()).toEqual(expected.sort());
   expect(timing.firstBodyFrameMs, 'first frame with the body').not.toBeNull();

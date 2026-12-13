@@ -1,9 +1,10 @@
 /**
- * Measuring the hero view: User Timing marks for load milestones, and a
- * frame meter for the stats overlay (add ?stats to the URL).
+ * Measuring the hero view and the enzyme close-up: User Timing marks for
+ * load milestones, and a frame meter for the stats overlay (add ?stats to
+ * the URL).
  *
- * The marks show in DevTools' Performance panel, and the e2e budget check
- * reads them.
+ * The marks show in DevTools' Performance panel, and the e2e checks read
+ * them.
  */
 
 export const MARKS = {
@@ -11,6 +12,8 @@ export const MARKS = {
   bodyLoaded: 'atlas:body-loaded',
   /** The first frame drawn with the body in it. */
   firstBodyFrame: 'atlas:first-body-frame',
+  /** The first frame drawn with the enzyme close-up's scene in it. */
+  firstPocketFrame: 'atlas:first-pocket-frame',
 } as const;
 
 /** Frame rate and frame times over one reporting window. */

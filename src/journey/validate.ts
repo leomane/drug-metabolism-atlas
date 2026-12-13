@@ -105,6 +105,30 @@ export function validateJourney(journey: Journey, partIds: readonly string[]): s
     if (!fork[line] || !fork[`${line}_src`]?.length) problems.push(`fork.${line}: needs its words and a source for them`);
   }
 
+  // The enzyme close-up: its two lines of prose are claims, and when the drug in the crystal is
+  // not the journey's own, the line that says so must be shown and must name them both.
+  const closeup = journey.enzyme_closeup;
+  for (const line of ['honesty_label', 'caption'] as const) {
+    if (!closeup[line] || !closeup[`${line}_src`]?.length) problems.push(`enzyme_closeup.${line}: needs its words and a source for them`);
+  }
+  if (!closeup.ligand_is_the_drug_in_this_journey) {
+    if (!closeup.honesty_label_required_in_ui) problems.push('enzyme_closeup: the pocket holds another drug, so its label must be required on screen');
+    const label = closeup.honesty_label.toLowerCase();
+    if (![closeup.ligand, journey.drug.name].every((name) => label.includes(name.toLowerCase()))) {
+      problems.push('enzyme_closeup.honesty_label: must name the drug in the pocket and the drug of the journey');
+    }
+  }
+  // The picture's files are the atlas's own, and every molecule in the picture has a name to wear.
+  for (const file of ['structure', 'scene'] as const) {
+    if (!/^\/structures\/[\w.-]+$/.test(closeup[file].url)) problems.push(`enzyme_closeup.${file}.url: not a file in /structures/`);
+  }
+  if (!closeup.scene.heme_label || closeup.ligands.length === 0 || closeup.ligands.some((ligand) => !ligand.label || !ligand.paired_with)) {
+    problems.push('enzyme_closeup: every molecule drawn needs a label');
+  }
+  if (new Set(closeup.ligands.map((ligand) => ligand.label)).size !== closeup.ligands.length) {
+    problems.push('enzyme_closeup.ligands: two molecules share a label');
+  }
+
   // The fork: every share sourced, one honest remainder with no number, and the numbers leave room for it.
   const remainders = fork.branches.filter((branch) => branch.display === 'grey_unaccounted');
   if (remainders.length !== 1 || remainders[0].share_pct !== null) {

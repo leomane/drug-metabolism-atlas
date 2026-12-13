@@ -139,6 +139,35 @@ export interface Reaction {
   is_hero_reaction?: boolean;
 }
 
+/**
+ * The enzyme close-up: a crystal structure of the enzyme at the fork, shown
+ * in Mol*. No crystal has caught the journey's own drug in the pocket, so the
+ * structure holds a different one, and `honesty_label` says so on screen.
+ * pipeline/enzyme_closeup.py holds every figure here to the crystal entry.
+ */
+export interface EnzymeCloseup {
+  enzyme: string;
+  title: string;
+  pdb_id: string;
+  pdb_doi: string;
+  resolution_angstrom: number;
+  /** The drug in the crystal, by name. */
+  ligand: string;
+  ligand_is_the_drug_in_this_journey: boolean;
+  /** What must be said wherever the picture is shown: which drug this is, and that it is not the journey's. */
+  honesty_label: string;
+  honesty_label_required_in_ui: boolean;
+  honesty_label_src: SourceKey[];
+  caption: string;
+  caption_src: SourceKey[];
+  /** The atoms the app loads: one chain of the entry, cut by the pipeline. */
+  structure: { url: string; chain: string };
+  /** The MolViewSpec scene the pipeline writes: what is drawn, in which colour, seen from where. */
+  scene: { url: string; heme_label: string };
+  /** Each copy of the drug bound to the chain, with the name it wears in the picture. */
+  ligands: { id: string; label: string; paired_with: string }[];
+}
+
 export interface Journey {
   drug: { id: string; name: string; class: string; role: string; role_src: SourceKey[] };
   thesis: { headline: string; src: SourceKey | SourceKey[] };
@@ -169,6 +198,7 @@ export interface Journey {
     branches: ForkBranch[];
   };
   variation: Variation;
+  enzyme_closeup: EnzymeCloseup;
   sex_differences?: SexDifferences;
   sources: Record<SourceKey, Source>;
 }

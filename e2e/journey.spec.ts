@@ -29,7 +29,7 @@
 import { readFileSync } from 'node:fs';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import type { RouteStep } from '../src/journey/journey';
-import { collectErrors, openApp } from './helpers';
+import { PHONES, SIDEWAYS, box, collectErrors, creditWords, openApp, pageFits } from './helpers';
 
 const ROUTE = (
   JSON.parse(readFileSync(new URL('../data/codeine.json', import.meta.url), 'utf8')) as { route: RouteStep[] }
@@ -123,14 +123,6 @@ const cueIsFull = (page: Page) => expect.poll(async () => (await cue(page)).fill
 
 const onStep = (current: Locator, step: number, options?: { timeout: number }) =>
   expect(current).toHaveAttribute('data-step', String(step), options);
-
-const box = async (locator: Locator) => (await locator.boundingBox())!;
-/** Whether the page fits the screen both ways, so that nothing scrolls but the step's own words. */
-const pageFits = (page: Page) =>
-  page.evaluate(() => {
-    const root = document.documentElement;
-    return root.scrollWidth <= root.clientWidth && root.scrollHeight <= root.clientHeight;
-  });
 
 /** How many frames the page has drawn since it opened, as openJourney's script counts them. */
 const framesDrawn = (page: Page) => page.evaluate(() => (window as unknown as { __frames: { drawn: number } }).__frames.drawn);
@@ -352,31 +344,8 @@ test('moves nothing by itself under reduced motion', async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
-/**
- * A phone held upright, as its browser shows the page: the address bar and the toolbar take the rest.
- * `model` is the least share of the screen's height the model keeps. The narrowest phone gives up a
- * little of it, because its captions wrap onto more lines and the sheet is a line taller for them.
- */
-const PHONES = [
-  { name: 'an iPhone', width: 390, height: 664, model: 0.5 },
-  { name: 'a small Android phone', width: 360, height: 640, model: 0.5 },
-  { name: 'the narrowest phone', width: 320, height: 568, model: 0.45 },
-];
 const [IPHONE, , NARROWEST] = PHONES;
-/** A phone on its side: too short to stack the model and the step, so they stand side by side. */
-const SIDEWAYS = [
-  { name: 'a phone', width: 844, height: 390 },
-  { name: 'a small phone', width: 568, height: 320 },
-];
 const NOTED = ROUTE.find((step) => !step.fork && (step.part_note || step.agent_note))!;
-/** Where the credit's words are drawn: the text itself, which may be narrower than its box or run out of it. */
-const creditWords = (page: Page) =>
-  page.evaluate(() => {
-    const words = document.createRange();
-    words.selectNodeContents(document.querySelector('.stage-credit')!);
-    const { left, top, right, bottom } = words.getBoundingClientRect();
-    return { left, top, right, bottom, height: bottom - top };
-  });
 
 for (const phone of PHONES) {
   test(`on ${phone.name}, keeps the model clear of the sheet at every step`, async ({ page }) => {

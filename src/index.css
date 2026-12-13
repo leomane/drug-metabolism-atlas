@@ -781,6 +781,44 @@ button {
   color: var(--ink-dim);
 }
 
+/* The enzyme close-up: the pocket drawn by Mol*, beside the words that say what it is. */
+
+/* In a wide window the picture stops where the words begin. A protein fills
+   its frame as a body does not, and its middle is the part to look at, so
+   the words are never laid over it. */
+.pocket-canvas {
+  right: calc(min(320px, 34vw) + clamp(8px, 2.5vw, 32px) + 16px);
+  /* The enzyme runs off every side of its frame, so the frame's top, foot and
+     the side that meets the words are all soft. */
+  mask-image:
+    linear-gradient(to bottom, transparent, #000 40px, #000 calc(100% - 48px), transparent),
+    linear-gradient(to left, transparent, #000 56px);
+  mask-composite: intersect;
+}
+
+/* Mol* gives its canvas the size of this box, and again whenever the window changes. */
+.pocket-canvas canvas {
+  position: absolute;
+  inset: 0;
+  /* A drag turns the molecule and a pinch brings it nearer: neither moves the page. */
+  touch-action: none;
+}
+
+/* Nothing stands above or below the close-up's words, so they take all the height there is. */
+.pocket .journey-body {
+  flex-basis: auto;
+}
+
+/* Which drug is in the pocket, and that it is not the journey's. It comes
+   before the caption and is set no smaller, since the picture may not be
+   shown without it. */
+.pocket-label {
+  margin-bottom: 8px;
+  padding-left: 8px;
+  border-left: 2px solid var(--lavender);
+  color: var(--ink);
+}
+
 /* Phones, and any window as small: narrow, or short and on its side. Three
    blocks follow. The first is what a small screen needs either way up: the
    title shrinks to a line, the organ list waits behind a button, and the step
@@ -889,6 +927,17 @@ button {
   /* Fingers need more than the 3px a pointer gets by on. */
   .parts button {
     padding: 8px 10px;
+  }
+
+  /* The close-up's picture has the model's place: the two arrangements below say where that ends. */
+  .pocket-canvas {
+    right: 0;
+  }
+
+  .pocket-label {
+    margin: 4px 0 6px;
+    font-size: 0.72rem;
+    line-height: 1.5;
   }
 
   .journey {

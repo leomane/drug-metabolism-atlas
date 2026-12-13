@@ -92,6 +92,61 @@ describe('codeine journey data', () => {
     expect(validateJourney(journey, partIds)).toContain('fork.applies_to: needs its words and a source for them');
   });
 
+  it('holds the enzyme close-up to its label: sourced, required, and naming both drugs', () => {
+    const closeup = CODEINE.enzyme_closeup;
+    expect(closeup.ligand_is_the_drug_in_this_journey).toBe(false);
+    expect(closeup.honesty_label_required_in_ui).toBe(true);
+
+    const unsourced = copy();
+    unsourced.enzyme_closeup.honesty_label_src = [];
+    delete (unsourced.enzyme_closeup as Partial<Journey['enzyme_closeup']>).caption_src;
+    expect(validateJourney(unsourced, partIds)).toEqual(
+      expect.arrayContaining([
+        'enzyme_closeup.honesty_label: needs its words and a source for them',
+        'enzyme_closeup.caption: needs its words and a source for them',
+      ]),
+    );
+
+    const optional = copy();
+    optional.enzyme_closeup.honesty_label_required_in_ui = false;
+    expect(validateJourney(optional, partIds)).toEqual(['enzyme_closeup: the pocket holds another drug, so its label must be required on screen']);
+
+    // A label that names only one of the two drugs does not say the thing it is there to say.
+    for (const label of ['The drug in this pocket is thioridazine.', 'No structure holds codeine.']) {
+      const vague = copy();
+      vague.enzyme_closeup.honesty_label = label;
+      expect(validateJourney(vague, partIds)).toEqual(['enzyme_closeup.honesty_label: must name the drug in the pocket and the drug of the journey']);
+    }
+
+    // Were the crystal to hold the journey's own drug, there would be nothing to disown.
+    const same = copy();
+    same.enzyme_closeup.ligand_is_the_drug_in_this_journey = true;
+    same.enzyme_closeup.honesty_label_required_in_ui = false;
+    same.enzyme_closeup.honesty_label = 'The drug in this pocket is codeine.';
+    expect(validateJourney(same, partIds)).toEqual([]);
+  });
+
+  it('flags a close-up whose picture is not the atlas’s own file, or whose molecules lack names', () => {
+    const elsewhere = copy();
+    elsewhere.enzyme_closeup.scene.url = 'https://example.org/scene.mvsj';
+    elsewhere.enzyme_closeup.structure.url = '/structures/../secret.cif';
+    expect(validateJourney(elsewhere, partIds)).toEqual([
+      'enzyme_closeup.structure.url: not a file in /structures/',
+      'enzyme_closeup.scene.url: not a file in /structures/',
+    ]);
+
+    const unnamed = copy();
+    unnamed.enzyme_closeup.ligands[1].label = '';
+    expect(validateJourney(unnamed, partIds)).toEqual(['enzyme_closeup: every molecule drawn needs a label']);
+    const noHeme = copy();
+    noHeme.enzyme_closeup.scene.heme_label = '';
+    expect(validateJourney(noHeme, partIds)).toEqual(['enzyme_closeup: every molecule drawn needs a label']);
+
+    const twins = copy();
+    twins.enzyme_closeup.ligands[1].label = twins.enzyme_closeup.ligands[0].label;
+    expect(validateJourney(twins, partIds)).toEqual(['enzyme_closeup.ligands: two molecules share a label']);
+  });
+
   it('flags a part the hero body does not have', () => {
     const journey = copy();
     journey.route[0].parts = ['mouth'];

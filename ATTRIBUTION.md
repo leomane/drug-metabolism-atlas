@@ -7,7 +7,7 @@ Drug Metabolism Atlas is built from open data and open-source software. This fil
 | `/` (root) | [MIT](LICENSE) | The app's code |
 | `public/anatomy/` | [CC BY 4.0](public/anatomy/LICENSE) | 3D anatomy geometry |
 | `data/` | [CC BY 4.0](data/LICENSE) | Drug, enzyme and expression data |
-| `public/structures/` | [CC BY 4.0 for the drawings, CC0 1.0 for the enzyme structure](public/structures/LICENSE) | The 2D drawings of codeine and morphine, and the part of PDB entry 3TBG the close-up loads |
+| `public/structures/` | [CC BY 4.0 for the drawings, CC0 1.0 for the enzyme structure](public/structures/LICENSE) | The 2D drawings of codeine and morphine, the part of PDB entry 3TBG the close-up loads, and the scene that says how it is drawn |
 
 ## Anatomy
 
@@ -31,7 +31,7 @@ Cite: Mitsuhashi N, Fujieda K, Tamura T, Kawamoto S, Takagi T, Okubo K. BodyPart
 | [ClinPGx](https://www.clinpgx.org) (formerly PharmGKB) annotations | CC BY-SA 4.0, plus site terms: research use, and the data not to be offered for sale as a commercial item | Not used so far. Prefer CPIC's CC0 content where it covers the same ground. |
 | [ChEBI](https://www.ebi.ac.uk/chebi), EMBL-EBI: [codeine CHEBI:16714](https://www.ebi.ac.uk/chebi/CHEBI:16714), [morphine CHEBI:17303](https://www.ebi.ac.uk/chebi/CHEBI:17303) | [CC BY 4.0](https://www.ebi.ac.uk/chebi/about) | The SMILES, formula, mass and InChIKey of codeine and morphine in `data/codeine.json`, from which `public/structures/*.svg` are drawn |
 | [PubChem](https://pubchem.ncbi.nlm.nih.gov), NCBI | [No NCBI restrictions](https://www.ncbi.nlm.nih.gov/home/about/policies/); some depositor records carry their own rights | Not used. PubChem is unreachable from the build container, so structures come from ChEBI. |
-| [RCSB PDB](https://www.rcsb.org) / wwPDB | [CC0 1.0](https://www.wwpdb.org/about/usage-policies) | Enzyme structures for the Mol* close-ups. 3TBG now: one of its four chains, with its heme and both thioridazine molecules, cut by `pipeline/enzyme_closeup.py` into `public/structures/cyp2d6-3tbg.cif`. 5TE8 and 1OG5 in Step 5 |
+| [RCSB PDB](https://www.rcsb.org) / wwPDB | [CC0 1.0](https://www.wwpdb.org/about/usage-policies) | Enzyme structures for the Mol* close-ups. 3TBG now: one of its four chains, with its heme and both thioridazine molecules, cut by `pipeline/enzyme_closeup.py` into `public/structures/cyp2d6-3tbg.cif`, with the scene that draws it beside it (`cyp2d6-3tbg.mvsj`). 5TE8 and 1OG5 in Step 5 |
 | [WikiPathways WP1604](https://wikipathways.org/pathways/WP1604), Codeine and morphine metabolism | [CC0](https://classic.wikipathways.org/index.php/WikiPathways:Copyrights) | Enzyme for each codeine branch in `data/codeine.json` |
 | [Medical Genetics Summaries: Codeine Therapy and CYP2D6 Genotype](https://www.ncbi.nlm.nih.gov/books/NBK100662/), NCBI Bookshelf | [CC BY 4.0](https://www.ncbi.nlm.nih.gov/books/n/gtrbook/mgs_policy/) | Shares of the codeine dose, morphine's target and the CYP2D6 phenotypes in `data/codeine.json` |
 | [Codeine Sulfate Oral Solution prescribing information](https://www.accessdata.fda.gov/drugsatfda_docs/label/2019/202245s008lbl.pdf) (West-Ward, October 2019), Drugs@FDA | Written by the manufacturer, approved and published by the FDA. Cited for facts only, nothing reproduced | Absorption, time to peak, half-life, the label's own share for codeine-6-glucuronide, renal excretion, and the limits on use in children and while breastfeeding, in `data/codeine.json` |
@@ -66,8 +66,8 @@ Cite:
 | [three.js](https://threejs.org) r186, with its add-ons GLTFLoader and OrbitControls | MIT | 3D body, scene and camera |
 | [meshoptimizer](https://github.com/zeux/meshoptimizer)'s decoder (shipped with three.js) | MIT | Decompressing the hero body in the browser |
 | [SolidJS](https://www.solidjs.com) | MIT | App UI |
-| [Mol*](https://molstar.org) (`molstar`) | MIT | Enzyme close-up panel (Step 3) |
-| [MolViewSpec](https://molstar.org/mol-view-spec/) | MIT | Scene descriptions for the Mol* close-ups (Step 3) |
+| [Mol*](https://molstar.org) (`molstar` 5.14.0) | MIT | Draws the enzyme close-up. Downloaded only when the close-up is opened. It brings six libraries to the browser with it: Immutable, io-ts, fp-ts and Mutative (MIT), RxJS (Apache-2.0) and tslib (0BSD). |
+| [MolViewSpec](https://molstar.org/mol-view-spec/) | MIT | The format of the close-up's scene, `public/structures/cyp2d6-3tbg.mvsj`: what is drawn, in which colour, seen from where. `pipeline/enzyme_closeup.py` writes it and Mol* reads it. |
 | [RDKit](https://www.rdkit.org) 2026.9.3 (Python, build time only) | BSD-3-Clause | Draws the 2D before-and-after structures into `public/structures/` (`pipeline/structures.py`). Nothing of RDKit ships to the browser. |
 
 Cite:
@@ -87,4 +87,4 @@ Build and test tools, never shipped:
 | [Playwright](https://playwright.dev) | Apache-2.0 | The first-visit budget check (`npm run e2e`) |
 | `caniuse-lite`, through Vite's Babel toolchain | CC BY 4.0 | Browser support data at build time |
 
-Every other npm package is under a permissive licence: MIT, MIT-0, ISC, Apache-2.0, BSD-2-Clause, BSD-3-Clause, BlueOak-1.0.0 or CC0-1.0 (checked 11 December 2026).
+Every other npm package is under a permissive licence: MIT, MIT-0, 0BSD, ISC, Apache-2.0, BSD-2-Clause, BSD-3-Clause, BlueOak-1.0.0, CC0-1.0 or Python-2.0 (checked 11 December 2026, and again on 12 December when Mol* brought 198 packages with it; the one under Python-2.0 is `argparse`, a command-line helper that never reaches the browser).

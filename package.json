@@ -19,6 +19,7 @@
     "typecheck": "tsc -b"
   },
   "dependencies": {
+    "molstar": "5.14.0",
     "solid-js": "^1.9.20",
     "three": "^0.186.1"
   },
