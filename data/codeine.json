@@ -354,6 +354,7 @@
   ],
   "enzyme_closeup": {
     "enzyme": "CYP2D6",
+    "title": "Inside CYP2D6",
     "pdb_id": "3TBG",
     "pdb_title": "Human cytochrome P450 2D6 with two thioridazines bound in active site",
     "pdb_doi": "10.2210/pdb3tbg/pdb",
@@ -418,11 +419,17 @@
       "leaves_out_note": "Glycerol, phosphate and zinc come from the mix the crystal was grown in. The waters are left out to keep the picture readable.",
       "src": "pdb_3tbg"
     },
+    "scene": {
+      "url": "/structures/cyp2d6-3tbg.mvsj",
+      "note": "A MolViewSpec scene, written by pipeline/enzyme_closeup.py: what is drawn, in which colour, seen from where. Its dashed line runs from the sulfur CYP2D6 oxidises, on the active-site molecule, to the heme iron, and the number beside it is that distance as the build measures it. Each name is placed by the build too, beside what it names.",
+      "heme_label": "Heme"
+    },
     "ligands_note": "Distances are in ångströms, between atom centres in chain A, measured from the entry's coordinates. pipeline/enzyme_closeup.py measures them again at every build and stops if a figure here is off by more than 0.05.",
     "ligands": [
       {
         "id": "in_the_active_site",
         "name": "Thioridazine",
+        "label": "Thioridazine",
         "chem_comp_id": "RTZ",
         "residue_number": 1,
         "heavy_atoms": "C21N2S2",
@@ -440,6 +447,7 @@
       {
         "id": "in_the_entrance",
         "name": "Thioridazine",
+        "label": "Second thioridazine",
         "chem_comp_id": "RTZ",
         "residue_number": 2,
         "heavy_atoms": "C21N2S2",

@@ -16,6 +16,7 @@ import pinned
 DRUG = enzyme_closeup.load()
 CLOSEUP = DRUG["enzyme_closeup"]
 OUT = enzyme_closeup.PUBLIC / CLOSEUP["structure"]["url"].lstrip("/")
+SCENE = enzyme_closeup.PUBLIC / CLOSEUP["scene"]["url"].lstrip("/")
 
 
 @pytest.fixture(scope="module")
@@ -37,10 +38,14 @@ def changed(path: str, value) -> dict:
     return closeup
 
 
-def test_the_file_in_the_repo_is_what_the_script_writes():
-    before = OUT.read_text(encoding="utf-8")
-    enzyme_closeup.build()
-    assert OUT.read_text(encoding="utf-8") == before, f"{OUT.name} is out of step with enzyme_closeup.py; run it again"
+def test_the_files_in_the_repo_are_what_the_script_writes(tmp_path, monkeypatch):
+    # Built afresh somewhere else, so a build that wrote nothing could not pass for one that wrote the same.
+    (tmp_path / OUT.parent.name).mkdir()
+    monkeypatch.setattr(enzyme_closeup, "PUBLIC", tmp_path)
+    written = enzyme_closeup.build()
+    assert [file.relative_to(tmp_path) for file in written] == [file.relative_to(OUT.parent.parent) for file in (OUT, SCENE)]
+    for fresh, ours in zip(written, (OUT, SCENE), strict=True):
+        assert fresh.read_bytes() == ours.read_bytes(), f"{ours.name} is out of step with enzyme_closeup.py; run it again"
 
 
 def test_it_holds_one_chain_its_heme_and_both_drug_molecules_and_nothing_else(entry):
@@ -77,6 +82,8 @@ def test_the_folder_licence_covers_the_structure_and_says_what_was_cut():
     licence = (OUT.parent / "LICENSE").read_text(encoding="utf-8")
     for needed in (OUT.name, "CC0 1.0", CLOSEUP["pdb_doi"], f"chain {CLOSEUP['structure']['chain']}"):
         assert needed in licence
+    # The scene is the atlas's own, under the folder's licence for its own work, and the file says which is which.
+    assert f"{SCENE.name} is the atlas's own work and, like the drawings, is CC BY\n4.0." in licence
     # Whatever the data file leaves out, the licence says is left out.
     for left in CLOSEUP["structure"]["leaves_out"]:
         assert left["name"].lower() in licence, f"the LICENSE does not say that {left['name'].lower()} is left out"

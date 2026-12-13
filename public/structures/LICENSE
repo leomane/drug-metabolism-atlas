@@ -56,3 +56,10 @@ atom line kept is a line of the entry, unchanged: nothing is moved, renamed
 or added. The entry is read from RCSB's snapshot of the archive of 1 January
 2026 and pinned by its SHA-256 in data/codeine.json. We claim no rights in
 the file.
+
+cyp2d6-3tbg.mvsj is the atlas's own work and, like the drawings, is CC BY
+4.0. It is a MolViewSpec scene, written by the same script, that says how the
+structure is drawn: which atoms to show, their colours, where the camera
+stands, and where each name and the one measured distance are placed. It
+holds none of the entry's atoms, and it repeats the sentence that says which
+drug is in the pocket.
