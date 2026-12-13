@@ -180,7 +180,8 @@ interface Tween {
   toShift: Shift;
   /** True while the camera moves in on a held view. Where that ends is read again each frame, since the view asked for may change on the way. */
   toHeld: boolean;
-  start: number | null;
+  /** Seconds of the travel shown so far: see stepTween(). */
+  spent: number;
   done: () => void;
 }
 
@@ -631,7 +632,7 @@ export class GlassScene {
       fromShift: this.shift,
       toShift: shift,
       toHeld,
-      start: null,
+      spent: 0,
       done,
     };
     this.sayView();
@@ -691,13 +692,21 @@ export class GlassScene {
     this.camera.setViewOffset(width, height, -shift.x, -shift.y, width, height);
   }
 
-  private stepTween(tween: Tween, time: number): void {
+  /**
+   * Move the camera one frame further along its travel. The travel is counted
+   * in what has been drawn: each frame adds the time since the last one, and
+   * never more than a tenth of a second. Counted by the clock alone, a page
+   * that is busy for a second as the travel begins (shutting the molecule
+   * viewer down does that where graphics are drawn in software) would have
+   * spent all of it before one frame of it was shown.
+   */
+  private stepTween(tween: Tween, dt: number): void {
     if (tween.toHeld && this.held) {
       const { orbit, shift } = this.heldView(this.held);
       Object.assign(tween, { to: orbit, toTarget: this.held.target, toShift: shift });
     }
-    tween.start ??= time;
-    const t = Math.min(1, (time - tween.start) / (EASE_SECONDS * 1000));
+    const t = Math.min(1, tween.spent / EASE_SECONDS);
+    tween.spent += dt;
     const eased = easeInOutCubic(t);
     const target = tween.fromTarget.clone().lerp(tween.toTarget, eased);
     const shift = { x: tween.fromShift.x + (tween.toShift.x - tween.fromShift.x) * eased, y: tween.fromShift.y + (tween.toShift.y - tween.fromShift.y) * eased };
@@ -783,7 +792,7 @@ export class GlassScene {
     const dt = this.lastTime === null ? 0 : Math.min((time - this.lastTime) / 1000, 0.1);
     this.lastTime = time;
     if (this.tween) {
-      this.stepTween(this.tween, time);
+      this.stepTween(this.tween, dt);
     } else if (this.held) {
       // The camera is already where lookInto() put it.
     } else {
