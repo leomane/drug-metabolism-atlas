@@ -3,7 +3,8 @@ Cuts a PDB entry down to what the enzyme close-up shows, and checks what the
 close-up says about it against the entry itself.
 
 Run:    uv run python enzyme_closeup.py
-Reads:  ../data/codeine.json (its `enzyme_closeup`)
+Reads:  ../data/codeine.json (its `enzyme_closeup`, and the one figure of its
+        `way_down` that is measured from the crystal: how wide the enzyme is)
         the entry's mmCIF file, from RCSB's frozen snapshot of the PDB archive,
         pinned by SHA-256 and cached in .cache/
 Writes: ../public/structures/cyp2d6-3tbg.cif   the atoms
@@ -331,6 +332,27 @@ def item_of_entity(lines: list[str], column: str) -> str:
     return row[columns.index(column)]
 
 
+def widest(atoms: list[Atom]) -> float:
+    """The largest distance between two of these atoms, in angstroms."""
+    points = np.array([a.xyz for a in atoms])
+    # A slice at a time, so the table of distances never holds every pair at once.
+    return max(float(np.linalg.norm(points[start : start + 512, None] - points[None], axis=2).max()) for start in range(0, len(points), 512))
+
+
+def check_way_down(way: dict, keeping: list[Atom]) -> None:
+    """Hold the way down to the crystal. Its other sizes are figures from
+    papers; how wide the enzyme is, is measured here, so it is checked here."""
+    stops = [stop for stop in way["stops"] if "enzyme_widest_angstrom" in stop]
+    if len(stops) != 1:
+        raise Mismatch(f"{len(stops)} stops of the way down give the enzyme's width, not one")
+    (stop,) = stops
+    measured = widest([a for a in keeping if a.polymer])
+    if abs(stop["enzyme_widest_angstrom"] - measured) > TOLERANCE:
+        raise Mismatch(f"way_down.{stop['id']}.enzyme_widest_angstrom: the data file says {stop['enzyme_widest_angstrom']}, the coordinates say {measured:.2f}")
+    if stop["enzyme_widest_nm"] != round(measured / 10, 1):
+        raise Mismatch(f"way_down.{stop['id']}.enzyme_widest_nm: the data file says {stop['enzyme_widest_nm']}, the coordinates say {measured / 10:.2f}")
+
+
 def render(closeup: dict, sources: dict, header: list[str], keeping: list[Atom]) -> str:
     structure = closeup["structure"]
     names = ", ".join(f"{entry['name'].lower()} ({entry['chem_comp_id']})" for entry in structure["leaves_out"])
@@ -369,6 +391,11 @@ class View:
     def radius(self) -> float:
         """The ball around the middle that just fits in the picture."""
         return self.back * math.sin(LENS / 2)
+
+    @property
+    def span(self) -> float:
+        """How much lies across the picture from top to bottom, at the middle's depth."""
+        return 2 * self.back * math.tan(LENS / 2)
 
     def deep(self, xyz) -> float:
         """How far behind the middle a point lies."""
@@ -566,6 +593,9 @@ def scene(closeup: dict, keeping: list[Atom]) -> dict:
     chain = closeup["structure"]["chain"]
     drawn = picture(closeup, keeping)
     seen = drawn.seen
+    # The way down arrives at this view from a wider one, so the app has to know how wide this one is.
+    if abs(closeup["scene"]["span_angstrom"] - seen.span) > TOLERANCE:
+        raise Mismatch(f"enzyme_closeup.scene.span_angstrom: the data file says {closeup['scene']['span_angstrom']}, the scene's camera takes in {seen.span:.2f}")
 
     def residue(atom: Atom) -> dict:
         return {"auth_asym_id": chain, "auth_seq_id": atom.number, "label_comp_id": atom.comp}
@@ -636,6 +666,7 @@ def build(drug: dict | None = None) -> list[Path]:
         raise Mismatch(f"the file is {lines[0].strip()}, not entry {closeup['pdb_id']}")
     header, atoms = atoms_of(lines)
     keeping = check(closeup, lines, atoms)
+    check_way_down(drug["way_down"], keeping)
     atoms_file = PUBLIC / closeup["structure"]["url"].lstrip("/")
     atoms_file.write_text(render(closeup, drug["sources"], header, keeping), encoding="utf-8", newline="\n")
     scene_file = PUBLIC / closeup["scene"]["url"].lstrip("/")

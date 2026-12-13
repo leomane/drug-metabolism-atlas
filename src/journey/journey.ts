@@ -162,10 +162,67 @@ export interface EnzymeCloseup {
   caption_src: SourceKey[];
   /** The atoms the app loads: one chain of the entry, cut by the pipeline. */
   structure: { url: string; chain: string };
-  /** The MolViewSpec scene the pipeline writes: what is drawn, in which colour, seen from where. */
-  scene: { url: string; heme_label: string };
+  /**
+   * The MolViewSpec scene the pipeline writes: what is drawn, in which colour, seen from where.
+   * `span_angstrom` is how much its opening view takes in across the shorter side of the picture.
+   */
+  scene: { url: string; heme_label: string; span_angstrom: number };
   /** Each copy of the drug bound to the chain, with the name it wears in the picture. */
   ligands: { id: string; label: string; paired_with: string }[];
+}
+
+/** What every stop but the last says beside its picture. */
+interface StopWords {
+  title: string;
+  /** What kind of picture the stop is, in a word or two: a model, a drawing, a crystal structure. */
+  picture_label: string;
+  caption: string;
+  caption_src: SourceKey[];
+}
+
+/** What a drawing adds: the line that says what in it is drawn to its real size. Shown with the drawing. */
+interface DrawingWords extends StopWords {
+  picture: 'drawing';
+  to_scale: string;
+  to_scale_src: SourceKey[];
+  labels_src: SourceKey[];
+}
+
+/**
+ * The way down: four stops from the organ at the fork to the pocket of the
+ * enzyme that makes the branch that matters. The first is the body model and
+ * the last is the enzyme close-up. The two between them are drawings, and
+ * every size they are drawn to is in the file with its source.
+ */
+export interface WayDown {
+  title: string;
+  /** The route step it leaves from, and the fork branch whose enzyme it ends in. */
+  from_step: string;
+  from_branch: string;
+  stops: [
+    StopWords & { id: 'liver'; picture: 'body_model'; /** The hero-body part the stop looks at. */ part: string },
+    DrawingWords & {
+      id: 'cell';
+      /** How wide the cell is, as the source gives it, and the width the drawing uses, in micrometres. */
+      width_um: [number, number];
+      width_src: SourceKey;
+      drawn_width_um: number;
+      labels: { nucleus: string; reticulum: string };
+    },
+    DrawingWords & {
+      id: 'membrane';
+      /** The membrane's thickness, phosphate to phosphate, in nanometres. */
+      bilayer_nm: number;
+      bilayer_src: SourceKey;
+      /** The largest distance between two atoms of the crystallised enzyme. pipeline/enzyme_closeup.py measures it. */
+      enzyme_widest_nm: number;
+      enzyme_widest_angstrom: number;
+      enzyme_widest_src: SourceKey;
+      labels: { enzyme: string; cytosol: string; lumen: string };
+    },
+    /** The enzyme close-up, whose title, label and caption are `enzyme_closeup`'s own. */
+    { id: 'pocket'; picture: 'crystal_structure'; picture_label: string; title_from: 'enzyme_closeup' },
+  ];
 }
 
 export interface Journey {
@@ -199,6 +256,7 @@ export interface Journey {
   };
   variation: Variation;
   enzyme_closeup: EnzymeCloseup;
+  way_down: WayDown;
   sex_differences?: SexDifferences;
   sources: Record<SourceKey, Source>;
 }

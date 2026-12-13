@@ -8,7 +8,8 @@
     "share_pct": "Approximate percentage of an oral codeine dose. [low, high] when the source gives a range, a single number when it gives one, null when unknown.",
     "parts": "Hero-body node ids from pipeline/anatomy_parts.json that light up during a route step, in travel order.",
     "applies_to": "Whose dose the fork's shares describe. Shown under the bar, so that general figures are not read as one person's.",
-    "rule": "If a value is not in this file with a source, the app does not show it."
+    "rule": "If a value is not in this file with a source, the app does not show it.",
+    "to_scale": "What in a drawing is drawn to its real size, in the drawing's own words. Shown with the drawing, so that a sketch is not read as a measurement."
   },
   "drug": {
     "id": "codeine",
@@ -422,7 +423,9 @@
     "scene": {
       "url": "/structures/cyp2d6-3tbg.mvsj",
       "note": "A MolViewSpec scene, written by pipeline/enzyme_closeup.py: what is drawn, in which colour, seen from where. Its dashed line runs from the sulfur CYP2D6 oxidises, on the active-site molecule, to the heme iron, and the number beside it is that distance as the build measures it. Each name is placed by the build too, beside what it names.",
-      "heme_label": "Heme"
+      "heme_label": "Heme",
+      "span_angstrom": 34.16,
+      "span_note": "How much of the enzyme the scene's opening view takes in across the shorter side of the picture, at the depth of its middle. The way down arrives at this view from a wider one, so the app needs the figure before the viewer has loaded. pipeline/enzyme_closeup.py works it out from the camera it writes and stops if this figure is off by more than 0.05 Å."
     },
     "ligands_note": "Distances are in ångströms, between atom centres in chain A, measured from the entry's coordinates. pipeline/enzyme_closeup.py measures them again at every build and stops if a figure here is off by more than 0.05.",
     "ligands": [
@@ -536,6 +539,102 @@
       "ER membrane",
       "CYP2D6 active site"
     ]
+  },
+  "way_down": {
+    "title": "The way down",
+    "note": "Four stops between the liver and the pocket of the enzyme at the fork. The first and the last are data: the body model and a crystal structure. The two between them are the atlas's own drawings, and each says on screen what in it is to scale. Every size here is a figure from a source, except the enzyme's width, which pipeline/enzyme_closeup.py measures from the crystal at every build.",
+    "from_step": "fork",
+    "from_branch": "morphine",
+    "stops": [
+      {
+        "id": "liver",
+        "title": "The liver",
+        "picture": "body_model",
+        "picture_label": "Body model",
+        "part": "liver",
+        "caption": "Codeine becomes morphine in the liver. Most of the liver's volume is one kind of cell, the hepatocyte, and the way down goes into one of them.",
+        "caption_src": [
+          "vaja_2020_drugs_liver",
+          "trefts_2017_liver"
+        ]
+      },
+      {
+        "id": "cell",
+        "title": "One liver cell",
+        "picture": "drawing",
+        "picture_label": "Drawing",
+        "caption": "A liver cell, or hepatocyte, is 20 to 30 µm across. An extensive network of membrane, the endoplasmic reticulum, runs through it, and CYP2D6 sits on that membrane.",
+        "caption_src": [
+          "aasld_liver_histology",
+          "baumann_2001_er",
+          "refseq_cyp2d6",
+          "cojocaru_2011_cyp_membrane"
+        ],
+        "width_um": [
+          20,
+          30
+        ],
+        "width_src": "aasld_liver_histology",
+        "drawn_width_um": 25,
+        "to_scale": "A drawing. Only the cell's width is to scale: it is drawn 25 µm across.",
+        "to_scale_src": [
+          "aasld_liver_histology"
+        ],
+        "labels": {
+          "nucleus": "Nucleus",
+          "reticulum": "Endoplasmic reticulum"
+        },
+        "labels_src": [
+          "aasld_liver_histology",
+          "baumann_2001_er"
+        ]
+      },
+      {
+        "id": "membrane",
+        "title": "The membrane",
+        "picture": "drawing",
+        "picture_label": "Drawing",
+        "caption": "The membrane is a double layer of lipids, about 4 nm thick. CYP2D6 is held in it by a helix at one end of its chain. The rest of the enzyme, about 7 nm at its widest, stands on the side that faces the cytosol, the fluid of the cell, partly sunk into the membrane.",
+        "caption_src": [
+          "mitra_2004_bilayer",
+          "cojocaru_2011_cyp_membrane",
+          "fischer_2018_cyp2d6_membrane",
+          "berka_2013_cyp_membranes",
+          "pdb_3tbg"
+        ],
+        "bilayer_nm": 3.75,
+        "bilayer_note": "The distance between the phosphate groups of the two layers, measured by X-ray scattering on endoplasmic reticulum membranes purified from rat liver cells: 37.5 ± 0.4 Å.",
+        "bilayer_src": "mitra_2004_bilayer",
+        "enzyme_widest_nm": 7.0,
+        "enzyme_widest_angstrom": 69.5,
+        "enzyme_widest_note": "The largest distance between two atoms of the protein in chain A of the crystal, which holds residues 34 to 497. pipeline/enzyme_closeup.py measures it again at every build and stops if this figure is off by more than 0.05 Å.",
+        "enzyme_widest_src": "pdb_3tbg",
+        "to_scale": "A drawing. The thickness of the membrane and the width of the enzyme are to scale. The enzyme is a plain disc and its anchor a dashed line, because the crystal shows neither the anchor nor how the enzyme sits on the membrane.",
+        "to_scale_src": [
+          "mitra_2004_bilayer",
+          "pdb_3tbg",
+          "cojocaru_2011_cyp_membrane"
+        ],
+        "labels": {
+          "enzyme": "CYP2D6",
+          "cytosol": "Cytosol",
+          "lumen": "Inside the reticulum"
+        },
+        "labels_src": [
+          "cojocaru_2011_cyp_membrane",
+          "baumann_2001_er"
+        ]
+      },
+      {
+        "id": "pocket",
+        "title_from": "enzyme_closeup",
+        "picture": "crystal_structure",
+        "picture_label": "Crystal structure",
+        "note": "The last stop is the enzyme close-up: its title, its label and its caption are enzyme_closeup's, and are not repeated here."
+      }
+    ],
+    "checked": "2026-12-12",
+    "checked_by": "Claude Fable 5.2, against each source named, before Step 3 task 3 shows any of it"
   },
   "expression_layer": {
     "enzyme": "CYP2D6",
@@ -762,6 +861,91 @@
       "read": "2026-12-12",
       "supports": "Fourteen entries name cytochrome P450 2D6 in their titles (2F9Q, 3QM4, 3TBG, 3TDA, 4WNT, 4WNU, 4WNV, 4WNW, 4XRY, 4XRZ, 5TFT, 5TFU, 6CSB, 6CSD), with their resolutions; 3TBG's 2.1 Å is the highest, and none names codeine. The SWISS-MODEL Repository's page for UniProt P10635, read the same day, lists the same 14 experimental structures.",
       "licence": "CC0 1.0"
+    },
+    "trefts_2017_liver": {
+      "title": "The liver",
+      "authors": "Trefts E, Gannon M, Wasserman DH",
+      "publisher": "Current Biology 27(21):R1147-R1151 (2017)",
+      "short": "Trefts 2017",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC5897118/",
+      "doi": "10.1016/j.cub.2017.09.019",
+      "read": "2026-12-12",
+      "read_via": "PubMed Central (full text)",
+      "supports": "The liver breaks down foreign compounds, including many drugs. Hepatocytes are the primary epithelial cell population of the liver; they make up the majority of the liver's volume and perform many of the functions ascribed to it."
+    },
+    "aasld_liver_histology": {
+      "title": "Normal Liver Histology 101",
+      "publisher": "American Association for the Study of Liver Diseases, Liver Fellow Network",
+      "short": "AASLD histology",
+      "url": "https://www.aasld.org/liver-fellow-network/core-series/pathology-pearls/normal-liver-histology-101",
+      "read": "2026-12-12",
+      "read_via": "The page, through a reader that summarises: the figures are as it reported them.",
+      "supports": "Hepatocytes are polygonal and 20 to 30 µm in size, with centrally placed round to ovoid nuclei; normal hepatocytes can have two nuclei and differ in size."
+    },
+    "baumann_2001_er": {
+      "title": "Endoplasmic reticulum of animal cells and its organization into structural and functional domains",
+      "authors": "Baumann O, Walz B",
+      "publisher": "International Review of Cytology 205:149-214 (2001)",
+      "short": "Baumann 2001",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/11336391/",
+      "doi": "10.1016/s0074-7696(01)05004-5",
+      "read": "2026-12-12",
+      "read_via": "PubMed (abstract)",
+      "supports": "The endoplasmic reticulum in animal cells is an extensive, morphologically continuous network of membrane tubules and flattened cisternae."
+    },
+    "refseq_cyp2d6": {
+      "title": "NCBI Gene: CYP2D6, cytochrome P450 family 2 subfamily D member 6 (gene summary provided by RefSeq, July 2014)",
+      "publisher": "National Center for Biotechnology Information",
+      "short": "NCBI Gene",
+      "url": "https://www.ncbi.nlm.nih.gov/gene/1565",
+      "read": "2026-12-12",
+      "read_via": "A stored copy of the page and the Human Protein Atlas's copy of the summary: NCBI's own page asked the reader to prove it was not a robot.",
+      "supports": "The protein CYP2D6 localizes to the endoplasmic reticulum."
+    },
+    "cojocaru_2011_cyp_membrane": {
+      "title": "Structure and dynamics of the membrane-bound cytochrome P450 2C9",
+      "authors": "Cojocaru V, Balali-Mood K, Sansom MSP, Wade RC",
+      "publisher": "PLoS Computational Biology 7(8):e1002152 (2011)",
+      "short": "Cojocaru 2011",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC3154944/",
+      "doi": "10.1371/journal.pcbi.1002152",
+      "read": "2026-12-12",
+      "read_via": "PubMed (abstract) and PubMed Central (the introduction, through a reader that summarises)",
+      "supports": "Its introduction, on mammalian cytochromes P450 in general: they are anchored in the membrane of the endoplasmic reticulum by a single N-terminal transmembrane helix, with the catalytic domain facing the cytosol, and their crystal structures were resolved using engineered enzymes with that helix removed. The paper's own subject is CYP2C9, not CYP2D6.",
+      "licence": "CC BY"
+    },
+    "fischer_2018_cyp2d6_membrane": {
+      "title": "Molecular dynamics simulations reveal structural differences among allelic variants of membrane-anchored cytochrome P450 2D6",
+      "authors": "Fischer A, Don CG, Smieško M",
+      "publisher": "Journal of Chemical Information and Modeling 58(9):1962-1975 (2018)",
+      "short": "Fischer 2018",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/30126275/",
+      "doi": "10.1021/acs.jcim.8b00080",
+      "read": "2026-12-12",
+      "read_via": "PubMed (abstract)",
+      "supports": "CYP2D6 is membrane-anchored, by an anchor region at its N-terminal end; starting from the crystal structure, the authors had to build a full-length, membrane-anchored model of it."
+    },
+    "berka_2013_cyp_membranes": {
+      "title": "Behavior of human cytochromes P450 on lipid membranes",
+      "authors": "Berka K, Paloncýová M, Anzenbacher P, Otyepka M",
+      "publisher": "The Journal of Physical Chemistry B 117(39):11556-11564 (2013)",
+      "short": "Berka 2013",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/23987570/",
+      "doi": "10.1021/jp4059559",
+      "read": "2026-12-12",
+      "read_via": "PubMed (abstract)",
+      "supports": "In computer models of six human cytochromes P450 anchored to a lipid bilayer, CYP2D6 among them, the catalytic domain of each was partially immersed in the bilayer and the N-terminal part deeply immersed; the proximal side of the enzyme faces the cytosol, and the distal side, where the channels into the active site open, points toward the bilayer. A result of simulation, not of experiment."
+    },
+    "mitra_2004_bilayer": {
+      "title": "Modulation of the bilayer thickness of exocytic pathway membranes by membrane proteins rather than cholesterol",
+      "authors": "Mitra K, Ubarretxena-Belandia I, Taguchi T, Warren G, Engelman DM",
+      "publisher": "Proceedings of the National Academy of Sciences 101(12):4083-4088 (2004)",
+      "short": "Mitra 2004",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC384699/",
+      "doi": "10.1073/pnas.0307332101",
+      "read": "2026-12-12",
+      "read_via": "PubMed (abstract) and PubMed Central (full text, through a reader that summarises)",
+      "supports": "By X-ray scattering, the bilayer of endoplasmic reticulum membranes purified from rat hepatocytes is 37.5 ± 0.4 Å thick, measured as the distance between the phosphate groups of its two layers. A measurement in rat, not in human, liver."
     }
   },
   "todo": [

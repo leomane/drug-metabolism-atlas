@@ -147,6 +147,116 @@ describe('codeine journey data', () => {
     expect(validateJourney(twins, partIds)).toEqual(['enzyme_closeup.ligands: two molecules share a label']);
   });
 
+  it('holds the way down to the fork, the branch that matters and the enzyme the close-up shows', () => {
+    const way = CODEINE.way_down;
+    expect(way.stops.map((stop) => [stop.id, stop.picture])).toEqual([
+      ['liver', 'body_model'],
+      ['cell', 'drawing'],
+      ['membrane', 'drawing'],
+      ['pocket', 'crystal_structure'],
+    ]);
+
+    const elsewhere = copy();
+    elsewhere.way_down.from_step = 'stomach';
+    expect(validateJourney(elsewhere, partIds)).toEqual(['way_down: must leave from the fork step, looking at the liver']);
+    const wrongOrgan = copy();
+    wrongOrgan.way_down.stops[0].part = 'kidney';
+    expect(validateJourney(wrongOrgan, partIds)).toEqual(['way_down: must leave from the fork step, looking at the liver']);
+    const noSuchPart = copy();
+    noSuchPart.way_down.stops[0].part = 'hepatocyte';
+    expect(validateJourney(noSuchPart, partIds)).toContain('way_down.liver: "hepatocyte" is not a hero-body part');
+
+    // The glucuronide branch is the big one, but it is not the one whose enzyme the close-up shows.
+    for (const branch of ['codeine_6_glucuronide', 'norcodeine', 'no_such_branch']) {
+      const other = copy();
+      other.way_down.from_branch = branch;
+      expect(validateJourney(other, partIds)).toEqual(['way_down: must follow the highlighted branch, down to the enzyme the close-up shows']);
+    }
+    const otherEnzyme = copy();
+    otherEnzyme.enzyme_closeup.enzyme = 'CYP3A4';
+    expect(validateJourney(otherEnzyme, partIds)).toEqual(['way_down: must follow the highlighted branch, down to the enzyme the close-up shows']);
+
+    const reordered = copy();
+    const stops = reordered.way_down.stops as unknown[];
+    [stops[1], stops[2]] = [stops[2], stops[1]];
+    expect(validateJourney(reordered, partIds)).toContain('way_down: needs its four stops in order: liver, cell, membrane, pocket');
+
+    const ownWords = copy();
+    (ownWords.way_down.stops[3] as { title_from: string }).title_from = 'way_down';
+    expect(validateJourney(ownWords, partIds)).toEqual(['way_down.pocket: the last stop is the enzyme close-up and takes its words from it']);
+  });
+
+  it('flags a stop with no source for its words, and a picture that does not say what kind it is', () => {
+    const unsourced = copy();
+    unsourced.way_down.stops[0].caption_src = [];
+    unsourced.way_down.stops[2].caption = '';
+    unsourced.way_down.stops[3].picture_label = '';
+    expect(validateJourney(unsourced, partIds)).toEqual(
+      expect.arrayContaining([
+        'way_down.liver: needs a title, a caption and a source for it',
+        'way_down.membrane: needs a title, a caption and a source for it',
+        'way_down.pocket: must say what kind of picture it is',
+      ]),
+    );
+  });
+
+  it('makes each drawing say what in it is to scale, and name what it draws', () => {
+    for (const index of [1, 2] as const) {
+      const id = CODEINE.way_down.stops[index].id;
+      const silent = copy();
+      silent.way_down.stops[index].to_scale = '';
+      expect(validateJourney(silent, partIds)).toContain(`way_down.${id}: a drawing must say what in it is to scale, with a source`);
+      const unsourced = copy();
+      unsourced.way_down.stops[index].to_scale_src = [];
+      expect(validateJourney(unsourced, partIds)).toContain(`way_down.${id}: a drawing must say what in it is to scale, with a source`);
+      const passedOff = copy();
+      (passedOff.way_down.stops[index] as { picture: string }).picture = 'micrograph';
+      expect(validateJourney(passedOff, partIds)).toEqual([`way_down.${id}: a drawing must say what in it is to scale, with a source`]);
+    }
+    const unnamed = copy();
+    unnamed.way_down.stops[1].labels.nucleus = '';
+    unnamed.way_down.stops[2].labels_src = [];
+    expect(validateJourney(unnamed, partIds)).toEqual(
+      expect.arrayContaining(['way_down.cell: every name in the drawing needs its words and a source', 'way_down.membrane: every name in the drawing needs its words and a source']),
+    );
+  });
+
+  it('holds the figures in the way down’s words to the figures its drawings are made to', () => {
+    const [, cell, membrane] = CODEINE.way_down.stops;
+    expect(cell.width_um).toEqual([20, 30]);
+    expect(membrane.bilayer_nm).toBe(3.75);
+    expect(membrane.enzyme_widest_nm).toBe(7);
+
+    for (const width of [19, 31, 0]) {
+      const outside = copy();
+      outside.way_down.stops[1].drawn_width_um = width;
+      expect(validateJourney(outside, partIds)).toContain('way_down.cell: the width it is drawn to must lie in the range its source gives');
+    }
+    const redrawn = copy();
+    redrawn.way_down.stops[1].drawn_width_um = 28;
+    expect(validateJourney(redrawn, partIds)).toEqual(['way_down.cell.to_scale: must give the width the drawing uses']);
+    const remeasured = copy();
+    remeasured.way_down.stops[1].width_um = [20, 28];
+    expect(validateJourney(remeasured, partIds)).toEqual(['way_down.cell.caption: must give the range of widths the file holds']);
+
+    const thicker = copy();
+    thicker.way_down.stops[2].bilayer_nm = 4.6;
+    expect(validateJourney(thicker, partIds)).toEqual(['way_down.membrane.caption: must give 4.6 nm, rounded, as the file holds it']);
+    const wider = copy();
+    wider.way_down.stops[2].enzyme_widest_nm = 7.6;
+    wider.way_down.stops[2].enzyme_widest_angstrom = 76;
+    expect(validateJourney(wider, partIds)).toEqual(['way_down.membrane.caption: must give 7.6 nm, rounded, as the file holds it']);
+    const mistyped = copy();
+    mistyped.way_down.stops[2].enzyme_widest_angstrom = 6.95;
+    expect(validateJourney(mistyped, partIds)).toEqual(['way_down.membrane: the enzyme\'s width in nanometres is not its width in ångströms']);
+
+    // A membrane drawn thicker than the enzyme is wide would not be a step down in size.
+    const upsideDown = copy();
+    upsideDown.way_down.stops[2].bilayer_nm = 7.2;
+    upsideDown.way_down.stops[2].caption = upsideDown.way_down.stops[2].caption.replace('about 4 nm', 'about 7 nm');
+    expect(validateJourney(upsideDown, partIds)).toEqual(['way_down: each stop must be smaller than the last']);
+  });
+
   it('flags a part the hero body does not have', () => {
     const journey = copy();
     journey.route[0].parts = ['mouth'];
