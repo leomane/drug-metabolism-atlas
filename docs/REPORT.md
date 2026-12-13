@@ -11,7 +11,7 @@ Tony's word.
 | Task | What | State |
 | --- | --- | --- |
 | 1 | The facts and the structure file | Done, below |
-| 2 | The pocket alone in Mol\*, loaded only when asked for, with its download size and a phone check | Not started |
+| 2 | The pocket alone in Mol\*, loaded only when asked for, with its download size and a phone check | Done, below |
 | 3 | The way down: liver, hepatocyte, ER membrane, pocket, with a scale readout; crossfade and clean cut both built | Not started |
 | 4 | Wired into the journey at the morphine branch, with captions, keyboard, screen reader and browser checks | Not started |
 | 5 | The decision, the report, the tidy, a preview on Tony's word, then the retro before Gate A | Not started |
@@ -121,8 +121,8 @@ fact cannot drift from the crystal:
 ### Known limits
 
 - **Not yet tried in Mol\*.** The file carries coordinates only, with none of
-  the entry's tables of bonds or helices. Mol\* is expected to work those out
-  by itself; Task 2 finds out, and the build adds what is missing if not.
+  the entry's tables of bonds or helices. (Answered in Task 2: Mol\* works
+  both out by itself and draws the file as it is.)
 - **A water lies over the heme iron** in every chain (2.6 to 3.1 Å from it)
   and is left out with the other waters. The close-up will show nothing
   there.
@@ -134,12 +134,198 @@ fact cannot drift from the crystal:
   on 12 December 2026.
 - **The app does not yet type or show `enzyme_closeup`.** Its sources are
   checked (an unknown source fails Vitest), but nothing yet requires the
-  label to be on screen. Task 4 adds that check with the label itself.
+  label to be on screen. (Task 2 typed it, put the label on the close-up's
+  own page and checks it there. Task 4 does the same where the journey
+  shows it.)
 
-### Commands added in Step 3
+## Task 2: the pocket in Mol\*
+
+The close-up now exists as a page of its own, at `/?pocket`. Nothing links to
+it and the journey is unchanged: Task 4 brings the reader to it from the
+fork. Pictures: `/mnt/project-files/atlas/step3/` (a wide window, a phone
+upright and on its side, a tablet upright).
+
+### What is on screen
+
+- **The picture.** The enzyme as a gold ribbon, one fifth opaque, so the
+  pocket shows through it. Inside: the heme in teal, both thioridazine
+  molecules in lavender, and the two residues that hold them (Asp-301 and
+  Glu-222) in the page's ink. A dashed line runs from the sulfur CYP2D6
+  oxidises to the heme iron, with "13.8 Å" beside it. Each thing is named in
+  the picture, in its own colour. A drag or a swipe turns the molecule, and
+  a wheel or a pinch zooms.
+- **The words**, beside the picture in a wide window and under it on a
+  phone: the label first ("The drug in this pocket is thioridazine..."),
+  then the caption, then their four sources. The label is on the page before
+  the viewer has loaded, and it stays if the picture cannot be drawn.
+- **The credit:** "Structure: PDB 3TBG, CC0 1.0 · cut down · Mol\*", each
+  part a link.
+
+### How it is made
+
+- **Mol\* draws the cut file as it is.** It works out the helices, the
+  sheets and the bonds from the coordinates. Task 1's open question is
+  closed, and the file needed no change.
+- **The picture is a file, not code.** `pipeline/enzyme_closeup.py` now
+  writes a second file beside the atoms, `public/structures/cyp2d6-3tbg.mvsj`
+  (13 kB): a MolViewSpec scene that says what is drawn, in which colour and
+  from where. The dashed line is drawn between the two atoms the caption's
+  distance was measured between, and the number beside it is that
+  measurement, so the picture cannot say one thing and the caption another.
+  The app holds no fact about the enzyme. It hands Mol\* a box and the
+  scene's address (`src/closeup/PocketScene.ts`, about 120 lines).
+- **The camera and the names are worked out, not placed by hand.** The
+  camera looks square on to the plane of the heme iron and the two drug
+  molecules, with the drug above the heme. Each name goes above or below
+  what it names, on the side with more room, and the view is widened until
+  every name is inside it. The build knows that Mol\* draws distant things
+  smaller and allows for it.
+- **Mol\* is loaded only when the close-up is opened.** One module imports
+  it, and that module is fetched after the close-up's words are on screen. A
+  first visit to the body downloads none of it, and a visit to the close-up
+  downloads none of the body.
+- **The colours are the page's own** (`--gold`, `--teal`, `--lavender`,
+  `--ink`, on `--bg`), and a test holds the scene to the stylesheet.
+- **Mol\*'s own hover labels, selection and click-to-focus are left out.**
+  The page's words say what is in the picture.
+
+### Measurements
+
+| What the close-up downloads | As a file | Gzipped | Brotli |
+| --- | ---: | ---: | ---: |
+| Mol\*, with what it needs to read a scene | 3,340 kB | 947 kB | 744 kB |
+| The atoms (`cyp2d6-3tbg.cif`) | 349 kB | 87 kB | 55 kB |
+| The scene (`cyp2d6-3tbg.mvsj`) | 13 kB | 1 kB | 1 kB |
+| **All of it** | 3,702 kB | **1.04 MB** | **0.80 MB** |
+
+- **A first visit is unchanged**: 2.23 MB on the preview, none of it the
+  close-up's. A reader who opens the close-up downloads about another 0.8 to
+  1.0 MB, depending on which compression their browser is sent. Both
+  together are about 3.1 MB of the 5 MB budget.
+- **Time to the first picture, on this machine**: 2.6 to 4.3 s from opening
+  the page in a 1280 by 720 window, and 1.3 to 1.9 s at phone sizes. This
+  machine has no graphics card and draws in software, and the files came
+  from the same machine, so these are neither a laptop's time nor a phone's.
+  **No real phone has drawn it yet.**
+- **Four ways of loading Mol\* were measured** before choosing. The one in
+  the plan (Mol\*'s plugin reading a MolViewSpec scene) is 948 kB gzipped.
+  The plugin with a scene built in code is 877 kB, and Mol\*'s renderer with
+  no plugin at all is 699 kB. The plan's way costs 70 to 250 kB more, and
+  buys a scene the build writes and checks. Most of Mol\* is needed
+  whichever way it is loaded.
+- **Mol\* brought 198 packages with it** into `node_modules` (it ships a
+  server and command-line tools the atlas does not use). Seven reach the
+  browser. All their licences were read: see `ATTRIBUTION.md`.
+
+### The phone check
+
+Emulated, not on a phone.
+
+| Screen | Arrangement | The picture's share of the screen |
+| --- | --- | --- |
+| 390 by 664 (an iPhone) | Picture above, words in the sheet under it | 57% of the height |
+| 360 by 640 | The same | 55% |
+| 320 by 568 | The same, the sheet a line taller | 47% |
+| 844 by 390 (on its side) | Picture beside the words | 56% of the width |
+| 568 by 320 (on its side) | The same | 52% |
+| 768 by 1024 (a tablet upright) | Picture beside the words, as in a wide window | 61% of the width |
+
+- The label is in view on every one of these without scrolling.
+- On a phone upright the caption is longer than the sheet: its last lines
+  and the sources are a scroll away, inside the sheet. Task 4 gives the
+  close-up the journey's own way of opening the sheet.
+- A swipe on the picture turns the molecule and does not move the page.
+- **A tablet held upright cut the pocket off at both sides.** The scene's
+  camera fits the pocket to the picture's height, and there the picture is
+  nearly twice as tall as wide. The page now stands the camera further back
+  in a tall picture, and moves it again when a phone or tablet is turned,
+  keeping whatever turn or zoom the reader has made.
+
+### Checks
+
+- **100 pytest** (81 before): what the scene draws, that its line is the
+  measured one, its colours, its camera, and that no name lies over an atom,
+  the line or another name.
+- **162 Vitest** (146 before): the close-up's words and sources, the page's
+  three states (loading, ready, unavailable), the label's place before the
+  caption, and the data rules below. One reads the scene with Mol\*'s own
+  validator.
+- **25 browser checks** (14 before), about a minute more per run: the
+  picture is drawn in all three colours beside its label at seven screen
+  sizes, a drag and a swipe turn it, a turned phone and tablet are followed,
+  and the page keeps its words when the scene, the atoms or the viewer
+  cannot be fetched. The first-visit check now fails if any of the
+  close-up's files are fetched early.
+- **New rules on the data file** (`src/journey/validate.ts`): when the drug
+  in the crystal is not the journey's own, the label must be marked as
+  required on screen and must name both drugs; the label and the caption
+  each need a source; the picture's files must be the atlas's own.
+- **95 deliberate faults**, one at a time: 47 in the build, 31 in the page's
+  code and 17 that only a browser can see. They found eight gaps, each
+  now closed. Nothing held the scene's colours one by one, the dashes of the
+  line, the edge each name hangs by, or the lens the layout assumes Mol\*
+  has. A build that wrote no scene passed for one that wrote the same scene.
+  A picture kept narrow on a phone passed. The page could say "ready" before
+  anything was drawn. And a rule that sized the canvas turned out to do
+  nothing (Mol\* sizes it), and was removed. Four faults are still not
+  caught, and are listed under the limits.
+
+### Decisions
+
+- **The scene is written by the build and read by Mol\*'s MolViewSpec
+  loader**, as the plan says, for the reason under Measurements.
+- **Glu-222 is drawn and named** although the caption does not mention it.
+  It is what holds the second molecule, and the data file gives it a source.
+- **The protein wears the liver's gold**, because the liver is where the
+  view will come down from. The drug is lavender and not the dose's cream,
+  because it is not the journey's drug. Teal for the heme is a choice for
+  contrast against the gold; on the body teal means clearance, and the
+  close-up does not use it to mean that.
+- **The names are part of the scene**, so they turn and zoom with the
+  molecule and the file is whole wherever it is opened. The cost is that
+  they shrink with the picture: see the limits.
+- **`/?pocket` is a way in for now**, for looking and for the checks.
+- **A renderer of the atlas's own in three.js was considered and not
+  built.** It would save most of the download, and would mean writing what
+  Mol\* already does well: finding helices and sheets, and drawing ribbons.
+- **The scene file is CC BY 4.0**, like the drawings beside it, since it is
+  the atlas's own work. The atoms stay CC0. Say if it should be otherwise.
+- **`firebase.json` now serves `.cif` as text and `.mvsj` as JSON**, so that
+  Hosting compresses them. This takes effect at the next deploy.
+
+### Known limits
+
+- **No real phone has drawn it.** How smooth it is under a finger, how long
+  the first picture takes on a phone's processor, and whether a phone has
+  the memory for Mol\* and the body at once (which Task 4 will ask of it)
+  are all unknown.
+- **The names are small on the narrowest phones.** They are sized in
+  ångströms, so they shrink with the picture: capitals about 10 px tall at
+  390 px wide, about 7 px at 320 px, and the residues' names smaller still.
+- **The names are placed for the opening view.** Turned far enough, a name
+  can pass in front of an atom or another name.
+- **Where Mol\* will draw a name is worked out from three figures read from
+  its source** (how tall its capitals are, how wide a letter, how much air it
+  leaves around a word) and checked by eye. No test measures them, so two
+  faults in them were not caught. A test does stop the build of the page if
+  Mol\* is updated, with a note to look at the picture again.
+- **Two more faults are not caught because, for this crystal, they change
+  nothing**: ignoring the dashed line when placing names, and preferring the
+  other side for the heme's name.
+- **The camera looks from the side with less protein in the way, but the
+  pocket is buried**: 594 atoms in front against 633 from behind. The ribbon
+  is in front of the drug either way, which is why it is see-through.
+- **No keyboard control of the picture yet**, and the picture is one image
+  to a screen reader, described in a sentence. Task 4 covers both.
+- **The first-visit figure of 2.23 MB is the preview's.** The close-up is
+  not on the preview, so its sizes above are measured from the build, not
+  from Hosting.
+
+## Commands added in Step 3
 
 ```sh
-uv run --directory pipeline python enzyme_closeup.py   # cut PDB 3TBG down to the close-up's file, after checking the data file against it
+uv run --directory pipeline python enzyme_closeup.py   # check the data file against PDB 3TBG, then write the close-up's atoms and its scene
+npm run dev                                            # then open /?pocket for the close-up on its own
 ```
 
 # Step 2 report
