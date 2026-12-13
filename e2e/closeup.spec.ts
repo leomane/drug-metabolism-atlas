@@ -12,6 +12,8 @@
  * - the whole pocket is in the picture whatever its shape, on a tablet held
  *   upright too, and it follows when a phone or a tablet is turned;
  * - a drag with a mouse or a finger turns the molecule and moves nothing else;
+ * - nothing of the viewer shows until the pocket is drawn: Mol*'s canvas is
+ *   white until the scene gives it the page's colour;
  * - what the close-up costs is reported: the bytes it downloads beyond the
  *   page itself, and how long until its first picture. It loads none of the
  *   body's files. (That a first visit to the body loads none of the
@@ -24,7 +26,7 @@ import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 import type { EnzymeCloseup } from '../src/journey/journey';
 import { MARKS } from '../src/scene/timing';
-import { PHONES, SIDEWAYS, box, collectErrors, creditWords, pageFits } from './helpers';
+import { PHONES, SIDEWAYS, box, collectErrors, creditWords, holdBack, lightShare, pageFits, twoFrames } from './helpers';
 
 const CLOSEUP = (JSON.parse(readFileSync(new URL('../data/codeine.json', import.meta.url), 'utf8')) as { enzyme_closeup: EnzymeCloseup })
   .enzyme_closeup;
@@ -358,6 +360,27 @@ test.describe('with a finger', () => {
 
     expect(errors).toEqual([]);
   });
+});
+
+test('shows nothing of the viewer until the pocket is drawn', async ({ page }) => {
+  const errors = collectErrors(page);
+  const release = await holdBack(page, /\.cif$/);
+  await page.goto('/?pocket');
+  const canvas = page.locator('.pocket-canvas canvas');
+  // Mol* is up: it has made its canvas the size of the picture's box, and drawn on it.
+  await expect(canvas).toHaveCount(1, SLOW);
+  await expect.poll(() => canvasMisfit(page), SLOW).toBeLessThan(1);
+  await twoFrames(page);
+  await expect(page.locator('.pocket')).toHaveAttribute('data-pocket', 'loading');
+  await expect(canvas).toBeHidden();
+  const light = await lightShare(page, page.locator('.pocket-canvas'));
+  expect(light, `how much of the picture's box is light while the viewer loads: ${light}`).toBeLessThan(0.02);
+  await expect(words(page).note).toHaveText('Loading the molecule viewer…');
+
+  release();
+  await expect(page.locator('.pocket')).toHaveAttribute('data-pocket', 'ready', SLOW);
+  await expect(canvas).toBeVisible();
+  expect(errors).toEqual([]);
 });
 
 for (const lost of [

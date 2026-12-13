@@ -15,6 +15,9 @@
  *   for the membrane and the crystal a disc the whole enzyme fits;
  * - the crystal is never on screen without the sentence that says which
  *   drug is in it;
+ * - nothing of the crystal shows until its picture is whole, and if it
+ *   arrives while the view is part-way its first picture is already at the
+ *   course's width;
  * - on a phone, upright or on its side, the picture and the words do not
  *   overlap and the scale bar lies over the picture.
  *
@@ -26,7 +29,7 @@
 import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 import type { Journey } from '../src/journey/journey';
-import { PHONES, SIDEWAYS, box, collectErrors, creditWords, painted, pageFits } from './helpers';
+import { PHONES, SIDEWAYS, type Tint, box, collectErrors, creditWords, holdBack, painted, pageFits, twoFrames } from './helpers';
 
 const JOURNEY = JSON.parse(readFileSync(new URL('../data/codeine.json', import.meta.url), 'utf8')) as Journey;
 const [, CELL, MEMBRANE] = JOURNEY.way_down.stops;
@@ -86,12 +89,9 @@ const crystalFillsItsBox = (page: Page) =>
           const [frame, canvas] = [document.querySelector('.way-picture')!.getBoundingClientRect(), document.querySelector('.way-pocket canvas')!.getBoundingClientRect()];
           return Math.max(Math.abs(frame.width - canvas.width), Math.abs(frame.height - canvas.height));
         }),
-      { message: 'Mol*’s canvas is the size of the picture’s box' },
+      { ...SLOW, message: 'Mol*’s canvas is the size of the picture’s box' },
     )
     .toBeLessThan(1);
-
-/** Let the page draw twice more, so that anything a pointer has just changed is on screen. */
-const twoFrames = (page: Page) => page.evaluate(() => new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => done()))));
 
 /** Drag across the middle of the picture and turn the wheel over it, as a reader who wants to move it would. */
 async function dragAndWheel(page: Page): Promise<void> {
@@ -109,6 +109,69 @@ type Painted = Awaited<ReturnType<typeof painted>>;
 /** Whether two readings of a picture found the same thing in the same place: to two pixels, and a hundredth of its area. */
 const samePlace = (one: Painted, other: Painted) =>
   Math.abs(one.count - other.count) <= 0.01 * one.count && (['left', 'right', 'top', 'bottom'] as const).every((side) => Math.abs(one[side] - other[side]) <= 2);
+
+/**
+ * Read Mol*'s picture once it has stopped changing. Mol* sharpens a still
+ * picture over its next four frames: it draws the scene again, each time a
+ * part of a pixel aside, and adds the frames up. Until it has, the faintest
+ * pixels of the see-through ribbon come and go, as many as one in twelve of
+ * them, and a runner that draws slowly shows each of those frames for long
+ * enough to be read. Mol* adds one of the four at each frame the page draws,
+ * and no two of them count alike. So the picture is still when three
+ * readings running are the same, each taken two of the page's frames or
+ * more after the last: that is a count of frames and not a time, and holds
+ * however slowly they come. A reading with fewer than `atLeast` pixels of
+ * the colour is no picture yet.
+ */
+async function still(page: Page, tint: Tint, atLeast: number): Promise<Painted> {
+  let seen: Painted | undefined;
+  let alike = 0;
+  await expect
+    .poll(
+      async () => {
+        await twoFrames(page);
+        const now = await painted(page, picture(page), tint);
+        alike = now.count < atLeast ? 0 : seen && JSON.stringify(seen) === JSON.stringify(now) ? alike + 1 : 1;
+        seen = now;
+        return alike;
+      },
+      { ...SLOW, message: 'Mol*’s picture shows and has stopped changing' },
+    )
+    .toBeGreaterThanOrEqual(3);
+  return seen!;
+}
+
+/**
+ * Take the membrane's drawing away and lay the crystal's picture on whole, so
+ * that the chain can be read by itself: the drawing's disc is gold as well.
+ * Returns where the disc lies on the page.
+ */
+const crystalAlone = (page: Page) =>
+  page.evaluate(() => {
+    const shape = document.querySelector<SVGGraphicsElement>('[data-measure="enzyme"]')!.getBoundingClientRect();
+    document.querySelector<HTMLElement>('[data-layer="membrane"]')!.style.setProperty('visibility', 'hidden', 'important');
+    document.querySelector<HTMLElement>('.way-pocket')!.style.setProperty('opacity', '1', 'important');
+    return { left: shape.left, right: shape.right, top: shape.top, bottom: shape.bottom };
+  });
+
+/**
+ * The chain in Mol*'s picture against the drawing's disc, in disc widths:
+ * how far it passes each edge, how wide and tall it is, and how much of the
+ * disc the see-through ribbon colours (about a sixth when the whole chain is
+ * drawn, and less of it when only a slice is).
+ */
+function againstDisc(frame: { x: number; y: number }, disc: Awaited<ReturnType<typeof crystalAlone>>, chain: Painted) {
+  const wide = disc.right - disc.left;
+  return {
+    left: (disc.left - frame.x - chain.left) / wide,
+    right: (chain.right - (disc.right - frame.x)) / wide,
+    top: (disc.top - frame.y - chain.top) / wide,
+    bottom: (chain.bottom - (disc.bottom - frame.y)) / wide,
+    width: (chain.right - chain.left) / wide,
+    height: (chain.bottom - chain.top) / wide,
+    fills: chain.count / (Math.PI * (wide / 2) ** 2),
+  };
+}
 
 /**
  * The liver's lit rim in the picture, measured by the bar: its larger side in
@@ -216,7 +279,7 @@ test('draws every stop at the size its scale bar says', async ({ page }) => {
   const frameNow = await box(picture(page));
   await page.mouse.move(frameNow.x + frameNow.width / 2, frameNow.y + frameNow.height / 2);
   await page.mouse.wheel(0, 300);
-  await expect.poll(async () => Math.abs((await spanInAngstrom(page)) / CLOSEUP.scene.span_angstrom - 1), { message: 'the wheel changes how much of the crystal is in view' }).toBeGreaterThan(0.05);
+  await expect.poll(async () => Math.abs((await spanInAngstrom(page)) / CLOSEUP.scene.span_angstrom - 1), { ...SLOW, message: 'the wheel changes how much of the crystal is in view' }).toBeGreaterThan(0.05);
   const zoomed = await scale(page);
   expect(zoomed.byBar / zoomed.bySpan, 'the bar is drawn to what Mol* shows').toBeCloseTo(1, 2);
   // Leaving gives the zoom up: the crystal is at the scene's own view when the reader comes back.
@@ -224,7 +287,7 @@ test('draws every stop at the size its scale bar says', async ({ page }) => {
   await expect(stage(page)).toHaveAttribute('data-stop', 'membrane');
   await next(page).click();
   await expect(stage(page)).toHaveAttribute('data-stop', 'pocket');
-  await expect.poll(() => spanInAngstrom(page), { message: 'back at the scene’s own view' }).toBeCloseTo(CLOSEUP.scene.span_angstrom, 1);
+  await expect.poll(() => spanInAngstrom(page), { ...SLOW, message: 'back at the scene’s own view' }).toBeCloseTo(CLOSEUP.scene.span_angstrom, 1);
   await twoFrames(page);
   expect(await spanInAngstrom(page), 'and Mol* agrees once it has drawn').toBeCloseTo(CLOSEUP.scene.span_angstrom, 1);
   expect(errors).toEqual([]);
@@ -272,8 +335,9 @@ test('crossfades down and back with two pictures at one scale, and never the cry
     await expect(stage(page)).not.toHaveAttribute('data-travelling', '', SLOW);
     const frames = (await taken()).filter((frame) => frame.travelling || frame.span < rests[leg]);
     rests.push(frames.at(-1)!.span);
-    expect(frames.length, `leg ${leg + 1} is travelled, not jumped`).toBeGreaterThan(4);
-    // The leg takes at least most of the shortest time any leg is given.
+    // Travelled, not jumped: by the page's own clock the leg takes at least most of the shortest time any leg is
+    // given. How many frames lie between is the machine's doing (a runner has drawn one in a leg), so it is not
+    // asked: the unit tests hold where each frame of a leg is, with the clock in their hands.
     expect(frames.at(-1)!.at - frames[0].at, `leg ${leg + 1} is not a flash`).toBeGreaterThan(1_400);
     frames.forEach((frame, index) => {
       if (index > 0) expect(frame.span, `leg ${leg + 1}: the view only narrows`).toBeLessThanOrEqual(frames[index - 1].span);
@@ -298,7 +362,7 @@ test('crossfades down and back with two pictures at one scale, and never the cry
   await expect(stage(page)).toHaveAttribute('data-stop', 'membrane', SLOW);
   await expect(stage(page)).not.toHaveAttribute('data-travelling', '', SLOW);
   const up = await taken();
-  expect(up.length).toBeGreaterThan(4);
+  expect(up.at(-1)!.at - up.find((frame) => frame.travelling)!.at, 'the way back is not a flash either').toBeGreaterThan(1_400);
   up.forEach((frame, index) => {
     if (index > 0) expect(frame.span, 'the view only widens on the way back').toBeGreaterThanOrEqual(up[index - 1].span);
     expect(frame.label, 'the label is up exactly while the crystal shows').toBe(frame.shows[3] > 0);
@@ -341,44 +405,29 @@ test('hands over where both pictures show the same thing in the same place', asy
   await expect(page.locator('.pocket-label')).toHaveText(CLOSEUP.honesty_label);
   const held = Number(await page.locator('[data-layer="membrane"] svg').getAttribute('data-held'));
   expect(held, 'the drawing has let go of the membrane before the crystal comes in').toBe(0);
-  /** The disc in the drawing and the chain in Mol*'s picture, as they lie in the picture's box. */
+  /** The disc in the drawing and the chain in Mol*'s finished picture, as they lie in the picture's box. */
   const discAndChain = async () => {
     const frame = await box(picture(page));
-    // The disc is gold as well, so the drawing is taken away while the chain is read, and the crystal's picture laid on whole.
-    const disc = await page.evaluate(() => {
-      const shape = document.querySelector<SVGGraphicsElement>('[data-measure="enzyme"]')!.getBoundingClientRect();
-      document.querySelector<HTMLElement>('[data-layer="membrane"]')!.style.setProperty('visibility', 'hidden', 'important');
-      document.querySelector<HTMLElement>('.way-pocket')!.style.setProperty('opacity', '1', 'important');
-      return { left: shape.left, right: shape.right, top: shape.top, bottom: shape.bottom };
-    });
-    let chain!: Painted;
-    await expect.poll(async () => (chain = await painted(page, picture(page), GOLD)).count, { ...SLOW, message: 'the enzyme’s ribbon shows' }).toBeGreaterThan(5_000);
-    return { frame, disc, chain, wide: disc.right - disc.left };
+    const disc = await crystalAlone(page);
+    return { frame, disc, chain: await still(page, GOLD, 5_000) };
   };
   /** The chain lies in the disc of its own widest measure, and is all there. */
-  const chainFitsDisc = ({ frame, disc, chain, wide }: Awaited<ReturnType<typeof discAndChain>>, where: string) => {
+  const chainFitsDisc = ({ frame, disc, chain }: Awaited<ReturnType<typeof discAndChain>>, where: string) => {
     expect(Math.abs((disc.left + disc.right) / 2 - (frame.x + frame.width / 2)), `${where}: the disc is in the middle of the picture`).toBeLessThan(2);
     expect(Math.abs((disc.top + disc.bottom) / 2 - (frame.y + frame.height / 2)), `${where}: the disc is in the middle of the picture`).toBeLessThan(2);
+    const lies = againstDisc(frame, disc, chain);
+    const told = `${where}: the chain against its disc, in disc widths: ${JSON.stringify(lies)}`;
     // Mol* draws what is nearer the eye larger, so the near side of the chain may pass the disc's edge by a few parts in a hundred.
-    const over = {
-      left: (disc.left - frame.x - chain.left) / wide,
-      right: (chain.right - (disc.right - frame.x)) / wide,
-      top: (disc.top - frame.y - chain.top) / wide,
-      bottom: (chain.bottom - (disc.bottom - frame.y)) / wide,
-    };
-    // How much of the disc the see-through ribbon colours: about a sixth when the whole chain is drawn, and less of it when only a slice is.
-    const fills = chain.count / (Math.PI * (wide / 2) ** 2);
-    const told = `${where}: the chain against its disc, in disc widths: ${JSON.stringify({ ...over, fills })}`;
-    for (const side of Object.values(over)) expect(side, told).toBeLessThan(0.06);
-    expect((chain.right - chain.left) / wide, told).toBeGreaterThan(0.9);
-    expect((chain.bottom - chain.top) / wide, told).toBeGreaterThan(0.8);
-    expect(fills, told).toBeGreaterThan(0.135);
+    for (const side of [lies.left, lies.right, lies.top, lies.bottom]) expect(side, told).toBeLessThan(0.06);
+    expect(lies.width, told).toBeGreaterThan(0.9);
+    expect(lies.height, told).toBeGreaterThan(0.8);
+    expect(lies.fills, told).toBeGreaterThan(0.135);
   };
   const first = await discAndChain();
   chainFitsDisc(first, 'in a wide window');
   // Until the picture has come to rest on it, the crystal is not the reader's to turn.
   await dragAndWheel(page);
-  const after = await painted(page, picture(page), GOLD);
+  const after = await still(page, GOLD, 5_000);
   expect(samePlace(first.chain, after), `the crystal after a drag and a wheel on the way: ${JSON.stringify({ before: first.chain, after })}`).toBe(true);
   // A window that changes shape part-way keeps the two matched: here to one where the picture is taller than it is wide.
   await page.setViewportSize({ width: 768, height: 1024 });
@@ -386,6 +435,64 @@ test('hands over where both pictures show the same thing in the same place', asy
   await crystalFillsItsBox(page);
   await twoFrames(page);
   chainFitsDisc(await discAndChain(), 'in a tall picture');
+  expect(errors).toEqual([]);
+});
+
+test('shows nothing of the crystal until it is whole, and at the course’s width if it arrives part-way', async ({ page }) => {
+  // Against a hang only: every frame of the page is asked to come twelve times later here.
+  test.setTimeout(LONG);
+  // The page draws on every twelfth frame only, while the browser goes on drawing every frame: a first picture
+  // at the wrong width would stay a fifth of a second, which is long enough to be read.
+  await page.addInitScript(() => {
+    const frame = window.requestAnimationFrame.bind(window);
+    const dropped = new Set<number>();
+    let asked = 0;
+    window.requestAnimationFrame = (callback) => {
+      const id = (asked += 1);
+      let left = 12;
+      const step = (time: number) => {
+        if (dropped.delete(id)) return;
+        if ((left -= 1) > 0) frame(step);
+        else callback(time);
+      };
+      frame(step);
+      return id;
+    };
+    window.cancelAnimationFrame = (id) => void dropped.add(id);
+  });
+  const release = await holdBack(page, /\.cif$/);
+  // Half-way through the hand-over from the membrane to the crystal, where the crystal's layer already shows.
+  const errors = await openWay(page, '&at=2.57');
+  const canvas = page.locator('.way-pocket canvas');
+  await expect(canvas).toHaveCount(1, SLOW);
+  await crystalFillsItsBox(page);
+  await twoFrames(page);
+  await expect(stage(page)).toHaveAttribute('data-pocket', 'loading');
+  // Mol*'s canvas is white until its scene is in. None of that is shown: the drawing under it is as it was.
+  await expect(canvas).toBeHidden();
+  const frame = await box(picture(page));
+  const disc = await crystalAlone(page);
+  const shown = page.evaluate(
+    () =>
+      new Promise<void>((done) => {
+        const canvas = document.querySelector<HTMLElement>('.way-pocket canvas')!;
+        const watch = new MutationObserver(() => {
+          if (getComputedStyle(canvas).visibility !== 'visible') return;
+          watch.disconnect();
+          done();
+        });
+        watch.observe(canvas, { attributes: true, attributeFilter: ['style'] });
+      }),
+  );
+  release();
+  await shown;
+  // The first picture of the crystal that is shown, read at once: the whole chain in its disc, not the pocket the scene opens on.
+  const lies = againstDisc(frame, disc, await painted(page, picture(page), GOLD));
+  const told = `the first picture of the crystal against its disc, in disc widths: ${JSON.stringify(lies)}`;
+  for (const side of [lies.left, lies.right, lies.top, lies.bottom]) expect(side, told).toBeLessThan(0.06);
+  expect(lies.width, told).toBeGreaterThan(0.9);
+  expect(lies.height, told).toBeGreaterThan(0.8);
+  await expect(stage(page)).toHaveAttribute('data-pocket', 'ready', SLOW);
   expect(errors).toEqual([]);
 });
 
@@ -429,7 +536,7 @@ for (const phone of [...PHONES, ...SIDEWAYS]) {
         await expect(page.locator('.pocket-label')).toBeInViewport({ ratio: 1 });
         // Then the crystal, at the scene's own view however tall the picture is.
         await expect(stage(page)).toHaveAttribute('data-pocket', 'ready', SLOW);
-        await expect.poll(() => spanInAngstrom(page), { message: 'the crystal is at the scene’s own view' }).toBeCloseTo(CLOSEUP.scene.span_angstrom, 1);
+        await expect.poll(() => spanInAngstrom(page), { ...SLOW, message: 'the crystal is at the scene’s own view' }).toBeCloseTo(CLOSEUP.scene.span_angstrom, 1);
       }
       // The bar lies over the picture, clear of the words and of the credit, and is as long as the page's scale makes it.
       const bar = await box(page.locator('.way-bar'));

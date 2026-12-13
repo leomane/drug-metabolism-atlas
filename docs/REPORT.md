@@ -482,22 +482,24 @@ Emulated, not on a phone.
 
 - **115 pytest** (100 before): the enzyme's width, the scene's width, and
   that the build stops when the data file disagrees with either.
-- **248 Vitest** (162 before): the scale bar, the course between
+- **250 Vitest** (162 before): the scale bar, the course between
   stops, the drawings' geometry, the page (its words, its two ways, its
   three loading states, what a screen reader hears), the two cameras, and
   the new rules on the data file.
-- **35 browser checks** (25 before), about three minutes more per run. The
-  ten new ones measure the pictures themselves and not the numbers the page
-  was given: the lit liver against the bar and in the middle of the
-  picture, the cell at 25 µm, the membrane at 3.75 nm, the disc at 69.5 Å,
-  the two level lines of the second hand-over within a pixel of the middle,
-  and the whole chain inside its disc at the third. They follow a crossfade
-  frame by frame, down and back, and hold that the crystal never shows
-  without its label. They run at five phone sizes, change the window's
-  shape at every stop and part-way through a hand-over (a phone upright, on
-  its side, and a tablet upright), try a drag and a wheel on pictures that
-  should not answer them, and cut off the scene's download. All 35 pass
-  drawn here and drawn the way GitHub's runner draws text.
+- **37 browser checks** (25 before), about three minutes more per run.
+  Eleven of the twelve new ones are on the way down, and they measure the
+  pictures themselves and not the numbers the page was given: the lit liver
+  against the bar and in the middle of the picture, the cell at 25 µm, the
+  membrane at 3.75 nm, the disc at 69.5 Å, the two level lines of the
+  second hand-over within a pixel of the middle, and the whole chain inside
+  its disc at the third. They follow a crossfade frame by frame, down and
+  back, and hold that the crystal never shows without its label. They run
+  at five phone sizes, change the window's shape at every stop and part-way
+  through a hand-over (a phone upright, on its side, and a tablet upright),
+  try a drag and a wheel on pictures that should not answer them, and cut
+  off the scene's download. Two of the twelve came after GitHub's first run
+  (below). All pass drawn here and drawn the way GitHub's runner draws
+  text.
 - **New rules on the data file** (`src/journey/validate.ts`): the way down
   leaves from the fork's organ and follows the highlighted branch to the
   close-up's enzyme; every stop says what kind of picture it is; every
@@ -518,7 +520,7 @@ Emulated, not on a phone.
     caught. One showed a line of the page that did nothing, which is
     removed. Four are not caught: see the limits.
 - **The fault runs found three faults in the new checks themselves**, before
-  anything was pushed:
+  anything was pushed (GitHub's own runs then found two more: see below):
   - one measured the drawing's gold disc where it meant to measure the
     enzyme inside it, and so proved nothing;
   - one failed two runs in six by chance. A browser writes how strongly a
@@ -529,6 +531,63 @@ Emulated, not on a phone.
     given five minutes.
 - **The line that did nothing** placed the crystal again when the window
   changed shape on the way. Mol\*'s wrapper already does that by itself.
+
+### What GitHub's first run found
+
+GitHub runs the checks twice for each push. Of the 35 browser checks one
+failed in both runs and a second in one of them. Both were faults in the
+checks, and chasing the first found a fault in the page.
+
+- **One check read Mol\*'s picture one frame before it was finished.**
+  Mol\* sharpens a still picture over its next four frames: it draws the
+  scene again, each time a part of a pixel aside, and adds the frames up.
+  In those frames the picture stays where it is, but the faintest pixels of
+  the see-through ribbon come and go, as many as one in twelve. The check
+  compared a reading taken straight after the crystal was ready with one
+  taken later, and asked that they agree to one part in a hundred. Here the
+  four frames were over before the first reading. On the runner, which
+  draws more slowly, the first reading was the fourth frame, both times:
+  26,730 gold pixels against 28,187 in the finished picture. Slowed down
+  here, the fourth frame reads 26,746 and the finished picture 28,207.
+- **That check now reads until three readings running are the same**, each
+  taken two of the page's frames or more after the last. Mol\* adds one of
+  its four frames at each frame the page draws and no two of them count
+  alike, so this is a count of frames and holds at any speed. With Mol\*
+  made to draw on every twelfth frame only, the old check fails as it did
+  on the runner, three times in three, and the new one passes three times
+  in three.
+- **The other check asked for more than four frames in every leg of the
+  crossfade**, as its proof that the picture travels and does not jump.
+  That is a speed, and the checks are not meant to ask for one. On the way
+  back up from the pocket, where Mol\* fills the picture, the runner drew
+  three frames in 1.6 s. The check now asks what holds at any speed: by the
+  page's own clock a leg takes at least 1.4 s, down and back. Where each
+  frame of a leg lies is held by the unit tests, which run the clock by
+  hand. Drawn here at about one frame a second, the old check fails as it
+  did on the runner ("Expected: > 4, Received: 3") and the new one passes.
+  Four waits on a picture being drawn also had five seconds where the
+  others have ninety, and now have ninety.
+- **Slowing Mol\* down showed a fault in the page, there since Task 2.**
+  Mol\*'s canvas is white until its scene gives it the page's colour. So
+  while the viewer loaded, the close-up's box was plain white: for about
+  three seconds on this machine, on `/?pocket` and at the last stop of the
+  way down. Part-way through the last hand-over it was a grey veil over the
+  drawing. And if the crystal arrived while the view was part-way, its
+  first frame was the scene's own view, the pocket up close, at the wrong
+  scale for the disc under it.
+- **Nothing of Mol\* is shown now until its picture is whole.** The canvas
+  stays hidden until Mol\* has drawn everything in the scene. The way down
+  is handed the scene before that and stands the camera at the course's
+  width, so the first picture shown is already the right one
+  (`mountPocket`'s third argument). While it loads the reader sees the dark
+  page and "Loading the molecule viewer…".
+- **Two browser checks and two unit tests hold it.** One check holds the
+  atoms back on `/?pocket` and asks that the canvas is hidden and the box
+  dark. The other does the same part-way down, with the page's own frames
+  slowed so that a wrong first picture would stay long enough to be read,
+  and reads the first picture shown. Six deliberate faults against the fix
+  were all caught: five only by these two checks, since no unit test
+  drives Mol\* itself.
 
 ### Decisions
 

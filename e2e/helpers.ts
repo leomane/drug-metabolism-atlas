@@ -94,3 +94,35 @@ export async function painted(page: Page, part: Locator, tint: Tint): Promise<{ 
     [png, tint] as const,
   );
 }
+
+/** Let the page draw twice more, so that what has just changed is on screen. */
+export const twoFrames = (page: Page) => page.evaluate(() => new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => done()))));
+
+/** How much of a part of the page is drawn light, from 0 to 1. A dark page with a line of words on it has next to none. */
+export async function lightShare(page: Page, part: Locator): Promise<number> {
+  const png = (await page.screenshot({ clip: await box(part) })).toString('base64');
+  return page.evaluate(async (base64) => {
+    const bitmap = await createImageBitmap(await (await fetch(`data:image/png;base64,${base64}`)).blob());
+    const context = new OffscreenCanvas(bitmap.width, bitmap.height).getContext('2d')!;
+    context.drawImage(bitmap, 0, 0);
+    const { data } = context.getImageData(0, 0, bitmap.width, bitmap.height);
+    let light = 0;
+    for (let at = 0; at < data.length; at += 4) if (Math.max(data[at], data[at + 1], data[at + 2]) > 127) light += 1;
+    return light / (data.length / 4);
+  }, png);
+}
+
+/**
+ * Hold a file back until the returned function is called. With its atoms
+ * held back Mol* is up and has its canvas, and has no scene to draw yet: the
+ * page stays as it is while the viewer loads, for as long as a check needs.
+ */
+export async function holdBack(page: Page, file: RegExp): Promise<() => void> {
+  let release!: () => void;
+  const held = new Promise<void>((done) => (release = done));
+  await page.route(file, async (route) => {
+    await held;
+    await route.continue();
+  });
+  return release;
+}
