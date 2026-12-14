@@ -27,7 +27,7 @@ const body = {
   bodyLoaded: Promise.resolve(PARTS),
   goToStep: vi.fn(),
   partSize: vi.fn(() => LIVER),
-  lookInto: vi.fn(),
+  lookInto: vi.fn<(id: string | null, span?: number, options?: { within?: HTMLElement; ease?: boolean; arrived?: () => void }) => void>(),
   rest: vi.fn(),
   select: vi.fn(),
   highlight: vi.fn(),
@@ -97,6 +97,8 @@ beforeEach(() => {
     return body as never;
   });
   vi.mocked(mountPocket).mockResolvedValue(pocket);
+  // The stub's camera is where it was asked to be at once, and says so, as the model's does where it cuts.
+  body.lookInto.mockImplementation((_id, _span, options) => options?.arrived?.());
 });
 
 afterEach(() => {
@@ -166,7 +168,9 @@ const layers = (root: HTMLElement) =>
     visible: layer.style.visibility === 'visible',
   }));
 /** The view the body model was last asked for. */
-const looked = () => body.lookInto.mock.calls.at(-1) as [string | null, number, { within?: HTMLElement; ease?: boolean }];
+const looked = () => body.lookInto.mock.calls.at(-1) as [string | null, number, { within?: HTMLElement; ease?: boolean; arrived?: () => void }];
+/** What the way down asks of the camera each time it asks for the liver: to be told when it is there. */
+const told = { arrived: expect.any(Function) };
 const [liver, cell, membrane] = CODEINE.way_down.stops;
 const closeup = CODEINE.enzyme_closeup;
 /** Where on the way the view is a given number of metres wide, between one stop and the next. */
@@ -198,7 +202,7 @@ describe('the way down', () => {
     expect(stage(root).dataset.liver).toBe('0.2000');
     // The larger of the liver's width and height takes the framing's share of the shorter side of the way down's picture,
     // which is the box the body is asked to hold the liver in. By the address it is there at once.
-    expect(looked()).toEqual(['liver', LIVER.x / FRAMING.liverFills, { within: root.querySelector('.way-picture'), ease: false }]);
+    expect(looked()).toEqual(['liver', LIVER.x / FRAMING.liverFills, { within: root.querySelector('.way-picture'), ease: false, ...told }]);
     expect(body.rest).toHaveBeenLastCalledWith(false);
     expect(pocket.lookAt).not.toHaveBeenCalled();
   });
@@ -735,7 +739,7 @@ describe('the way down from the fork', () => {
     expect(body.goToStep).not.toHaveBeenCalled();
     expect(body.pauseJourney).toHaveBeenCalledTimes(1);
     // The camera travels in to the liver, held in the way down's picture.
-    expect(looked()).toEqual(['liver', LIVER.x / FRAMING.liverFills, { within: root.querySelector('.way-picture'), ease: true }]);
+    expect(looked()).toEqual(['liver', LIVER.x / FRAMING.liverFills, { within: root.querySelector('.way-picture'), ease: true, ...told }]);
     // The journey's list, hint and panel are off the stage. What is left is the way down's.
     for (const gone of ['.parts', '.parts-toggle', '.stage-hint', '.fork']) expect(root.querySelector(gone), gone).toBeNull();
     expect(root.querySelectorAll('.journey')).toHaveLength(1);
@@ -749,6 +753,58 @@ describe('the way down from the fork', () => {
     expect(document.activeElement).toBe(panel);
     expect(panel.tabIndex).toBe(-1);
     // The viewer is asked for now, and not before.
+    expect(mountPocket).toHaveBeenCalledTimes(1);
+  });
+
+  it('asks for the molecule viewer only once the camera has come to rest on the liver', async () => {
+    const root = await atTheFork('?way=cut');
+    // The camera is on its way: the model has been asked for the liver, and has not yet said that it is there.
+    let arrive: (() => void) | undefined;
+    body.lookInto.mockImplementation((_id, _span, options) => void (arrive ??= options?.arrived));
+    root.querySelector<HTMLButtonElement>('.fork-way')!.click();
+    await inside(root, { pocket: 'loading' });
+    expect(looked().slice(0, 2)).toEqual(['liver', LIVER.x / FRAMING.liverFills]);
+    // Long enough for a viewer asked for at the press to have been started.
+    await new Promise((later) => setTimeout(later, 20));
+    expect(mountPocket).not.toHaveBeenCalled();
+    arrive!();
+    await inside(root);
+    expect(mountPocket).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not keep the viewer from a reader who goes on before the camera has arrived', async () => {
+    const root = await atTheFork('?way=cut');
+    body.lookInto.mockImplementation(() => {});
+    root.querySelector<HTMLButtonElement>('.fork-way')!.click();
+    await inside(root, { pocket: 'loading' });
+    await new Promise((later) => setTimeout(later, 20));
+    expect(mountPocket).not.toHaveBeenCalled();
+    press(root, 'Next');
+    await inside(root);
+    expect(stage(root).dataset.stop).toBe('cell');
+    expect(mountPocket).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not wait for the camera of a body model that has been lost, or when it is opened by its address', async () => {
+    const root = await atTheFork('?way=cut');
+    body.lookInto.mockImplementation(() => {});
+    root.querySelector<HTMLButtonElement>('.fork-way')!.click();
+    await inside(root, { pocket: 'loading' });
+    vi.mocked(GlassScene.create).mockRejectedValue(new Error('no WebGL'));
+    given.onLost?.('webgpu');
+    await inside(root, { body: 'unavailable' });
+    expect(mountPocket).toHaveBeenCalledTimes(1);
+
+    // By the address no camera travels: the viewer starts as soon as the body is in.
+    unmount?.();
+    document.body.innerHTML = '';
+    vi.mocked(mountPocket).mockClear();
+    vi.mocked(GlassScene.create).mockImplementation(async (_host, options) => {
+      given = options ?? {};
+      return body as never;
+    });
+    await open('?descent&way=cut');
+    expect(looked()[2].ease).toBe(false);
     expect(mountPocket).toHaveBeenCalledTimes(1);
   });
 
@@ -815,7 +871,7 @@ describe('the way down from the fork', () => {
     // The same way down as by the figure's button: the journey is paused, and the camera travels in to the liver.
     expect(stage(root).dataset.stop).toBe('liver');
     expect(body.pauseJourney).toHaveBeenCalledTimes(1);
-    expect(looked()).toEqual(['liver', LIVER.x / FRAMING.liverFills, { within: root.querySelector('.way-picture'), ease: true }]);
+    expect(looked()).toEqual(['liver', LIVER.x / FRAMING.liverFills, { within: root.querySelector('.way-picture'), ease: true, ...told }]);
     expect(root.querySelector('.journey-way')).toBeNull();
     key('Escape');
     expect(document.activeElement).toBe(root.querySelector('.journey-way'));

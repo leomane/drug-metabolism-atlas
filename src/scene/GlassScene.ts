@@ -358,12 +358,17 @@ export class GlassScene {
    * `ease` the camera travels to the first view asked for, and back home
    * when the view is let go, as it does to a selected organ. Otherwise it
    * cuts, as it always does where the browser asks for reduced motion.
+   * `arrived` is told once the camera is there: at the end of its travel,
+   * or at once where it cuts. It is told once, for the first view asked for,
+   * and never if the view is let go on the way. A caller with heavy work to
+   * start can wait for it: work begun while the camera travels shows as a
+   * stutter in the travel.
    *
    * While the view is held the camera is the caller's: nothing turns, no
    * part answers the pointer, and each new span is shown at once. The part
    * is lit by the step on show, as on the journey, so show that step first.
    */
-  lookInto(id: string | null, span = 0, { within, ease = false }: { within?: HTMLElement; ease?: boolean } = {}): void {
+  lookInto(id: string | null, span = 0, { within, ease = false, arrived }: { within?: HTMLElement; ease?: boolean; arrived?: () => void } = {}): void {
     if (this.disposed) return;
     if (id === null) {
       if (!this.held) return;
@@ -381,11 +386,14 @@ export class GlassScene {
     if (arriving && ease && !this.resting) {
       const { orbit, shift } = this.heldView(this.held);
       this.moveCamera(this.held.target, orbit, false, () => {}, shift, true);
+      // If it travels, it says so when it is there. If it has cut, the lines below do.
+      if (this.tween) this.tween.done = () => arrived?.();
     }
     // Under reduced motion moveCamera() has cut, and handed the camera back to the reader, which a held view does not.
     if (!this.tween) {
       this.controls.enabled = false;
       this.holdView();
+      if (arriving) arrived?.();
     }
     this.sayView();
   }

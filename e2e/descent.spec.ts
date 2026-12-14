@@ -944,6 +944,19 @@ test('goes down from the fork in the journey’s own stage, and comes back to th
   // Now the viewer is asked for.
   await expect(stage(page)).toHaveAttribute('data-pocket', 'ready', SLOW);
   expect(fetched(VIEWER_FILE).length, 'the molecule viewer is fetched once the reader has gone down').toBe(1);
+  // And it waited for the camera. Starting up, the viewer holds the page for up to a second at a time, which on a real
+  // graphics card made three seconds of stutter out of the glide in. By the page's own clock its file was asked for
+  // when the camera's travel was over, and not as it set off.
+  const asked = await page.evaluate(
+    (file) =>
+      performance
+        .getEntriesByType('resource')
+        .filter((entry) => new RegExp(file).test(new URL(entry.name).pathname))
+        .map((entry) => Math.round(entry.startTime)),
+    VIEWER_FILE.source,
+  );
+  expect(asked, 'the page asked for the viewer once').toHaveLength(1);
+  expect(asked[0] - down[0].at, `the viewer is asked for after the camera’s travel and not during it: ${JSON.stringify({ asked, down })}`).toBeGreaterThan(800);
 
   // On to the next stop and back to the journey, both from the keyboard. No body shows at the cell, so its camera has nothing to travel through.
   await page.keyboard.press('ArrowRight');
@@ -1149,6 +1162,8 @@ for (const phone of [PHONES[0], SIDEWAYS[0]]) {
     await expect(stage(page)).toHaveAttribute('data-stop', 'liver');
     await expect(model(page)).toHaveAttribute('data-view', 'held', SLOW);
     expect((await viewsSince(page)).map((seen) => seen.view), 'under reduced motion the camera cuts to the liver').toEqual(['held']);
+    // A camera that cuts has arrived, and says so: the molecule viewer starts with the reader still at the liver.
+    await expect(stage(page), 'the viewer starts once the camera is there, without waiting for the reader to go on').toHaveAttribute('data-pocket', 'ready', SLOW);
     // The sheet is the way down's now, closed, whatever the journey's was: the picture has the model's own area, clear of it.
     await expect(sheet).not.toHaveAttribute('data-open');
     const [frame, words] = [await box(picture(page)), await box(sheet)];

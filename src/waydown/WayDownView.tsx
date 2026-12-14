@@ -123,6 +123,8 @@ export default function WayDownView(props: WayDownProps) {
   const [goal, setGoal] = createSignal(Math.round(opening()));
   const [box, setBox] = createSignal({ width: 1, height: 1 });
   const [pocketState, setPocketState] = createSignal<Loaded>('loading');
+  /** Whether the body's camera has come to rest on the liver. By the address it is there from the start. */
+  const [landed, setLanded] = createSignal(!arriving);
   /** How wide the crystal's view is, in metres, as Mol* last drew it at rest: the reader can zoom it there. */
   const [pocketSpan, setPocketSpan] = createSignal<number | null>(null);
   /** Whether the reader has opened the stop's extra matter, where it is put away (a phone held upright). */
@@ -275,7 +277,7 @@ export default function WayDownView(props: WayDownProps) {
     const { span: wide, shows } = shot();
     box();
     body.rest(shows[LIVER] === 0);
-    if (shows[LIVER] > 0) body.lookInto(WAY_DOWN.part, wide, { within: frame, ease: arriving });
+    if (shows[LIVER] > 0) body.lookInto(WAY_DOWN.part, wide, { within: frame, ease: arriving, arrived: () => setLanded(true) });
   });
   createEffect(() => {
     const shows = laidOn(LIVER);
@@ -284,9 +286,13 @@ export default function WayDownView(props: WayDownProps) {
   });
 
   // One after the other: the first stop needs only the body, and two renderers starting at once would both be slow.
-  // From the fork the body is there already, and the viewer is asked for at once.
+  // From the fork the body is there already, but its camera is on its way in to the liver, and the viewer waits for it
+  // to land. Starting up, the viewer holds the page for up to a second at a time: timed on a real graphics card, that
+  // made three seconds of stutter out of a glide of 0.9. A reader who has already gone on to the next stop is not
+  // kept waiting for a camera they no longer watch, and nor is one whose body model has been lost.
   createEffect(() => {
-    if (props.bodyState === 'loading' || asked) return;
+    if (asked || props.bodyState === 'loading') return;
+    if (!landed() && goal() === LIVER && props.bodyState === 'ready') return;
     asked = true;
     void startPocket();
   });
