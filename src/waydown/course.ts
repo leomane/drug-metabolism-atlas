@@ -15,8 +15,8 @@
  * - A hand-over is a pair of spans. Wider than the first, only the outgoing
  *   picture shows; narrower than the second, only the incoming one; between
  *   them the two are mixed, and their strengths always add up to one.
- * - A clean cut is the same course with no in-between: the position jumps
- *   from one whole number to the next.
+ * - Under reduced motion it is the same course with no in-between: the
+ *   position jumps from one whole number to the next.
  */
 
 /** Where one picture gives way to the next: it is all there at `from` metres and wider, and gone at `to` and narrower. */

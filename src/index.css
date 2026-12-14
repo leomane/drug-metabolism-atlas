@@ -1039,39 +1039,6 @@ button {
   flex-basis: 24rem;
 }
 
-/* Back, the two ways and Next are four buttons where a step of the journey has two or three.
-   Where a panel is too narrow for them in one row, the row takes a second line rather than
-   run out of the panel. */
-.way .journey-controls {
-  flex-wrap: wrap;
-}
-
-/* Which way the picture gets from stop to stop. Both are built so that they
-   can be compared, and Step 3 ends by keeping one. */
-.way-ways {
-  flex: none;
-  display: flex;
-}
-
-.journey-controls .way-ways button {
-  flex: none;
-  padding-inline: 7px;
-  border-radius: 4px 0 0 4px;
-}
-
-.journey-controls .way-ways button + button {
-  margin-left: -1px;
-  border-radius: 0 4px 4px 0;
-}
-
-/* The way in use is lit, and its border lies over its neighbour's. */
-.journey-controls .way-ways button[aria-pressed='true'] {
-  position: relative;
-  color: var(--ink);
-  border-color: rgba(232, 236, 241, 0.4);
-  background: rgba(232, 236, 241, 0.08);
-}
-
 /* Phones, and any window as small: narrow, or short and on its side. Three
    blocks follow. The first is what a small screen needs either way up: the
    title shrinks to a line, the organ list waits behind a button, and the step
@@ -1206,10 +1173,6 @@ button {
   .way-bar {
     left: 12px;
     font-size: 0.7rem;
-  }
-
-  .journey-controls .way-ways button {
-    padding-inline: 6px;
   }
 
   .journey {
@@ -1387,19 +1350,6 @@ button {
   /* The scale bar clears the credit, which may take two lines here. */
   .way-bar {
     bottom: 36px;
-  }
-
-  /* The way down's four buttons, drawn closer, so that they have one row in the narrowest panel (17rem). */
-  .way .journey-controls {
-    gap: 4px;
-  }
-
-  .way .journey-controls > button {
-    padding-inline: 5px;
-  }
-
-  .way .journey-controls .way-ways button {
-    padding-inline: 4px;
   }
 
   .journey {

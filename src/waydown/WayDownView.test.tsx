@@ -53,12 +53,17 @@ const FORK = CODEINE.route.find((step) => step.fork)!;
 const motion = { matches: false, heard: new Set<() => void>() };
 /** The animation frames the page has asked for, run by hand. */
 let frames: FrameRequestCallback[] = [];
+/** Whether the clock jumps an hour at every frame the page asks for, and what it then reads, in milliseconds. */
+let jumping = false;
+let clock = 0;
 let unmount: (() => void) | undefined;
 
 beforeEach(() => {
   motion.matches = false;
   motion.heard.clear();
   frames = [];
+  jumping = false;
+  clock = 0;
   vi.stubGlobal('matchMedia', () => ({
     get matches() {
       return motion.matches;
@@ -79,9 +84,14 @@ beforeEach(() => {
       disconnect() {}
     },
   );
-  vi.stubGlobal('requestAnimationFrame', (frame: FrameRequestCallback) => frames.push(frame));
+  vi.stubGlobal('requestAnimationFrame', (frame: FrameRequestCallback) => {
+    if (!jumping) return frames.push(frame);
+    clock += 3_600_000;
+    frame(clock);
+    return 0;
+  });
   vi.stubGlobal('cancelAnimationFrame', (id: number) => {
-    frames[id - 1] = () => {};
+    if (id > 0) frames[id - 1] = () => {};
   });
   BOX = WIDE;
   for (const [side, across] of [
@@ -131,7 +141,7 @@ async function inside(root: HTMLElement, waitFor: { body?: string; pocket?: stri
 }
 
 /** Open the way down by its address. */
-const open = (search = '?descent&way=cut', waitFor: { body?: string; pocket?: string } = {}) => inside(show(search), waitFor);
+const open = (search = '?descent', waitFor: { body?: string; pocket?: string } = {}) => inside(show(search), waitFor);
 
 /** Open the journey and bring it to the fork, with the dose there, as the body model would report it. */
 async function atTheFork(search = ''): Promise<HTMLElement> {
@@ -156,6 +166,15 @@ function frame(time: number): void {
   const due = frames;
   frames = [];
   for (const run of due) run(time);
+}
+
+/**
+ * For a test about the stops, and not about the travel between them: from here on a picture that sets off for a
+ * stop is there at once, because the clock jumps an hour at every frame the page asks for. A test about the travel
+ * leaves the frames to be run by hand, with frame().
+ */
+function landAtOnce(): void {
+  jumping = true;
 }
 
 const stage = (root: HTMLElement) => root.querySelector<HTMLElement>('.way')!;
@@ -221,7 +240,7 @@ describe('the way down', () => {
       ['x', 'liver'],
       ['1', 'cell'],
     ]) {
-      const root = await open(`?descent&way=cut&at=${asked}`);
+      const root = await open(`?descent&at=${asked}`);
       expect(stage(root).dataset.stop, `at=${asked}`).toBe(stop);
       expect(stage(root).hasAttribute('data-travelling'), `at=${asked}`).toBe(false);
       unmount?.();
@@ -231,6 +250,7 @@ describe('the way down', () => {
   });
 
   it('goes down stop by stop: each drawing says what is to scale, and the crystal says which drug it holds, before its caption', async () => {
+    landAtOnce();
     const root = await open();
     press(root, 'Next');
     expect(stage(root).dataset.stop).toBe('cell');
@@ -255,6 +275,7 @@ describe('the way down', () => {
   });
 
   it('shows one picture at each stop, at the width the course gives, with a scale bar worked out from that width', async () => {
+    landAtOnce();
     const root = await open();
     const seen = [];
     for (const stop of [0, 1, 2, 3]) {
@@ -275,6 +296,7 @@ describe('the way down', () => {
   });
 
   it('lets the body rest while another picture has the screen, and brings the crystal to its own view', async () => {
+    landAtOnce();
     const root = await open();
     press(root, 'Next');
     expect(body.rest).toHaveBeenLastCalledWith(true);
@@ -294,7 +316,8 @@ describe('the way down', () => {
   });
 
   it('measures the crystal by what Mol* is showing once the picture has come to rest there', async () => {
-    const root = await open('?descent&way=cut&at=3');
+    landAtOnce();
+    const root = await open('?descent&at=3');
     expect(text(root, '.way-bar')).toBe('0.5 nm (5 Å)');
     // The reader zooms out to twice the width, and Mol* draws.
     pocket.span.mockReturnValue(68.32);
@@ -327,6 +350,7 @@ describe('the way down', () => {
   });
 
   it('credits the body model while it shows and the structure while it shows, and neither over a drawing', async () => {
+    landAtOnce();
     const root = await open();
     expect(text(root, '.stage-credit')).toMatch(/^Anatomy: BodyParts3D/);
     press(root, 'Next');
@@ -338,6 +362,7 @@ describe('the way down', () => {
   });
 
   it('describes the picture on show for a reader who cannot see it, in the data file’s words', async () => {
+    landAtOnce();
     const root = await open();
     const picture = () => root.querySelector('.way-picture')!;
     expect(picture().getAttribute('role')).toBe('img');
@@ -351,7 +376,8 @@ describe('the way down', () => {
   });
 
   it('says where the reader has got to, with the stop’s words and its scale', async () => {
-    const root = await fromTheFork('?way=cut');
+    landAtOnce();
+    const root = await fromTheFork();
     // On arriving: what this is, the first stop, and the way out.
     expect(text(root, '[aria-live]')).toBe(`The way down. Stop 1 of 4. The liver. Body model. ${liver.caption} The scale bar stands for 5 centimetres. Escape goes back to the journey.`);
     press(root, 'Next');
@@ -364,6 +390,7 @@ describe('the way down', () => {
   });
 
   it('takes the arrow keys and the rail, and leaves a focused button its own keys', async () => {
+    landAtOnce();
     const root = await open();
     key('ArrowRight');
     expect(stage(root).dataset.stop).toBe('cell');
@@ -379,28 +406,19 @@ describe('the way down', () => {
   });
 });
 
-describe('the two ways down', () => {
-  it('crossfades unless the address asks for cuts, and the switch changes one for the other', async () => {
-    const root = await open('?descent');
-    expect(stage(root).dataset.way).toBe('fade');
-    const pressed = () => [...root.querySelectorAll('.way-ways button')].map((button) => `${button.textContent}:${button.getAttribute('aria-pressed')}`);
-    expect(pressed()).toEqual(['Crossfade:true', 'Clean cut:false']);
-    press(root, 'Clean cut');
-    expect(stage(root).dataset.way).toBe('cut');
-    expect(pressed()).toEqual(['Crossfade:false', 'Clean cut:true']);
-    expect(root.querySelector('.way-ways')?.getAttribute('role')).toBe('group');
-  });
-
-  it('cuts in one step: the picture is at the next stop at once and nothing is left travelling', async () => {
+describe('between the stops of the way down', () => {
+  it('offers one way between stops, the crossfade: Back and Next with nothing between them, and no word in the address for cuts', async () => {
+    // The clean cut that Step 3 built beside the crossfade was not kept. Neither is its word in the address.
     const root = await open('?descent&way=cut');
+    expect([...root.querySelectorAll('.journey-controls button')].map((button) => button.textContent?.trim())).toEqual(['Back', 'Next']);
+    expect(text(root, '.journey-pace')).toMatch(/arrow keys go from stop to stop/);
     press(root, 'Next');
-    expect(stage(root).hasAttribute('data-travelling')).toBe(false);
-    expect(Number(stage(root).dataset.span) / COURSE.rests[1]).toBeCloseTo(1, 4);
-    expect(frames).toHaveLength(0);
+    expect(stage(root).hasAttribute('data-travelling')).toBe(true);
+    expect(frames).toHaveLength(1);
   });
 
-  it('travels when it crossfades: the view narrows over the leg’s own time and arrives exactly', async () => {
-    const root = await open('?descent');
+  it('travels from stop to stop: the view narrows over the leg’s own time and arrives exactly', async () => {
+    const root = await open();
     press(root, 'Next');
     // The words are the next stop's at once. The picture has not moved yet.
     expect(stage(root).dataset.stop).toBe('cell');
@@ -553,7 +571,7 @@ describe('the two ways down', () => {
   it('leaves the crystal at the scene’s own view if it arrives while it does not show', async () => {
     let arrive!: (scene: typeof pocket) => void;
     vi.mocked(mountPocket).mockReturnValue(new Promise((resolve) => (arrive = resolve as never)));
-    const root = await open('?descent&way=cut', { pocket: 'loading' });
+    const root = await open('?descent', { pocket: 'loading' });
     await vi.waitFor(() => expect(mountPocket).toHaveBeenCalled());
     vi.mocked(mountPocket).mock.calls[0][2]!(pocket);
     arrive(pocket);
@@ -581,33 +599,18 @@ describe('the two ways down', () => {
     expect(layers(root)[3].visible).toBe(false);
   });
 
-  it('lands at once when cuts are asked for part-way through a crossfade', async () => {
-    const root = await open('?descent');
-    press(root, 'Next');
-    frame(0);
-    frame(900);
-    expect(stage(root).hasAttribute('data-travelling')).toBe(true);
-    press(root, 'Clean cut');
-    expect(stage(root).hasAttribute('data-travelling')).toBe(false);
-    expect(Number(stage(root).dataset.span) / COURSE.rests[1]).toBeCloseTo(1, 4);
-    // The frame that was waiting does nothing when it comes.
-    frame(1000);
-    expect(Number(stage(root).dataset.span) / COURSE.rests[1]).toBeCloseTo(1, 4);
-  });
-
-  it('always cuts where the browser asks for reduced motion, and says so', async () => {
+  it('cuts where the browser asks for reduced motion, and says so: the picture is at the next stop at once and nothing is left travelling', async () => {
     motion.matches = true;
-    const root = await open('?descent');
-    expect(stage(root).dataset.way).toBe('cut');
-    expect([...root.querySelectorAll<HTMLButtonElement>('.way-ways button')].map((button) => button.disabled)).toEqual([true, true]);
+    const root = await open();
     expect(text(root, '.journey-pace')).toMatch(/reduced motion/);
     press(root, 'Next');
     expect(stage(root).hasAttribute('data-travelling')).toBe(false);
+    expect(Number(stage(root).dataset.span) / COURSE.rests[1]).toBeCloseTo(1, 4);
     expect(frames).toHaveLength(0);
   });
 
   it('lands at once if motion is turned off while the picture travels', async () => {
-    const root = await open('?descent');
+    const root = await open();
     press(root, 'Next');
     frame(0);
     frame(500);
@@ -615,15 +618,20 @@ describe('the two ways down', () => {
     motion.matches = true;
     for (const listener of motion.heard) listener();
     expect(stage(root).hasAttribute('data-travelling')).toBe(false);
-    expect(stage(root).dataset.way).toBe('cut');
+    expect(Number(stage(root).dataset.span) / COURSE.rests[1]).toBeCloseTo(1, 4);
+    expect(text(root, '.journey-pace')).toMatch(/reduced motion/);
+    // The frame that was waiting does nothing when it comes.
+    frame(1000);
+    expect(Number(stage(root).dataset.span) / COURSE.rests[1]).toBeCloseTo(1, 4);
   });
 });
 
 describe('the way down when a picture cannot be drawn', () => {
   it('keeps its words and its drawings when the body model cannot be drawn', async () => {
+    landAtOnce();
     const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
     vi.mocked(GlassScene.create).mockRejectedValue(new Error('no WebGL'));
-    const root = await open('?descent&way=cut', { body: 'unavailable' });
+    const root = await open('?descent', { body: 'unavailable' });
     expect(text(root, '.stage-note')).toBe('The 3D picture could not be drawn in this browser. The words beside it still hold.');
     expect(text(root, '.journey-caption')).toBe(liver.caption);
     // No picture, so no scale bar and no credit for one.
@@ -643,7 +651,7 @@ describe('the way down when a picture cannot be drawn', () => {
       options = given;
       return { ...body, bodyLoaded: new Promise(() => {}) } as never;
     });
-    const root = show('?descent&way=cut');
+    const root = show('?descent');
     // From the first moment, before the way down itself has been fetched: until then the note is the journey's to show.
     expect(root.querySelector('.way')).toBeNull();
     expect(text(root, '.stage-note')).toBe('Loading anatomy… 0%');
@@ -664,7 +672,7 @@ describe('the way down when a picture cannot be drawn', () => {
   it('keeps the pocket’s words, the label first, when the crystal cannot be drawn', async () => {
     const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
     vi.mocked(mountPocket).mockRejectedValue(new Error('WebGL is not available'));
-    const root = await open('?descent&way=cut&at=3', { pocket: 'unavailable' });
+    const root = await open('?descent&at=3', { pocket: 'unavailable' });
     expect(text(root, '.stage-note')).toBe('The 3D picture could not be drawn in this browser. The words beside it still hold.');
     expect(text(root, '.pocket-label')).toBe(closeup.honesty_label);
     expect(root.querySelector('.way-bar')).toBeNull();
@@ -674,7 +682,7 @@ describe('the way down when a picture cannot be drawn', () => {
 
   it('says the viewer is loading if the reader gets to the pocket first', async () => {
     vi.mocked(mountPocket).mockReturnValue(new Promise(() => {}));
-    const root = await open('?descent&way=cut&at=3', { pocket: 'loading' });
+    const root = await open('?descent&at=3', { pocket: 'loading' });
     expect(text(root, '.stage-note')).toBe('Loading the molecule viewer…');
     expect(text(root, '.pocket-label')).toBe(closeup.honesty_label);
   });
@@ -757,7 +765,7 @@ describe('the way down from the fork', () => {
   });
 
   it('asks for the molecule viewer only once the camera has come to rest on the liver', async () => {
-    const root = await atTheFork('?way=cut');
+    const root = await atTheFork();
     // The camera is on its way: the model has been asked for the liver, and has not yet said that it is there.
     let arrive: (() => void) | undefined;
     body.lookInto.mockImplementation((_id, _span, options) => void (arrive ??= options?.arrived));
@@ -773,7 +781,8 @@ describe('the way down from the fork', () => {
   });
 
   it('does not keep the viewer from a reader who goes on before the camera has arrived', async () => {
-    const root = await atTheFork('?way=cut');
+    landAtOnce();
+    const root = await atTheFork();
     body.lookInto.mockImplementation(() => {});
     root.querySelector<HTMLButtonElement>('.fork-way')!.click();
     await inside(root, { pocket: 'loading' });
@@ -786,7 +795,7 @@ describe('the way down from the fork', () => {
   });
 
   it('does not wait for the camera of a body model that has been lost, or when it is opened by its address', async () => {
-    const root = await atTheFork('?way=cut');
+    const root = await atTheFork();
     body.lookInto.mockImplementation(() => {});
     root.querySelector<HTMLButtonElement>('.fork-way')!.click();
     await inside(root, { pocket: 'loading' });
@@ -803,7 +812,7 @@ describe('the way down from the fork', () => {
       given = options ?? {};
       return body as never;
     });
-    await open('?descent&way=cut');
+    await open();
     expect(looked()[2].ease).toBe(false);
     expect(mountPocket).toHaveBeenCalledTimes(1);
   });
@@ -830,13 +839,13 @@ describe('the way down from the fork', () => {
   });
 
   it('opens on the liver from the fork, whatever stop the address names', async () => {
-    const root = await fromTheFork('?at=2&way=cut');
+    const root = await fromTheFork('?at=2');
     expect(stage(root).dataset.stop).toBe('liver');
     expect(layers(root).map((layer) => layer.shows)).toEqual([1, 0, 0, 0]);
   });
 
   it('comes back to the fork by the button over the picture, and gives the body model back to the journey', async () => {
-    const root = await fromTheFork('?way=cut');
+    const root = await fromTheFork();
     const back = root.querySelector<HTMLButtonElement>('.way-leave')!;
     // Named for the step it goes back to, in the data file's words.
     expect(back.textContent).toBe(FORK.title);
@@ -862,7 +871,7 @@ describe('the way down from the fork', () => {
   });
 
   it('goes down by either button, and comes back with the focus on the one that was pressed', async () => {
-    const root = await atTheFork('?way=cut');
+    const root = await atTheFork();
     const down = async (by: string) => {
       root.querySelector<HTMLButtonElement>(by)!.click();
       await inside(root);
@@ -885,7 +894,8 @@ describe('the way down from the fork', () => {
   });
 
   it('comes back on Escape from any stop, and brings the body model back at once if it was not on screen', async () => {
-    const root = await fromTheFork('?way=cut');
+    landAtOnce();
+    const root = await fromTheFork();
     press(root, 'Next');
     press(root, 'Next');
     expect(body.rest).toHaveBeenLastCalledWith(true);
@@ -904,7 +914,8 @@ describe('the way down from the fork', () => {
   });
 
   it('has the keyboard to itself while the reader is on it, and gives it back with the journey', async () => {
-    const root = await fromTheFork('?way=cut');
+    landAtOnce();
+    const root = await fromTheFork();
     key('ArrowRight');
     expect(stage(root).dataset.stop).toBe('cell');
     key(' ');
@@ -934,7 +945,7 @@ describe('the way down from the fork', () => {
   });
 
   it('opens at the fork when it is opened by the address, and going back leaves the journey there with a clean address', async () => {
-    const root = await open('?descent&way=cut&at=1&renderer=webgl2');
+    const root = await open('?descent&at=1&renderer=webgl2');
     expect(body.goToStep).toHaveBeenCalledWith(FORK.step);
     given.onJourney?.({ step: FORK.step, playing: false, arrived: true, ended: false, reducedMotion: false });
     // By the address nothing takes the focus from where the browser put it.
@@ -950,7 +961,7 @@ describe('the way down from the fork', () => {
   });
 
   it('holds the liver again in a new body model if the first is lost on the way', async () => {
-    const root = await open('?descent&way=cut');
+    const root = await open();
     const second = { ...body, goToStep: vi.fn(), lookInto: vi.fn(), rest: vi.fn(), dispose: vi.fn() };
     vi.mocked(GlassScene.create).mockImplementationOnce(async (_host, options) => {
       given = options ?? {};
@@ -970,7 +981,8 @@ describe('the way down from the fork', () => {
 
 describe('the way down by keyboard and on a phone', () => {
   it('lets the keyboard turn the crystal once the picture is at rest on it', async () => {
-    const root = await open('?descent&way=cut&at=3');
+    landAtOnce();
+    const root = await open('?descent&at=3');
     const handle = root.querySelector<HTMLElement>('.way-turn')!;
     // It can be reached with Tab, and says what the keys do.
     expect(handle.tabIndex).toBe(0);
@@ -1020,18 +1032,19 @@ describe('the way down by keyboard and on a phone', () => {
     press(root, 'Back');
     expect(root.querySelector('.way-turn')).toBeNull();
     expect(root.querySelector('#way-keys')).toBeNull();
-    expect(text(root, '.journey-pace')).toMatch(/two ways of getting between them/);
+    expect(text(root, '.journey-pace')).toMatch(/arrow keys go from stop to stop/);
   });
 
   it('has nothing to turn until the crystal is there', async () => {
     vi.mocked(mountPocket).mockReturnValue(new Promise(() => {}));
-    const root = await open('?descent&way=cut&at=3', { pocket: 'loading' });
+    const root = await open('?descent&at=3', { pocket: 'loading' });
     expect(root.querySelector('.way-turn')).toBeNull();
     expect(root.querySelector('#way-keys')).toBeNull();
   });
 
   it('keeps what in a drawing is to scale behind the journey’s Notes button for the phone sheet, closed at every new stop', async () => {
-    const root = await open('?descent&way=cut');
+    landAtOnce();
+    const root = await open();
     const panel = root.querySelector<HTMLElement>('.way .journey')!;
     const toggle = () => root.querySelector<HTMLButtonElement>('.journey-toggle');
     // The liver's stop has no extra matter, so it has no button.
@@ -1081,7 +1094,7 @@ describe('the way down in the app', () => {
   });
 
   it('is where the app opens at ?descent, in the journey’s place, and the close-up alone at ?pocket', async () => {
-    const root = await open('?descent');
+    const root = await open();
     expect(root.querySelector('.stage')?.hasAttribute('data-inside')).toBe(true);
     expect(root.querySelector('.pocket')).toBeNull();
     // The journey's own list and panel are off the stage, and there is one panel of words, the way down's.

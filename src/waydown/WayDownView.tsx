@@ -12,8 +12,6 @@ import { passed, shotAt, travelSeconds } from './course';
 import { scaleBar } from './scale';
 import { FRAMING, LIVER_UNSEEN, WAY_DOWN, courseOf } from './waydown';
 
-/** How the picture gets from one stop to the next: through a matched crossfade, or in one cut. */
-type Way = 'fade' | 'cut';
 /** A picture that has to load: the body model and the crystal structure. The drawings are part of the page. */
 export type Loaded = 'loading' | 'ready' | 'unavailable';
 
@@ -39,12 +37,9 @@ const [LIVER, CELL, MEMBRANE, POCKET] = [0, 1, 2, 3];
 const ANGSTROM = 1e-10;
 /** The scale bar is at most this long, in CSS pixels, and never more than this share of the picture's width. */
 const BAR = { longest: 120, share: 0.3 } as const;
-const WAYS: { way: Way; name: string }[] = [
-  { way: 'fade', name: 'Crossfade' },
-  { way: 'cut', name: 'Clean cut' },
-];
 const REDUCED_NOTE = 'Your browser asks for reduced motion, so the picture changes in one cut at every stop.';
-const WAYS_NOTE = 'The same four stops, two ways of getting between them. Both are here to be compared.';
+/** What the keyboard does on the way, which the buttons do for a mouse or a finger. */
+const STOPS_NOTE = 'The arrow keys go from stop to stop, and Escape goes back to the journey.';
 /** What the keyboard does to the crystal, which a mouse turns by dragging. */
 const KEYS_NOTE = 'With the picture in focus, the arrow keys turn the molecule, + and − bring it nearer or take it further, and 0 puts it back.';
 /** One press of an arrow key turns the crystal by this much, and one press of + or − changes its distance by this factor. */
@@ -71,11 +66,10 @@ const LEAVE = `Back to the journey: step ${WAY_DOWN.fromStep}, ${WAY_DOWN.fromTi
  * at one scale. The bar below them is worked out from the same width, and in
  * the two 3D pictures it is true at the depth of the picture's middle.
  *
- * Between stops the picture either travels, crossfading from one to the next
- * where the two show the same thing, or cuts. Both are built, because Step 3
- * exists to choose between them: the switch beside Back and Next changes
- * one for the other. Where the browser asks for reduced motion the picture
- * always cuts.
+ * Between stops the picture travels, crossfading from one to the next where
+ * the two show the same thing. Step 3 built that and a clean cut to choose
+ * between them, and kept the crossfade (docs/REPORT.md, Task 5). Where the
+ * browser asks for reduced motion the picture cuts.
  *
  * The words beside the picture are the stop's own, from data/codeine.json.
  * They change as soon as the picture sets off, with one exception: while
@@ -87,10 +81,10 @@ const LEAVE = `Back to the journey: step ${WAY_DOWN.fromStep}, ${WAY_DOWN.fromTi
  * The arrow keys go from stop to stop. At rest on the crystal the picture
  * can take the focus, and the arrow keys then turn the molecule.
  *
- * Adding ?descent to the address opens the atlas here. Two more words in the
- * address are for looking closely: way=cut opens it cutting, and at=1.5
- * opens it part-way between two stops (here half-way from the second to the
- * third), held still, so that one moment of a crossfade can be studied.
+ * Adding ?descent to the address opens the atlas here. One more word in the
+ * address is for looking closely: at=1.5 opens it part-way between two stops
+ * (here half-way from the second to the third), held still, so that one
+ * moment of a crossfade can be studied.
  */
 export default function WayDownView(props: WayDownProps) {
   let frame!: HTMLDivElement;
@@ -116,7 +110,6 @@ export default function WayDownView(props: WayDownProps) {
   };
   const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
   const [reduced, setReduced] = createSignal(motion.matches);
-  const [way, setWay] = createSignal<Way>(params.get('way') === 'cut' ? 'cut' : 'fade');
   /** Where on the way the picture is: 0 at the liver, 3 at the pocket, and anything between while it travels. */
   const [at, setAt] = createSignal(opening());
   /** The stop the reader has asked for. */
@@ -183,7 +176,7 @@ export default function WayDownView(props: WayDownProps) {
     setPocketSpan(null);
     props.announce(said(stop));
     cancelAnimationFrame(moving);
-    if (way() === 'cut' || reduced()) {
+    if (reduced()) {
       setAt(stop);
       return;
     }
@@ -197,15 +190,6 @@ export default function WayDownView(props: WayDownProps) {
       if (share < 1) moving = requestAnimationFrame(move);
     };
     moving = requestAnimationFrame(move);
-  }
-
-  function choose(next: Way): void {
-    setWay(next);
-    // A picture caught between two stops has nowhere to be once cuts are asked for.
-    if (next === 'cut' && travelling()) {
-      cancelAnimationFrame(moving);
-      setAt(goal());
-    }
   }
 
   /** The keyboard's hold on the crystal: the arrows turn it, + and − move the view in and out, and 0 or Home puts it back. */
@@ -358,7 +342,6 @@ export default function WayDownView(props: WayDownProps) {
     <div
       class="way"
       data-stop={told().id}
-      data-way={reduced() ? 'cut' : way()}
       data-travelling={travelling() ? '' : undefined}
       data-body={props.bodyState}
       data-pocket={pocketState()}
@@ -462,21 +445,12 @@ export default function WayDownView(props: WayDownProps) {
           <button type="button" onClick={() => go(goal() - 1)} disabled={goal() === 0}>
             Back
           </button>
-          <div class="way-ways" role="group" aria-label="Between stops">
-            <For each={WAYS}>
-              {(option) => (
-                <button type="button" aria-pressed={(reduced() ? 'cut' : way()) === option.way} disabled={reduced()} onClick={() => choose(option.way)}>
-                  {option.name}
-                </button>
-              )}
-            </For>
-          </div>
           <button type="button" onClick={() => go(goal() + 1)} disabled={goal() === STOPS.length - 1}>
             Next
           </button>
         </div>
         {/* At rest on the crystal there is one more thing to say, and it takes the note's place: what the keyboard does there. */}
-        <Show when={turnable()} fallback={<p class="journey-pace">{reduced() ? REDUCED_NOTE : WAYS_NOTE}</p>}>
+        <Show when={turnable()} fallback={<p class="journey-pace">{reduced() ? REDUCED_NOTE : STOPS_NOTE}</p>}>
           <p class="journey-pace" id="way-keys">
             {KEYS_NOTE}
           </p>

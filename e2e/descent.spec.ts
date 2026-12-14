@@ -246,7 +246,7 @@ test('draws every stop at the size its scale bar says', async ({ page }) => {
   const errors = await openWay(page);
   const frame = await box(picture(page));
   const shorter = Math.min(frame.width, frame.height);
-  await expect(stage(page)).toHaveAttribute('data-way', 'cut');
+  await expect(page.locator('.way .journey-pace'), 'the page has heard the wish for reduced motion, and cuts').toContainText('reduced motion');
 
   // The liver. The model says how big its liver is, and the bar has to agree with the picture of it.
   await expect(stage(page)).toHaveAttribute('data-stop', 'liver');
@@ -284,10 +284,14 @@ test('draws every stop at the size its scale bar says', async ({ page }) => {
   });
   expect(reached.slice(0, 5), `points of the stage where a pointer reaches the body’s canvas (${reached.length} of them)`).toEqual([]);
 
-  // The cell: 25 µm across by its own outline, and by the bar.
-  await next(page).click();
+  // The cell: 25 µm across by its own outline, and by the bar. Under reduced motion the picture is there inside the
+  // click itself: nothing travels, however short a time. (Without that wish this leg takes three seconds.)
+  const travels = await next(page).evaluate((button: HTMLElement) => {
+    button.click();
+    return document.querySelector('.way')!.hasAttribute('data-travelling');
+  });
+  expect(travels, 'under reduced motion the picture cuts to the next stop').toBe(false);
   await expect(stage(page)).toHaveAttribute('data-stop', 'cell');
-  await expect(stage(page)).not.toHaveAttribute('data-travelling');
   const atCell = await scale(page);
   expect(atCell.byBar / atCell.bySpan).toBeCloseTo(1, 2);
   const cell = await measured(page, 'cell');
@@ -373,7 +377,6 @@ test('crossfades down and back with two pictures at one scale, and never the cry
     new MutationObserver(note).observe(document, { subtree: true, attributes: true, attributeFilter: ['data-span', 'data-stop', 'data-travelling'] });
   });
   const errors = await openWay(page);
-  await expect(stage(page)).toHaveAttribute('data-way', 'fade');
   await expect(stage(page)).toHaveAttribute('data-pocket', 'ready', SLOW);
 
   interface Frame {
@@ -575,7 +578,7 @@ for (const phone of [...PHONES, ...SIDEWAYS]) {
         expect(frame.width, `${stop}: the picture has at least half the width`).toBeGreaterThanOrEqual(phone.width * 0.5);
       }
       expect(await pageFits(page), `${stop}: nothing scrolls but the sheet’s own words`).toBe(true);
-      // Back, the two ways and Next are in reach at every stop: in one row, inside the panel, with nothing cut off.
+      // Back and Next are in reach at every stop: in one row, inside the panel, with nothing cut off.
       await expect(next(page)).toBeInViewport({ ratio: 1 });
       const row = await page.evaluate(() => {
         const panel = document.querySelector('.journey')!.getBoundingClientRect();
@@ -584,7 +587,7 @@ for (const phone of [...PHONES, ...SIDEWAYS]) {
           return { name: button.textContent, left: at.left - panel.left, right: panel.right - at.right, top: Math.round(at.top), below: panel.bottom - at.bottom };
         });
       });
-      expect(row.map((button) => button.name), `${stop}: the row's buttons`).toEqual(['Back', 'Crossfade', 'Clean cut', 'Next']);
+      expect(row.map((button) => button.name), `${stop}: the row's buttons`).toEqual(['Back', 'Next']);
       for (const button of row) {
         expect(Math.min(button.left, button.right, button.below), `${stop}: "${button.name}" lies inside the panel: ${JSON.stringify(row)}`).toBeGreaterThanOrEqual(0);
         expect(button.top, `${stop}: "${button.name}" is in the one row: ${JSON.stringify(row)}`).toBe(row[0].top);
@@ -887,8 +890,7 @@ async function steady(page: Page, tint: Tint, atLeast: number): Promise<Painted>
 
 test('goes down from the fork in the journey’s own stage, and comes back to the journey as it was', async ({ page }) => {
   test.setTimeout(LONG);
-  // Cutting between stops, so that the one thing that moves here is the body's camera.
-  const { errors, fetched } = await openAtTheFork(page, '?way=cut');
+  const { errors, fetched } = await openAtTheFork(page);
   const way = page.locator('.fork-way');
 
   // The way down is a small file, fetched once the journey is where it can be asked for. What its last stop shows is the large one.
@@ -961,6 +963,7 @@ test('goes down from the fork in the journey’s own stage, and comes back to th
   // On to the next stop and back to the journey, both from the keyboard. No body shows at the cell, so its camera has nothing to travel through.
   await page.keyboard.press('ArrowRight');
   await expect(stage(page)).toHaveAttribute('data-stop', 'cell');
+  await expect(stage(page), 'the picture has crossfaded to the cell').not.toHaveAttribute('data-travelling', '', SLOW);
   await expect(model(page)).toBeHidden();
   await expect(spoken(page)).toContainText(`Stop 2 of ${WAY.stops.length}. ${CELL.title}.`);
   await page.keyboard.press('Escape');
@@ -1108,9 +1111,9 @@ test('offers the way down again over the journey’s controls: in reach in every
 test('ends on the liver, in the picture as it then is, when the window changes shape while the camera is on its way in', async ({ page }) => {
   test.setTimeout(LONG);
   // The page's own frames are held back, so that the window is sure to have changed before the camera takes its first
-  // step, on any machine. Nothing cancels a frame meanwhile: the stops are cut between, and the reader stays on the liver.
+  // step, on any machine. Nothing cancels a frame meanwhile: the reader stays on the liver.
   const frames = await frameHold(page);
-  const { errors } = await openAtTheFork(page, '?way=cut');
+  const { errors } = await openAtTheFork(page);
   await viewsSince(page);
 
   await frames(true);
@@ -1239,7 +1242,7 @@ for (const phone of [PHONES[0], SIDEWAYS[0]]) {
 
 test('turns the crystal from the keyboard, takes it further and nearer, and puts it back', async ({ page }) => {
   test.setTimeout(LONG);
-  const errors = await openWay(page, '&way=cut&at=3');
+  const errors = await openWay(page, '&at=3');
   await expect(stage(page)).toHaveAttribute('data-pocket', 'ready', SLOW);
   const own = CLOSEUP.scene.span_angstrom;
   await expect.poll(() => spanInAngstrom(page), { ...SLOW, message: 'the crystal is at the scene’s own view' }).toBeCloseTo(own, 1);
