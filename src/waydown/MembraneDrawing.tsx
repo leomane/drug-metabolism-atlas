@@ -1,9 +1,8 @@
 import { createMemo } from 'solid-js';
 import { passed } from './course';
-import { fixed, goingInOn, membraneShape, showsAt, windowOn } from './drawings';
-import { SUNK } from './waydown';
+import { fixed, goingInOn, membraneShape, nameSize, showsAt, windowOn } from './drawings';
+import { NANO, SUNK } from './waydown';
 
-const NANO = 1e-9;
 /** Lines keep their width on screen whatever the scale: these are CSS pixels. */
 const LINE = { far: 1.25, layer: 1, tail: 1, enzyme: 1.25, anchor: 1.5 } as const;
 /**
@@ -18,7 +17,6 @@ const SHOWS = {
   sides: { from: 30, fully: 48 },
   enzymeName: { from: 48, fully: 80 },
 } as const;
-const NAME_PX = 11;
 
 /**
  * The third stop: the membrane of the reticulum, with the enzyme on it,
@@ -72,10 +70,9 @@ export default function MembraneDrawing(props: {
   const held = () => 1 - passed(props.span, props.lettingGo, props.enzymeOnly);
   const thick = () => shows(2 * shape().heads, SHOWS.thickness);
   const lipids = () => shows(shape().spacing, SHOWS.lipids);
-  const nameSize = () => px(Math.min(NAME_PX, 0.028 * Math.min(props.width, props.height)));
 
   /** One lipid of each layer: a head group on its plane and two tails toward the middle. The pattern repeats it along the membrane. */
-  const lipidPair = () => {
+  const lipidPair = createMemo(() => {
     const { heads, spacing, headRadius } = shape();
     const [left, right] = [spacing * 0.36, spacing * 0.64];
     const reach = heads * 0.08;
@@ -91,7 +88,7 @@ export default function MembraneDrawing(props: {
       )
       .join('');
     return { tails, headRadius, x: spacing / 2 };
-  };
+  });
 
   return (
     <svg class="way-drawing" viewBox={`${view().x} ${view().y} ${view().width} ${view().height}`} data-held={held().toFixed(3)} aria-hidden="true">
@@ -160,7 +157,7 @@ export default function MembraneDrawing(props: {
           stroke-width={px(LINE.enzyme)}
         />
       </g>
-      <g class="way-names" font-size={nameSize()} text-anchor="middle">
+      <g class="way-names" font-size={px(nameSize(props.width, props.height))} text-anchor="middle">
         <text x={shape().names.enzyme.x} y={shape().names.enzyme.y} dy="0.35em" fill="var(--ink)" opacity={held() * shows(2 * shape().enzyme.radius, SHOWS.enzymeName)}>
           {props.membrane.names.enzyme}
         </text>

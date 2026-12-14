@@ -68,8 +68,8 @@ export function spanAt(way: Course, at: number): number {
   return way.rests[leg] * (way.rests[leg + 1] / way.rests[leg]) ** (position - leg);
 }
 
-/** Slow in, slow out, from 0 at 0 to 1 at 1. */
-function smooth(share: number): number {
+/** Slow in, slow out, from 0 at 0 and below to 1 at 1 and above. */
+export function smooth(share: number): number {
   const t = Math.min(1, Math.max(0, share));
   return t * t * (3 - 2 * t);
 }

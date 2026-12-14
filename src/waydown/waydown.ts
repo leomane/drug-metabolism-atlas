@@ -9,7 +9,7 @@
  */
 
 import { closeupOf } from '../closeup/closeup';
-import { CODEINE, type Citation, type Journey, type SourceKey, citationOf, sourceOf } from '../journey/journey';
+import { CODEINE, type Citation, type Journey, citationsOf } from '../journey/journey';
 import { type Course, course } from './course';
 
 export type StopId = 'liver' | 'cell' | 'membrane' | 'pocket';
@@ -46,28 +46,21 @@ export interface WayDown {
   pocketSpan: number;
 }
 
-const MICRO = 1e-6;
-const NANO = 1e-9;
-const ANGSTROM = 1e-10;
+/** A metre, in the units the data file and the crystal give their sizes in. */
+export const MICRO = 1e-6;
+export const NANO = 1e-9;
+export const ANGSTROM = 1e-10;
 
 export function wayDownOf(journey: Journey = CODEINE): WayDown {
   const { way_down: way, enzyme_closeup: closeup } = journey;
   const [liver, cell, membrane, pocket] = way.stops;
-  const cited = (keys: SourceKey[], by: string): Citation[] => {
-    const sources: Citation[] = [];
-    for (const key of keys) {
-      const source = citationOf(sourceOf(journey, key, by));
-      if (!sources.some((seen) => seen.url === source.url)) sources.push(source);
-    }
-    return sources;
-  };
   const drawing = (stop: typeof cell | typeof membrane): Stop => ({
     id: stop.id,
     title: stop.title,
     kind: stop.picture_label,
     caption: stop.caption,
     toScale: stop.to_scale,
-    sources: cited([...stop.caption_src, ...stop.to_scale_src, ...stop.labels_src], `way_down.${stop.id}`),
+    sources: citationsOf(journey, [...stop.caption_src, ...stop.to_scale_src, ...stop.labels_src], `way_down.${stop.id}`),
   });
   const step = journey.route.find((candidate) => candidate.id === way.from_step);
   if (!step) throw new Error(`the way down leaves from "${way.from_step}", which is not a route step`);
@@ -79,7 +72,7 @@ export function wayDownOf(journey: Journey = CODEINE): WayDown {
     fromBranch: way.from_branch,
     part: liver.part,
     stops: [
-      { id: 'liver', title: liver.title, kind: liver.picture_label, caption: liver.caption, sources: cited(liver.caption_src, 'way_down.liver') },
+      { id: 'liver', title: liver.title, kind: liver.picture_label, caption: liver.caption, sources: citationsOf(journey, liver.caption_src, 'way_down.liver') },
       drawing(cell),
       drawing(membrane),
       { id: 'pocket', title: shown.title, kind: pocket.picture_label, label: shown.label, caption: shown.caption, sources: shown.sources },

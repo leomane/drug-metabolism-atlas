@@ -283,6 +283,16 @@ export function citationOf(source: Source): Citation {
   return { title: source.short ?? source.publisher ?? source.title, url: source.url };
 }
 
+/** The sources a run of keys names, ready to put on screen: each source once, however many of the keys lead to it. */
+export function citationsOf(journey: Journey, keys: readonly SourceKey[], citedBy: string): Citation[] {
+  const cited: Citation[] = [];
+  for (const key of keys) {
+    const citation = citationOf(sourceOf(journey, key, citedBy));
+    if (!cited.some((seen) => seen.url === citation.url)) cited.push(citation);
+  }
+  return cited;
+}
+
 /** The [low, high] bounds of a share, or null when it has none. */
 export function shareRange(share: Share): [number, number] | null {
   if (share === null) return null;

@@ -349,8 +349,12 @@ def check_way_down(way: dict, keeping: list[Atom]) -> None:
     measured = widest([a for a in keeping if a.polymer])
     if abs(stop["enzyme_widest_angstrom"] - measured) > TOLERANCE:
         raise Mismatch(f"way_down.{stop['id']}.enzyme_widest_angstrom: the data file says {stop['enzyme_widest_angstrom']}, the coordinates say {measured:.2f}")
-    if stop["enzyme_widest_nm"] != round(measured / 10, 1):
-        raise Mismatch(f"way_down.{stop['id']}.enzyme_widest_nm: the data file says {stop['enzyme_widest_nm']}, the coordinates say {measured / 10:.2f}")
+    # The figure in nanometres is the file's own figure in ångströms, just held to the coordinates, rounded the way
+    # the app's check rounds it (src/journey/validate.ts). Worked out from the coordinates a second time, by a rule
+    # of its own, it could ask for one figure where the app asks for another: a width of 69.48 Å written as 69.5.
+    in_nm = math.floor(stop["enzyme_widest_angstrom"] + 0.5) / 10
+    if stop["enzyme_widest_nm"] != in_nm:
+        raise Mismatch(f"way_down.{stop['id']}.enzyme_widest_nm: the data file says {stop['enzyme_widest_nm']}, and its {stop['enzyme_widest_angstrom']} Å are {in_nm} nm")
 
 
 def render(closeup: dict, sources: dict, header: list[str], keeping: list[Atom]) -> str:

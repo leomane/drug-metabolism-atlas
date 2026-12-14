@@ -4,7 +4,7 @@
  * can say what the close-up is before, or without, loading the viewer.
  */
 
-import { CODEINE, type Citation, type Journey, citationOf, sourceOf } from '../journey/journey';
+import { CODEINE, type Citation, type Journey, citationsOf } from '../journey/journey';
 
 export interface Closeup {
   title: string;
@@ -24,11 +24,6 @@ export interface Closeup {
 
 export function closeupOf(journey: Journey = CODEINE): Closeup {
   const closeup = journey.enzyme_closeup;
-  const sources: Citation[] = [];
-  for (const key of [...closeup.honesty_label_src, ...closeup.caption_src]) {
-    const cited = citationOf(sourceOf(journey, key, 'the enzyme close-up'));
-    if (!sources.some((seen) => seen.url === cited.url)) sources.push(cited);
-  }
   const molecules = closeup.ligands.length === 1 ? 'one molecule' : `${closeup.ligands.length} molecules`;
   return {
     title: closeup.title,
@@ -36,7 +31,7 @@ export function closeupOf(journey: Journey = CODEINE): Closeup {
     label: closeup.honesty_label,
     caption: closeup.caption,
     picture: `${closeup.enzyme} drawn as a ribbon, with its heme and ${molecules} of ${closeup.ligand.toLowerCase()} bound.`,
-    sources,
+    sources: citationsOf(journey, [...closeup.honesty_label_src, ...closeup.caption_src], 'the enzyme close-up'),
     sceneUrl: closeup.scene.url,
     credit: {
       entry: `PDB ${closeup.pdb_id}`,

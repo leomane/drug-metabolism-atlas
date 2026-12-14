@@ -33,6 +33,19 @@ export const SIDEWAYS = [
   { name: 'a phone', width: 844, height: 390 },
   { name: 'a small phone', width: 568, height: 320 },
 ];
+/** A tablet upright: the words are beside the picture, as in any wide window, and the picture is much taller than it is wide. */
+export const TABLET = { name: 'a tablet upright', width: 768, height: 1024 };
+/** The smallest pointer target WCAG 2.2 accepts, in CSS pixels (2.5.8): the least a finger is asked to press. */
+export const MIN_TARGET_PX = 24;
+
+/** A place on the page, in CSS pixels. */
+export type Point = [x: number, y: number];
+
+/** Fingers on the page's glass. Returns how to put them down, move them, or (with no points) lift them. */
+export async function touchScreen(page: Page): Promise<(type: 'touchStart' | 'touchMove' | 'touchEnd', points: Point[]) => Promise<unknown>> {
+  const cdp = await page.context().newCDPSession(page);
+  return (type, points) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: points.map(([x, y], id) => ({ x, y, id })) });
+}
 
 export const box = async (locator: Locator) => (await locator.boundingBox())!;
 /** Whether the page fits the screen both ways, so that nothing scrolls but the step's own words. */

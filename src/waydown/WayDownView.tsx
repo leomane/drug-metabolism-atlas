@@ -1,19 +1,18 @@
 import { For, Show, createEffect, createMemo, createSignal, on, onCleanup, onMount, untrack } from 'solid-js';
 import { CLOSEUP } from '../closeup/closeup';
+import { type Loaded, POCKET_NOTE, openPocket } from '../closeup/openPocket';
 import type { PocketScene } from '../closeup/PocketScene';
 import StructureCredit from '../closeup/StructureCredit';
 import AnatomyCredit from '../scene/AnatomyCredit';
 import { easeInOutCubic } from '../scene/cameraMath';
 import type { GlassScene } from '../scene/GlassScene';
+import Sources from '../scene/Sources';
 import { TOGGLE } from '../scene/sheetToggle';
 import CellDrawing from './CellDrawing';
 import MembraneDrawing from './MembraneDrawing';
 import { passed, shotAt, travelSeconds } from './course';
 import { scaleBar } from './scale';
-import { FRAMING, LIVER_UNSEEN, WAY_DOWN, courseOf } from './waydown';
-
-/** A picture that has to load: the body model and the crystal structure. The drawings are part of the page. */
-export type Loaded = 'loading' | 'ready' | 'unavailable';
+import { ANGSTROM, FRAMING, LIVER_UNSEEN, WAY_DOWN, courseOf } from './waydown';
 
 /** What the journey gives the way down: its body model, and the way back. */
 export interface WayDownProps {
@@ -34,7 +33,8 @@ export interface WayDownProps {
 
 const STOPS = WAY_DOWN.stops;
 const [LIVER, CELL, MEMBRANE, POCKET] = [0, 1, 2, 3];
-const ANGSTROM = 1e-10;
+/** A place on the way kept on it: nothing before the first stop, nothing after the last. */
+const onWay = (position: number) => Math.min(STOPS.length - 1, Math.max(0, position));
 /** The scale bar is at most this long, in CSS pixels, and never more than this share of the picture's width. */
 const BAR = { longest: 120, share: 0.3 } as const;
 const REDUCED_NOTE = 'Your browser asks for reduced motion, so the picture changes in one cut at every stop.';
@@ -106,7 +106,7 @@ export default function WayDownView(props: WayDownProps) {
   /** Where the address asks the picture to open: `at=1.5` is half-way between the second stop and the third. From the fork it opens on the liver. */
   const opening = () => {
     const asked = arriving ? 0 : Number(params.get('at'));
-    return Number.isFinite(asked) ? Math.min(STOPS.length - 1, Math.max(0, asked)) : 0;
+    return Number.isFinite(asked) ? onWay(asked) : 0;
   };
   const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
   const [reduced, setReduced] = createSignal(motion.matches);
@@ -136,7 +136,8 @@ export default function WayDownView(props: WayDownProps) {
   const strongest = createMemo(() => shot().shows.indexOf(Math.max(...shot().shows)));
   const there = () => (strongest() === LIVER ? props.bodyState : strongest() === POCKET ? pocketState() : 'ready');
   /** The stop whose words are up. */
-  const told = createMemo(() => STOPS[shot().shows[POCKET] > 0 ? POCKET : goal()]);
+  const telling = createMemo(() => (shot().shows[POCKET] > 0 ? POCKET : goal()));
+  const told = () => STOPS[telling()];
   /** Whether the crystal is the reader's to turn: at rest on it, with the crystal there. */
   const turnable = () => at() === POCKET && pocketState() === 'ready';
 
@@ -158,6 +159,17 @@ export default function WayDownView(props: WayDownProps) {
     return stop === MEMBRANE && shows[POCKET] > 0 && shows[POCKET] < 1 ? 1 : shows[stop];
   };
   const layer = (stop: number) => ({ opacity: laidOn(stop), visibility: shot().shows[stop] > 0 ? 'visible' : 'hidden' }) as const;
+  /**
+   * The span a drawing is drawn at: the course's, while the drawing shows.
+   * While it does not, the span stays at the edge of the stretch it shows
+   * in, so a drawing nobody sees is not drawn again on every frame of the way.
+   */
+  const drawnAt = (stop: number) =>
+    createMemo(() => {
+      const { handovers } = course();
+      return Math.min(handovers[stop - 1].from, Math.max(handovers[stop].to, shot().span));
+    });
+  const [cellSpan, membraneSpan] = [drawnAt(CELL), drawnAt(MEMBRANE)];
 
   /** A stop in words, for a reader who cannot see it: where it is on the way, what its picture is, and what the bar under it stands for. */
   function said(stop: number): string {
@@ -169,7 +181,7 @@ export default function WayDownView(props: WayDownProps) {
   }
 
   function go(to: number): void {
-    const stop = Math.min(STOPS.length - 1, Math.max(0, to));
+    const stop = onWay(to);
     if (stop === goal()) return;
     setGoal(stop);
     // Whatever zoom the reader left the crystal at is given up: it is brought back to the scene's own view.
@@ -232,25 +244,19 @@ export default function WayDownView(props: WayDownProps) {
   }
 
   async function startPocket(): Promise<void> {
-    try {
-      const { mountPocket } = await import('../closeup/PocketScene');
-      if (unmounted) return;
-      // If the crystal arrives while the picture is part-way, its first picture is already at the course's width.
-      const mounted = await mountPocket(pocketHost, CLOSEUP.sceneUrl, place);
-      if (unmounted) {
-        mounted.dispose();
-        return;
-      }
-      pocket = mounted;
-      // Only at rest there is the view the reader's. On the way it is the course's, and Mol* may draw a frame behind it.
-      unwatch = mounted.onDraw(() => {
-        if (untrack(() => at() === POCKET && goal() === POCKET)) setPocketSpan(mounted.span() * ANGSTROM);
-      });
-      setPocketState('ready');
-    } catch (error) {
-      console.error('The enzyme close-up is unavailable:', error);
-      if (!unmounted) setPocketState('unavailable');
+    // If the crystal arrives while the picture is part-way, its first picture is already at the course's width.
+    const mounted = await openPocket(pocketHost, () => unmounted, place);
+    if (unmounted) return;
+    if (!mounted) {
+      setPocketState('unavailable');
+      return;
     }
+    pocket = mounted;
+    // Only at rest there is the view the reader's. On the way it is the course's, and Mol* may draw a frame behind it.
+    unwatch = mounted.onDraw(() => {
+      if (untrack(() => at() === POCKET && goal() === POCKET)) setPocketSpan(mounted.span() * ANGSTROM);
+    });
+    setPocketState('ready');
   }
 
   // The body model, held on the liver at the course's width while it shows, and at rest while it does not.
@@ -297,7 +303,7 @@ export default function WayDownView(props: WayDownProps) {
   );
 
   // Every stop starts with its extra matter put away, whatever the reader did at the last one.
-  createEffect(on(told, () => setOpened(false), { defer: true }));
+  createEffect(on(telling, () => setOpened(false), { defer: true }));
 
   onMount(() => {
     const measure = () => setBox({ width: Math.max(1, frame.clientWidth), height: Math.max(1, frame.clientHeight) });
@@ -355,7 +361,7 @@ export default function WayDownView(props: WayDownProps) {
         <div class="way-layer" data-layer="cell" style={layer(CELL)}>
           <CellDrawing
             cell={WAY_DOWN.cell}
-            span={shot().span}
+            span={cellSpan()}
             width={box().width}
             height={box().height}
             rest={course().rests[CELL]}
@@ -365,7 +371,7 @@ export default function WayDownView(props: WayDownProps) {
         <div class="way-layer" data-layer="membrane" style={layer(MEMBRANE)}>
           <MembraneDrawing
             membrane={WAY_DOWN.membrane}
-            span={shot().span}
+            span={membraneSpan()}
             width={box().width}
             height={box().height}
             far={course().handovers[CELL].to}
@@ -382,12 +388,12 @@ export default function WayDownView(props: WayDownProps) {
       </Show>
       <Show when={there() === 'loading'}>
         <p class="stage-note" role="status">
-          {strongest() === LIVER ? `Loading anatomy… ${Math.round(props.bodyLoaded * 100)}%` : 'Loading the molecule viewer…'}
+          {strongest() === LIVER ? `Loading anatomy… ${Math.round(props.bodyLoaded * 100)}%` : POCKET_NOTE.loading}
         </p>
       </Show>
       <Show when={there() === 'unavailable'}>
         <p class="stage-note" role="status">
-          The 3D picture could not be drawn in this browser. The words beside it still hold.
+          {POCKET_NOTE.unavailable}
         </p>
       </Show>
       <Show when={there() === 'ready'}>
@@ -415,7 +421,7 @@ export default function WayDownView(props: WayDownProps) {
         </ol>
         <div class="journey-body">
           <p class="journey-count">
-            Stop {STOPS.indexOf(told()) + 1} of {STOPS.length}
+            Stop {telling() + 1} of {STOPS.length}
             <span>{told().kind}</span>
           </p>
           <div class="journey-head">
@@ -431,15 +437,7 @@ export default function WayDownView(props: WayDownProps) {
           <div class="journey-extra" id="way-extra">
             <Show when={told().toScale}>{(line) => <p class="journey-note way-to-scale">{line()}</p>}</Show>
           </div>
-          <p class="journey-sources">
-            <For each={told().sources}>
-              {(source) => (
-                <a href={source.url} target="_blank" rel="noopener">
-                  {source.title}
-                </a>
-              )}
-            </For>
-          </p>
+          <Sources of={told().sources} />
         </div>
         <div class="journey-controls">
           <button type="button" onClick={() => go(goal() - 1)} disabled={goal() === 0}>

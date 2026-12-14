@@ -29,7 +29,7 @@
 import { readFileSync } from 'node:fs';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import type { RouteStep } from '../src/journey/journey';
-import { PHONES, SIDEWAYS, box, collectErrors, creditWords, openApp, pageFits } from './helpers';
+import { MIN_TARGET_PX, PHONES, type Point, SIDEWAYS, box, collectErrors, creditWords, openApp, pageFits, touchScreen } from './helpers';
 
 const ROUTE = (
   JSON.parse(readFileSync(new URL('../data/codeine.json', import.meta.url), 'utf8')) as { route: RouteStep[] }
@@ -45,8 +45,6 @@ function readingSeconds(step: RouteStep): number {
   const words = [step.title, step.caption, step.part_note, step.agent_note].filter(Boolean).join(' ').split(/\s+/).length;
   return words / WORDS_PER_SECOND;
 }
-/** The smallest pointer target WCAG 2.2 accepts, in CSS pixels (2.5.8). */
-const MIN_TARGET_PX = 24;
 /** --coral, --teal and --ink in src/index.css, as a browser reports them. */
 const CORAL = 'rgb(255, 122, 107)';
 const TEAL = 'rgb(45, 212, 191)';
@@ -466,7 +464,10 @@ test('on a phone, puts the notes and the figure one tap away, and gives the scre
   await toggle.click();
   await expect(page.locator('.fork-bar')).toBeHidden();
   await expect(toggle).toHaveText('Figure');
-  expect((await box(sheet)).height).toBeCloseTo(closed.height, 0);
+  // The fork's words are the longest of any step, so its closed sheet is a line taller than the others, and no more.
+  // (That they are then read whole is held in descent.spec.ts, on three phones.)
+  const taller = (await box(sheet)).height - closed.height;
+  expect(taller >= 0 && taller <= 16, `the sheet is closed again, at most a line taller than on another step: ${taller} px`).toBe(true);
   await expect.poll(async () => (await colours(page)).cool, { ...SLOW, message: 'the liver, lit, above the sheet' }).toBeGreaterThan(150);
 
   expect(errors).toEqual([]);
@@ -679,11 +680,7 @@ test.describe('with a finger', () => {
     const errors = await openJourney(page);
     const { current, next } = panel(page);
     const stage = page.locator('.stage');
-    const cdp = await page.context().newCDPSession(page);
-    type Point = [x: number, y: number];
-    /** Put fingers down, move them, or (with no points) lift them. */
-    const fingers = (type: 'touchStart' | 'touchMove' | 'touchEnd', points: Point[]) =>
-      cdp.send('Input.dispatchTouchEvent', { type, touchPoints: points.map(([x, y], id) => ({ x, y, id })) });
+    const fingers = await touchScreen(page);
 
     // The page behaves as an app under a finger: a second tap does not zoom it, a pull at its edge
     // does not drag it or reload it, and on the model every gesture belongs to the scene.

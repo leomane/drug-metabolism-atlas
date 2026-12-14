@@ -95,8 +95,9 @@ export async function mountPocket(host: HTMLElement, sceneUrl: string, first?: (
     const response = await fetch(address);
     if (!response.ok) throw new Error(`${sceneUrl}: ${response.status}`);
     const scene = MVSData.fromMVSJ(await response.text());
-    const own = ownView(scene);
-    const stood = { back: standBack(scene, host.clientWidth, host.clientHeight) };
+    const asked = cameraOf(scene);
+    const own = ownView(asked);
+    const stood = { back: standBack(asked, host.clientWidth, host.clientHeight) };
     await loadMVS(plugin, scene, { sourceUrl: address, doNotReportErrors: true });
     // A scene whose atoms did not arrive loads without complaint and draws nothing.
     const [structure] = plugin.managers.structure.hierarchy.current.structures;
@@ -159,10 +160,16 @@ export async function mountPocket(host: HTMLElement, sceneUrl: string, first?: (
   }
 }
 
-/** The view the scene asks for, read from its camera before anything is changed: what it looks at, from which side, and how much it draws. */
-function ownView(scene: MVSData): { target: Vec3; away: Vec3; up: Vec3; radius: number } {
+/** The scene's camera, as the pipeline wrote it. A scene without one is not the close-up's. */
+function cameraOf(scene: MVSData) {
   const camera = 'root' in scene ? scene.root.children?.find((node) => node.kind === 'camera') : undefined;
   if (camera?.kind !== 'camera') throw new Error('the scene has no camera');
+  return camera;
+}
+type SceneCamera = ReturnType<typeof cameraOf>;
+
+/** The view the scene asks for, read from its camera before anything is changed: what it looks at, from which side, and how much it draws. */
+function ownView(camera: SceneCamera): { target: Vec3; away: Vec3; up: Vec3; radius: number } {
   const { target, position, up } = camera.params;
   const away = Vec3.sub(Vec3(), Vec3.create(...position), Vec3.create(...target));
   // MolViewSpec's camera stands twice its view's radius from the target, and Mol* draws what lies within that radius.
@@ -178,13 +185,10 @@ function ownView(scene: MVSData): { target: Vec3; away: Vec3; up: Vec3; radius: 
  * to stand further back, in proportion. Returns how much further back it
  * now stands.
  */
-function standBack(scene: MVSData, width: number, height: number): number {
+function standBack(camera: SceneCamera, width: number, height: number): number {
   const by = furtherBack(width, height);
-  const camera = 'root' in scene ? scene.root.children?.find((node) => node.kind === 'camera') : undefined;
-  if (camera?.kind === 'camera') {
-    const { target, position } = camera.params;
-    camera.params.position = [0, 1, 2].map((axis) => target[axis] + (position[axis] - target[axis]) * by) as typeof position;
-  }
+  const { target, position } = camera.params;
+  camera.params.position = [0, 1, 2].map((axis) => target[axis] + (position[axis] - target[axis]) * by) as typeof position;
   return by;
 }
 

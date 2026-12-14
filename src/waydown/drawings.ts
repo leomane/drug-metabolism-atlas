@@ -13,7 +13,7 @@
  * Both are drawn with y running down the page, as SVG has it.
  */
 
-import { passed } from './course';
+import { passed, smooth } from './course';
 
 export interface Point {
   x: number;
@@ -187,8 +187,15 @@ export function membraneShape(bilayer: number, enzyme: number, sunk: number): Me
 
 /** How strongly something shows that is `pixels` across on screen: not at all at `least`, fully from `full`. */
 export function showsAt(pixels: number, least: number, full: number): number {
-  const share = Math.min(1, Math.max(0, (pixels - least) / (full - least)));
-  return share * share * (3 - 2 * share);
+  return smooth((pixels - least) / (full - least));
+}
+
+/** Names in a drawing are set this large, in CSS pixels, and smaller in a picture too small for that. */
+const NAME_PX = 11;
+
+/** How large the names in a drawing are set, in CSS pixels, in a picture of this size. */
+export function nameSize(width: number, height: number): number {
+  return Math.min(NAME_PX, 0.028 * Math.min(width, height));
 }
 
 /** An arc about a centre as an SVG path, by radius and the angles it runs between, in degrees clockwise from three o'clock. */

@@ -462,6 +462,40 @@ describe('between the stops of the way down', () => {
     expect(stage(root).hasAttribute('data-travelling')).toBe(true);
   });
 
+  it('leaves a drawing alone while it does not show: its window waits at the edge of the stretch it shows in', async () => {
+    const [intoLiver, intoReticulum, intoEnzyme] = COURSE.handovers;
+    /** Which of the two drawings show at a place on the way, and how wide the window of each is, in metres. */
+    const drawnAt = async (search?: string) => {
+      const root = await open(search);
+      const seen = {
+        visible: layers(root)
+          .slice(1, 3)
+          .map((layer) => layer.visible),
+        cell: windowOf(root, 'cell').height * 1e-6,
+        membrane: windowOf(root, 'membrane').height * 1e-9,
+      };
+      unmount?.();
+      root.remove();
+      return seen;
+    };
+    // On the liver the view is thousands of times wider than either drawing is ever seen at.
+    const onLiver = await drawnAt();
+    expect(onLiver.visible).toEqual([false, false]);
+    expect(onLiver.cell / intoLiver.from).toBeCloseTo(1, 9);
+    expect(onLiver.membrane / intoReticulum.from).toBeCloseTo(1, 9);
+    // On the pocket it is narrower than either: each drawing is as the view left it.
+    const onPocket = await drawnAt('?descent&at=3');
+    expect(onPocket.visible).toEqual([false, false]);
+    expect(onPocket.cell / intoReticulum.to).toBeCloseTo(1, 9);
+    expect(onPocket.membrane / intoEnzyme.to).toBeCloseTo(1, 9);
+    // And on the way between them: the cell's drawing is not drawn again while the membrane's gives way to the crystal.
+    const halfWay = Math.sqrt(intoEnzyme.from * intoEnzyme.to);
+    const between = await drawnAt(`?descent&at=${whereWide(2, halfWay)}`);
+    expect(between.visible).toEqual([false, true]);
+    expect(between.cell / intoReticulum.to).toBeCloseTo(1, 9);
+    expect(between.membrane / halfWay).toBeCloseTo(1, 9);
+  });
+
   it('draws the cell to its width and closes on the strand the way down follows', async () => {
     const shape = cellShape(cell.drawn_width_um);
     // At rest the whole cell is in the window, about its nucleus, with its names written and the glow of the liver turned down.

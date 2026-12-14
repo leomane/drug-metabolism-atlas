@@ -60,8 +60,9 @@ def test_the_enzyme_is_as_wide_as_the_data_file_says(keeping):
     [
         ({"enzyme_widest_angstrom": 69.4}, r"enzyme_widest_angstrom.*69\.51"),
         ({"enzyme_widest_angstrom": 69.6}, r"enzyme_widest_angstrom.*69\.51"),
-        # A typed figure in nanometres has to be the measured one, not just near it.
-        ({"enzyme_widest_nm": 6.9}, r"enzyme_widest_nm.*6\.95"),
+        # A typed figure in nanometres has to be the one in ångströms, rounded, not just near it.
+        ({"enzyme_widest_nm": 6.9}, r"enzyme_widest_nm.*says 6\.9, and its 69\.5 Å are 7\.0 nm"),
+        ({"enzyme_widest_nm": 7.1}, r"enzyme_widest_nm.*says 7\.1"),
         ({"enzyme_widest_nm": 7}, None),
     ],
 )
@@ -71,6 +72,16 @@ def test_the_build_stops_when_the_width_is_not_the_crystals(keeping, values, com
         return
     with pytest.raises(enzyme_closeup.Mismatch, match=complaint):
         enzyme_closeup.check_way_down(changed(**values), keeping)
+
+
+def test_the_figure_in_nanometres_is_rounded_as_the_app_rounds_it():
+    # src/journey/validate.ts asks for Math.round(ångströms) / 10. A protein measuring 69.48 Å, written as 69.5 within
+    # the tolerance, is 7.0 nm by that rule, and 6.9 by rounding the measurement itself: the build must not ask for 6.9.
+    enzyme_closeup.check_way_down(changed(enzyme_widest_angstrom=69.5, enzyme_widest_nm=7.0), at((0, 0, 0), (69.48, 0, 0)))
+    with pytest.raises(enzyme_closeup.Mismatch, match="enzyme_widest_nm"):
+        enzyme_closeup.check_way_down(changed(enzyme_widest_angstrom=69.5, enzyme_widest_nm=6.9), at((0, 0, 0), (69.48, 0, 0)))
+    # Halves go up, as Math.round takes them, where Python's own round() takes 68.5 down to 68.
+    enzyme_closeup.check_way_down(changed(enzyme_widest_angstrom=68.5, enzyme_widest_nm=6.9), at((0, 0, 0), (68.5, 0, 0)))
 
 
 def test_the_width_is_the_proteins_not_whatever_else_the_chain_holds(keeping):

@@ -26,7 +26,7 @@ import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 import type { EnzymeCloseup } from '../src/journey/journey';
 import { MARKS } from '../src/scene/timing';
-import { PHONES, SIDEWAYS, box, collectErrors, creditWords, holdBack, lightShare, pageFits, twoFrames } from './helpers';
+import { PHONES, SIDEWAYS, TABLET, box, collectErrors, creditWords, holdBack, lightShare, pageFits, touchScreen, twoFrames } from './helpers';
 
 const CLOSEUP = (JSON.parse(readFileSync(new URL('../data/codeine.json', import.meta.url), 'utf8')) as { enzyme_closeup: EnzymeCloseup })
   .enzyme_closeup;
@@ -306,8 +306,7 @@ for (const phone of SIDEWAYS) {
 
 test('on a tablet held upright, stands back so the sides of the pocket are in the picture', async ({ page }) => {
   // The words stand beside the picture as in any wide window, which leaves it much taller than wide.
-  const upright = { width: 768, height: 1024 };
-  await page.setViewportSize(upright);
+  await page.setViewportSize(TABLET);
   const errors = await openPocket(page);
   const { label, caption, canvas } = words(page);
   await expect(label).toBeInViewport({ ratio: 1 });
@@ -324,7 +323,7 @@ test('on a tablet held upright, stands back so the sides of the pocket are in th
   expectTheSidesIn(tall, frame.width);
 
   // Turned onto its side there is width to spare, and the camera comes forward again by as much.
-  await page.setViewportSize({ width: upright.height, height: upright.width });
+  await page.setViewportSize({ width: TABLET.height, height: TABLET.width });
   let wide!: Seen;
   await expect
     .poll(async () => (wide = await picture(page)).lavender / tall.lavender, { ...SLOW, message: 'the drug is drawn larger once the picture is wide' })
@@ -340,10 +339,7 @@ test.describe('with a finger', () => {
 
   test('a swipe on the pocket turns the molecule and does not move the page', async ({ page }) => {
     const errors = await openPocket(page);
-    const cdp = await page.context().newCDPSession(page);
-    type Point = [x: number, y: number];
-    const fingers = (type: 'touchStart' | 'touchMove' | 'touchEnd', points: Point[]) =>
-      cdp.send('Input.dispatchTouchEvent', { type, touchPoints: points.map(([x, y], id) => ({ x, y, id })) });
+    const fingers = await touchScreen(page);
 
     // Every gesture on the picture belongs to the viewer: the browser neither scrolls nor zooms for it.
     expect(await page.evaluate(() => getComputedStyle(document.querySelector('.pocket-canvas canvas')!).touchAction)).toBe('none');

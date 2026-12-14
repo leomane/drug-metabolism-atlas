@@ -305,8 +305,7 @@ export class GlassScene {
 
   /** Frame a part (by id) and fade the rest, or return to the home view (null). */
   select(id: string | null): void {
-    const part = id === null ? undefined : this.parts.get(id);
-    if (id !== null && !part) throw new Error(`no part "${id}" in the hero body`);
+    const part = id === null ? undefined : this.partOf(id);
     if (id === null && this.selected === null && (this.atHome || this.tween)) return; // already home, or going there
     this.selected = id;
     if (part) {
@@ -376,33 +375,28 @@ export class GlassScene {
       this.goHome(!ease);
       return;
     }
-    const part = this.parts.get(id);
-    if (!part) throw new Error(`no part "${id}" in the hero body`);
+    const part = this.partOf(id);
     if (!(span > 0)) throw new Error('a view needs a span');
     const arriving = this.held === null;
     this.held = { target: part.bounds.getCenter(new Vector3()), span, within: within ?? null };
     this.atHome = false;
     if (this.tween?.toHeld) return; // on its way in: the camera ends wherever the view now asked for is
+    const { orbit, shift } = this.heldView(this.held);
     if (arriving && ease && !this.resting) {
-      const { orbit, shift } = this.heldView(this.held);
-      this.moveCamera(this.held.target, orbit, false, () => {}, shift, true);
-      // If it travels, it says so when it is there. If it has cut, the lines below do.
-      if (this.tween) this.tween.done = () => arrived?.();
-    }
-    // Under reduced motion moveCamera() has cut, and handed the camera back to the reader, which a held view does not.
-    if (!this.tween) {
-      this.controls.enabled = false;
-      this.holdView();
+      // It travels, and says so when it is there. Under reduced motion it cuts instead, and says so at once.
+      this.moveCamera(this.held.target, orbit, false, () => arrived?.(), shift, true);
+    } else if (!this.tween) {
+      this.placeCamera(this.held.target, orbit, shift);
       if (arriving) arrived?.();
     }
+    // A camera that has cut is the reader's to turn, by moveCamera()'s lights. A held view is not.
+    if (!this.tween) this.controls.enabled = false;
     this.sayView();
   }
 
   /** How big a part is in the model: its width, height and depth in metres. */
   partSize(id: string): { x: number; y: number; z: number } {
-    const part = this.parts.get(id);
-    if (!part) throw new Error(`no part "${id}" in the hero body`);
-    const { x, y, z } = part.bounds.getSize(new Vector3());
+    const { x, y, z } = this.partOf(id).bounds.getSize(new Vector3());
     return { x, y, z };
   }
 
@@ -416,7 +410,7 @@ export class GlassScene {
 
   /** Light a part from outside the canvas (the organ list), or stop (null). */
   highlight(id: string | null): void {
-    if (id !== null && !this.parts.has(id)) throw new Error(`no part "${id}" in the hero body`);
+    if (id !== null) this.partOf(id);
     this.listHover = id;
   }
 
@@ -666,10 +660,11 @@ export class GlassScene {
     return { orbit: { radius: distance, phi: HOME_PHI, theta: 0 }, shift };
   }
 
-  private holdView(): void {
-    if (!this.held) return;
-    const { orbit, shift } = this.heldView(this.held);
-    this.placeCamera(this.held.target, orbit, shift);
+  /** A part by its id, which has to be one of the hero body's. */
+  private partOf(id: string) {
+    const part = this.parts.get(id);
+    if (!part) throw new Error(`no part "${id}" in the hero body`);
+    return part;
   }
 
   private currentOrbit(): Orbit {
@@ -801,9 +796,8 @@ export class GlassScene {
     this.lastTime = time;
     if (this.tween) {
       this.stepTween(this.tween, dt);
-    } else if (this.held) {
-      // The camera is already where lookInto() put it.
-    } else {
+    } else if (!this.held) {
+      // (A held view needs nothing here: the camera is already where lookInto() put it.)
       this.controls.enableDamping = !this.reducedMotion;
       // The slow turn waits for the journey to be over: before that it would carry the dose out of view.
       this.controls.autoRotate = this.atHome && this.selected === null && this.player.over && !this.reducedMotion;

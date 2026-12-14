@@ -62,7 +62,8 @@ describe('the enzyme close-up', () => {
     const root = show();
     await vi.waitFor(() => expect(state(root)).toBe('ready'));
     const host = root.querySelector('.pocket-canvas')!;
-    expect(vi.mocked(mountPocket).mock.calls).toEqual([[host, closeup.scene.url]]);
+    // No view is asked for but the scene's own.
+    expect(vi.mocked(mountPocket).mock.calls).toEqual([[host, closeup.scene.url, undefined]]);
     expect(root.querySelector('.stage-note')).toBeNull();
     expectTheWords(root);
     // The picture is one image to a screen reader, described in words.

@@ -6,13 +6,14 @@ import type { WayDownProps } from '../waydown/WayDownView';
 import { WAY_DOWN, WAY_LEADS } from '../waydown/waydown';
 import AnatomyCredit from './AnatomyCredit';
 import ForkView from './ForkView';
+import Sources from './Sources';
 import { TOGGLE } from './sheetToggle';
 
 const STEPS = journeySteps();
 /** The step where the dose splits. The way down to the enzyme leaves from it, and comes back to it. */
 const FORK = STEPS.find((candidate) => candidate.fork)!;
 /** What the way down reads in the address, and what is taken out of it when the reader goes back to the journey. */
-const WAY_DOWN_WORDS = ['descent', 'at', 'way'];
+const WAY_DOWN_WORDS = ['descent', 'at'];
 /**
  * The two buttons that lead down from the fork: the one in the figure, on the
  * branch that makes morphine, and the one that stands over the journey's
@@ -488,15 +489,7 @@ export default function SceneView() {
                   <ForkView onWayDown={() => enter('figure')} />
                 </Show>
               </div>
-              <p class="journey-sources">
-                <For each={current().sources}>
-                  {(source) => (
-                    <a href={source.url} target="_blank" rel="noopener">
-                      {source.title}
-                    </a>
-                  )}
-                </For>
-              </p>
+              <Sources of={current().sources} />
             </div>
             <Show when={current().fork}>
               {/* The way down again, where it cannot scroll out of reach: the figure's own button is far down a long figure. The stops the figure's button spells out are this one's description. */}

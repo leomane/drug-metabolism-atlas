@@ -1,17 +1,15 @@
 import { For, createMemo } from 'solid-js';
-import { arcPath, cellShape, curvePath, fixed, goingInOn, showsAt, windowOn } from './drawings';
+import { arcPath, cellShape, curvePath, fixed, goingInOn, nameSize, showsAt, windowOn } from './drawings';
+import { MICRO } from './waydown';
 
-const MICRO = 1e-6;
 /** Lines keep their width on screen whatever the scale: these are CSS pixels. */
 const LINE = { wall: 1.25, nextDoor: 1, nucleus: 1, reticulum: 1.25 } as const;
 /** A cell shows as a cell once it is this many pixels across, and fully from the second figure. Smaller, there is only the glow of many. */
 const CELL_SHOWS = { from: 6, fully: 48 } as const;
 /**
- * Names are set this large in CSS pixels, less in a picture too small for
- * them. They wait until the cell takes enough of the picture's shorter side
+ * The names wait until the cell takes enough of the picture's shorter side
  * to hold them, and in a small picture the longer one takes two lines.
  */
-const NAME_PX = 11;
 const NAMES_SHOW = { from: 0.4, fully: 0.55 } as const;
 const TWO_LINES_UNDER = 480;
 
@@ -52,7 +50,6 @@ export default function CellDrawing(props: {
   const onScreen = () => props.cell.width / MICRO / view().perPixel;
   const drawn = () => showsAt(onScreen(), CELL_SHOWS.from, CELL_SHOWS.fully);
   const shorter = () => Math.min(props.width, props.height);
-  const nameSize = () => px(Math.min(NAME_PX, 0.028 * shorter()));
   /** The reticulum's name, whole or broken at the space nearest its middle. */
   const reticulum = () => {
     const name = props.cell.names.reticulum;
@@ -112,13 +109,13 @@ export default function CellDrawing(props: {
           stroke="var(--ink-dim)"
           stroke-width={px(LINE.nucleus)}
         />
-        <g class="way-reticulum" stroke="var(--gold)" stroke-width={px(LINE.reticulum)} stroke-linecap="round">
+        <g stroke="var(--gold)" stroke-width={px(LINE.reticulum)} stroke-linecap="round">
           <For each={shape().arcs}>{(arc) => <path d={arcPath(shape().nucleus.centre, arc.radius, arc.from, arc.to)} />}</For>
           <For each={shape().strands}>{(strand) => <path d={curvePath(strand)} />}</For>
           <path data-measure="strand" d={entry()} />
         </g>
       </g>
-      <g class="way-names" opacity={showsAt(onScreen() / shorter(), NAMES_SHOW.from, NAMES_SHOW.fully)} font-size={nameSize()} text-anchor="middle">
+      <g class="way-names" opacity={showsAt(onScreen() / shorter(), NAMES_SHOW.from, NAMES_SHOW.fully)} font-size={px(nameSize(props.width, props.height))} text-anchor="middle">
         <text x={shape().names.nucleus.x} y={shape().names.nucleus.y} dy="0.35em" fill="var(--ink-dim)">
           {props.cell.names.nucleus}
         </text>

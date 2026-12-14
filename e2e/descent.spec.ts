@@ -52,7 +52,7 @@
 import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 import type { Journey } from '../src/journey/journey';
-import { PHONES, SIDEWAYS, type Tint, box, collectErrors, creditWords, differing, frameHold, holdBack, painted, pageFits, twoFrames } from './helpers';
+import { MIN_TARGET_PX, PHONES, SIDEWAYS, TABLET, type Tint, box, collectErrors, creditWords, differing, frameHold, holdBack, painted, pageFits, twoFrames } from './helpers';
 
 const JOURNEY = JSON.parse(readFileSync(new URL('../data/codeine.json', import.meta.url), 'utf8')) as Journey;
 const WAY = JOURNEY.way_down;
@@ -62,8 +62,8 @@ const CLOSEUP = JOURNEY.enzyme_closeup;
 const SLOW = { timeout: 90_000 };
 /** The lit liver's middle may be this far from the picture's, as a share of the picture's shorter side: its lit rim is not even all round. */
 const OFF_CENTRE = 0.05;
-/** A tablet upright: the words are beside the picture, as in any wide window, and the picture is taller than it is wide. */
-const TABLET = { name: 'a tablet upright', width: 768, height: 1024 };
+/** The liver by the bar, as a share of what the model says it measures. Its outline is nearer the eye than its middle, so it reads up to a tenth large. */
+const LIVER_BY_BAR = { least: 0.95, most: 1.12 };
 /** A phone upright, the same phone on its side, and the tablet. */
 const SHAPES = [PHONES[0], SIDEWAYS[0], TABLET];
 /** Every window the fork's second way in is held to: two wide windows, the tablet, each phone upright and each on its side. */
@@ -79,8 +79,6 @@ const GOLD = { hue: [30, 55] as [number, number], saturation: 0.4, value: 0.12 }
 
 /** The step the way down leaves from. */
 const FORK = JOURNEY.route.find((step) => step.fork)!;
-/** The smallest thing a finger is asked to press, in CSS pixels, as on the journey. */
-const MIN_TARGET_PX = 24;
 /** What the way down is fetched as, and the molecule viewer it asks for in its turn. */
 const WAY_FILE = /\/assets\/WayDownView-[\w-]+\.js$/;
 const VIEWER_FILE = /\/assets\/PocketScene-[\w-]+\.js$/;
@@ -257,9 +255,8 @@ test('draws every stop at the size its scale bar says', async ({ page }) => {
   await expect.poll(async () => (seen = await liverByTheBar(page)).lit.count, { ...SLOW, message: 'the lit liver is in the picture' }).toBeGreaterThan(2_000);
   const atLiver = await scale(page);
   expect(atLiver.byBar / atLiver.bySpan, 'the bar is drawn to the page’s scale').toBeCloseTo(1, 2);
-  // Its outline is a little nearer the camera than its middle, so it is drawn a little large: within a tenth.
-  expect(seen.metres / liver, 'the liver measures what the model says, by the bar').toBeGreaterThan(0.95);
-  expect(seen.metres / liver).toBeLessThan(1.12);
+  expect(seen.metres / liver, 'the liver measures what the model says, by the bar').toBeGreaterThan(LIVER_BY_BAR.least);
+  expect(seen.metres / liver).toBeLessThan(LIVER_BY_BAR.most);
   expect(seen.share, 'the liver fills most of the picture’s shorter side').toBeGreaterThan(0.55);
   expect(seen.offCentre, 'the liver is in the middle of the picture').toBeLessThan(OFF_CENTRE);
   // On the way down the body's camera is not the reader's: a drag and a wheel over the picture change nothing.
@@ -717,8 +714,7 @@ test('keeps every picture to its bar when a phone is turned or a window changes 
   for (const stop of ['liver', 'cell', 'membrane', 'pocket']) {
     await expect(stage(page)).toHaveAttribute('data-stop', stop);
     if (stop === 'pocket') await expect(stage(page)).toHaveAttribute('data-pocket', 'ready', SLOW);
-    // The liver's outline is nearer the eye than its middle, so by the bar it reads up to a tenth large.
-    const [least, most] = stop === 'liver' ? [0.95, 1.12] : [0.995, 1.005];
+    const [least, most] = stop === 'liver' ? [LIVER_BY_BAR.least, LIVER_BY_BAR.most] : [0.995, 1.005];
     // Each stop is seen in three shapes, so each is seen in the tall one, where the picture's shorter side is its width.
     for (const change of [false, true, true]) {
       if (change) {
@@ -779,12 +775,7 @@ test('keeps every picture to its bar when a phone is turned or a window changes 
 test('keeps the way down and its words when the crystal’s scene cannot be fetched', async ({ page }) => {
   await page.route('**/*.mvsj', (route) => route.abort());
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  const logged: string[] = [];
-  page.on('console', (message) => {
-    if (message.type() === 'error') logged.push(message.text());
-  });
-  await page.goto('/?descent');
-  await expect(stage(page)).toHaveAttribute('data-body', 'ready', SLOW);
+  const logged = await openWay(page);
   await expect(stage(page)).toHaveAttribute('data-pocket', 'unavailable', SLOW);
   // The first three stops are untouched.
   await expect(page.locator('.way-bar')).toBeVisible();
@@ -820,26 +811,26 @@ const viewsSince = async (page: Page) => (await page.evaluate(() => (window as u
  * camera takes its time on the way back" is a check of something: counted
  * that way, the travel took a quarter of a second here, and 6 ms there.
  */
-const busyAtNextClick = (page: Page, ms = 1_200) =>
-  page.evaluate((busy) => {
+const busyAtNextClick = (page: Page) =>
+  page.evaluate(() => {
     document.addEventListener(
       'click',
       () => {
-        const until = performance.now() + busy;
+        const until = performance.now() + 1_200;
         while (performance.now() < until) {
           // Busy.
         }
       },
       { capture: true, once: true },
     );
-  }, ms);
+  });
 
 /**
  * Open the atlas as a reader does and go to the fork, where the way down
  * leaves from. Returns the errors the page logs and the path of every file
  * it asks for, from the start.
  */
-async function openAtTheFork(page: Page, search = ''): Promise<{ errors: string[]; fetched: (file: RegExp) => string[] }> {
+async function openAtTheFork(page: Page): Promise<{ errors: string[]; fetched: (file: RegExp) => string[] }> {
   const errors = collectErrors(page);
   const asked: string[] = [];
   page.on('request', (request) => asked.push(new URL(request.url()).pathname));
@@ -857,7 +848,7 @@ async function openAtTheFork(page: Page, search = ''): Promise<{ errors: string[
       views.push({ view, at: performance.now() });
     }).observe(document, { subtree: true, attributes: true, attributeFilter: ['data-view'] });
   });
-  await page.goto(`/${search}`);
+  await page.goto('/');
   await expect(page.locator('.stage')).toHaveAttribute('data-body', 'ready', SLOW);
   await page.waitForLoadState('networkidle');
   expect(fetched(WAY_FILE), 'the way down is not fetched before the journey reaches the fork').toEqual([]);
@@ -929,8 +920,8 @@ test('goes down from the fork in the journey’s own stage, and comes back to th
   let seen!: Awaited<ReturnType<typeof liverByTheBar>>;
   await expect.poll(async () => (seen = await liverByTheBar(page)).lit.count, { ...SLOW, message: 'the lit liver is in the picture' }).toBeGreaterThan(2_000);
   const told = `the liver after the camera has travelled in: ${JSON.stringify({ ...seen, liver })}`;
-  expect(seen.metres / liver, told).toBeGreaterThan(0.95);
-  expect(seen.metres / liver, told).toBeLessThan(1.12);
+  expect(seen.metres / liver, told).toBeGreaterThan(LIVER_BY_BAR.least);
+  expect(seen.metres / liver, told).toBeLessThan(LIVER_BY_BAR.most);
   expect(seen.share, told).toBeGreaterThan(0.55);
   expect(seen.offCentre, told).toBeLessThan(OFF_CENTRE);
   // The words are the way down's, and have the focus, since the button that had it has left the page.
@@ -1086,17 +1077,31 @@ test('offers the way down again over the journey’s controls: in reach in every
     });
     if (moved > 0) scrolled.push(shape.name);
     expect(await held('with the words scrolled to their foot'), `${shape.name}: it has not moved`).toEqual(first);
-    // On a phone upright the figure can be put away, and the sheet closes to the height it has on every step. The button
-    // goes with the figure it repeats, so that the closed sheet has the room for the step's words that it had on the
-    // step before, with Back and Next where that step had them. Bringing the figure back brings the button back.
+    // On a phone upright the figure can be put away. The button goes with the figure it repeats, so that the closed
+    // sheet keeps its room for the fork's words, with Back and Next where the step before had them. Those words are the
+    // longest of any step, six lines on most phones, and the fork's closed sheet is a line taller than the others so
+    // that all six are read above the fade at the foot of the words, with the model's area ending where the sheet begins.
+    // Bringing the figure back brings the button back.
     if (await toggle.isVisible()) {
       await expect(toggle).toHaveAttribute('aria-expanded', 'true');
       await toggle.click();
       await expect(toggle).toHaveAttribute('aria-expanded', 'false');
       await expect(again, `${shape.name}: put away with the figure`).toBeHidden();
       const closed = await look();
-      expect(closed.panel, `${shape.name}: the closed sheet is the size the step before had it`).toEqual(without.panel);
-      expect(closed.controls, `${shape.name}: with Back and Next where the step before had them`).toEqual(without.controls);
+      expect(closed.controls, `${shape.name}: Back and Next are where the step before had them`).toEqual(without.controls);
+      const foot = (panel: { y: number; height: number }) => panel.y + panel.height;
+      expect([closed.panel.x, closed.panel.width, foot(closed.panel)], `${shape.name}: the closed sheet is as wide as the step before's, and ends where it did`).toEqual([without.panel.x, without.panel.width, foot(without.panel)]);
+      const taller = without.panel.y - closed.panel.y;
+      expect(taller >= 0 && taller <= 16, `${shape.name}: and is at most a line taller: ${taller} px`).toBe(true);
+      const words = await page.evaluate(() => {
+        const bottom = (selector: string) => document.querySelector(selector)!.getBoundingClientRect().bottom;
+        // The words fade out over their last few pixels, to show that there is more to scroll to: what the mask says, in pixels.
+        const fade = Number(/calc\(100% - (\d+)px\)/.exec(getComputedStyle(document.querySelector('.journey-body')!).maskImage)?.[1] ?? Number.NaN);
+        return { caption: bottom('.journey-caption'), words: bottom('.journey-body'), fade, canvas: bottom('.stage > .stage-canvas'), sheet: document.querySelector('.journey')!.getBoundingClientRect().top };
+      });
+      expect(words.fade, `${shape.name}: the words fade out at their foot: ${JSON.stringify(words)}`).toBeGreaterThan(0);
+      expect(words.caption, `${shape.name}: the fork’s caption is read whole on the closed sheet, above the fade: ${JSON.stringify(words)}`).toBeLessThanOrEqual(words.words - words.fade);
+      expect(words.canvas, `${shape.name}: the model’s area ends above the closed sheet: ${JSON.stringify(words)}`).toBeLessThanOrEqual(words.sheet + 1);
       await toggle.click();
       await expect(toggle).toHaveAttribute('aria-expanded', 'true');
       await held('with the figure brought back');
@@ -1134,9 +1139,9 @@ test('ends on the liver, in the picture as it then is, when the window changes s
   expect(down.map((seen) => seen.view), 'the camera travels in, and is then held').toEqual(['moving', 'held']);
   const liver = Number(await stage(page).getAttribute('data-liver'));
   let seen!: Awaited<ReturnType<typeof liverByTheBar>>;
-  await expect.poll(async () => (seen = await liverByTheBar(page)).metres / liver, { ...SLOW, message: 'the lit liver is in the picture' }).toBeGreaterThan(0.95);
+  await expect.poll(async () => (seen = await liverByTheBar(page)).metres / liver, { ...SLOW, message: 'the lit liver is in the picture' }).toBeGreaterThan(LIVER_BY_BAR.least);
   const told = `the liver where the camera came to rest: ${JSON.stringify({ ...seen, liver, frame, first })}`;
-  expect(seen.metres / liver, told).toBeLessThan(1.12);
+  expect(seen.metres / liver, told).toBeLessThan(LIVER_BY_BAR.most);
   expect(seen.offCentre, told).toBeLessThan(OFF_CENTRE);
   const at = await scale(page);
   expect(at.byBar / at.bySpan, 'the bar is drawn to the page’s scale').toBeCloseTo(1, 2);
@@ -1182,8 +1187,8 @@ for (const phone of [PHONES[0], SIDEWAYS[0]]) {
     let seen!: Awaited<ReturnType<typeof liverByTheBar>>;
     await expect.poll(async () => (seen = await liverByTheBar(page)).lit.count, { ...SLOW, message: 'the lit liver is in the picture' }).toBeGreaterThan(1_000);
     const told = `the liver, come to from the fork: ${JSON.stringify({ ...seen, liver })}`;
-    expect(seen.metres / liver, told).toBeGreaterThan(0.95);
-    expect(seen.metres / liver, told).toBeLessThan(1.12);
+    expect(seen.metres / liver, told).toBeGreaterThan(LIVER_BY_BAR.least);
+    expect(seen.metres / liver, told).toBeLessThan(LIVER_BY_BAR.most);
     expect(seen.offCentre, told).toBeLessThan(OFF_CENTRE);
 
     // What in a drawing is to scale is the stop's extra matter, as a step's notes are the journey's.

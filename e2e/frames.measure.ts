@@ -28,6 +28,12 @@
  * click that asks for it to the change that ends it, so a page held up
  * inside the click shows as one long gap at the start ("first").
  *
+ * Each line also says when in the leg its longest gap fell, and lists the
+ * tasks that held the page for 50 ms or more, as Chrome reports them. A long
+ * gap with such a task under it was made by the page's own work. A long gap
+ * with none was made further on, by the browser putting the picture together
+ * or by the graphics card.
+ *
  * What it cannot see: these are the frames the page was asked for, not the
  * ones that reached the screen. With a graphics card the browser holds the
  * next frame back while the card is behind, so a card that cannot keep up
@@ -40,6 +46,7 @@
 import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 import type { Journey } from '../src/journey/journey';
+import { twoFrames } from './helpers';
 
 const JOURNEY = JSON.parse(readFileSync(new URL('../data/codeine.json', import.meta.url), 'utf8')) as Journey;
 /** The step the way down leaves from. */
@@ -53,6 +60,14 @@ interface Noted {
 
 /** How long anything here may take to appear: the molecule viewer is 3 MB to fetch. */
 const SLOW = { timeout: 120_000 };
+/** What a task that held the page is noted as, before its length in milliseconds. */
+const TASK = 'task=';
+/**
+ * How long the ruler waits on the liver before the first leg, in
+ * milliseconds. The molecule viewer goes on working for a moment after it
+ * says it is ready, and a reader is still reading the liver's words then.
+ */
+const SETTLE_MS = 2_000;
 
 /** Have the page note its frames, its clicks, and what the way down and the camera say they are doing. */
 async function note(page: Page): Promise<void> {
@@ -65,6 +80,14 @@ async function note(page: Page): Promise<void> {
     };
     requestAnimationFrame(tick);
     document.addEventListener('click', () => noted.events.push({ what: 'click', at: performance.now() }), true);
+    try {
+      // Tasks that hold the page for 50 ms or more, each noted at its start. The word before the figure is TASK's.
+      new PerformanceObserver((list) => {
+        for (const task of list.getEntries()) noted.events.push({ what: `task=${Math.round(task.duration)}`, at: task.startTime });
+      }).observe({ type: 'longtask' });
+    } catch {
+      // A browser that does not report them: the lines then say "none" where they could not know.
+    }
     const last = new Map<string, string>();
     const say = (name: string, value: string) => {
       if (last.get(name) === value) return;
@@ -88,7 +111,7 @@ const sinceLast = (page: Page): Promise<Noted> =>
   });
 
 /** One line for a run of frames from a click to the time it ended. */
-function line(name: string, { frames }: Noted, from: number, to: number): string {
+function line(name: string, { frames, events }: Noted, from: number, to: number): string {
   // The click itself stands for a frame, so that the wait for the first picture after it is counted.
   const stamps = [from, ...frames.filter((stamp) => stamp > from && stamp <= to)];
   const after = frames.find((stamp) => stamp > to);
@@ -99,6 +122,14 @@ function line(name: string, { frames }: Noted, from: number, to: number): string
   const sorted = [...gaps].sort((one, other) => one - other);
   const at = (share: number) => sorted[Math.min(sorted.length - 1, Math.floor(share * sorted.length))];
   const number = (value: number, width: number, places = 0) => value.toFixed(places).padStart(width);
+  const longest = sorted.at(-1)!;
+  /** Seconds into the leg. */
+  const into = (stamp: number) => `${(Math.max(0, stamp - from) / 1000).toFixed(2)} s`;
+  // A click's own task starts a moment before the click is heard, so a task counts if it was still running at the click.
+  const tasks = events
+    .filter(({ what }) => what.startsWith(TASK))
+    .map(({ what, at }) => ({ ms: Number(what.slice(TASK.length)), at }))
+    .filter(({ ms, at }) => at + ms > from && at < stamps.at(-1)!);
   return [
     name.padEnd(38),
     `${number(took / 1000, 6, 2)} s`,
@@ -106,8 +137,9 @@ function line(name: string, { frames }: Noted, from: number, to: number): string
     `${number((1000 * gaps.length) / took, 4)} a second`,
     `middle gap ${number(at(0.5), 6, 1)} ms`,
     `19 in 20 under ${number(at(0.95), 6, 1)} ms`,
-    `longest ${number(sorted.at(-1)!, 7, 1)} ms`,
+    `longest ${number(longest, 7, 1)} ms at ${into(stamps[gaps.indexOf(longest)])}`,
     `first ${number(gaps[0], 7, 1)} ms`,
+    `page held 50 ms or more: ${tasks.length === 0 ? 'none' : tasks.map(({ ms, at }) => `${ms} ms at ${into(at)}`).join(', ')}`,
   ].join('   ');
 }
 
@@ -148,7 +180,7 @@ test('how the way down is drawn on this machine', async ({ page, browser }) => {
     await press();
     await ended();
     // Two more frames, so that the one after the end is in.
-    await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+    await twoFrames(page);
     const noted = await sinceLast(page);
     const from = noted.events.find((event) => event.what === 'click')?.at;
     const to = noted.events.findLast((event) => event.what === endsWith)?.at;
@@ -166,6 +198,8 @@ test('how the way down is drawn on this machine', async ({ page, browser }) => {
   await expect(way).toHaveAttribute('data-pocket', 'ready', SLOW);
   const ready = (await sinceLast(page)).events.find((event) => event.what === 'pocket=ready')?.at ?? went.noted.events.find((event) => event.what === 'pocket=ready')?.at;
   if (ready !== undefined && went.from !== undefined) lines.push(`${'  the molecule viewer was ready'.padEnd(38)} ${((ready - went.from) / 1000).toFixed(2).padStart(6)} s after the press`);
+  await page.waitForTimeout(SETTLE_MS);
+  lines.push(`${'  then'.padEnd(38)} ${(SETTLE_MS / 1000).toFixed(2).padStart(6)} s on the liver, as a reader reading its words would be, before the first leg`);
 
   const title = page.locator('.way .journey h2');
   const step = (name: string) => page.locator('.way .journey-controls > button', { hasText: name });

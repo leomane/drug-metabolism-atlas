@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { type Point, arcPath, cellShape, curvePath, fixed, goingInOn, membraneShape, showsAt, windowOn } from './drawings';
+import { type Point, arcPath, cellShape, curvePath, fixed, goingInOn, membraneShape, nameSize, showsAt, windowOn } from './drawings';
 import { FRAMING } from './waydown';
 
 /** A point on a cubic curve, `t` of the way along. */
@@ -60,6 +60,16 @@ describe('the window on a drawing', () => {
     expect(showsAt(7, 2, 7)).toBe(1);
     expect(showsAt(70, 2, 7)).toBe(1);
     expect(showsAt(3, 2, 7)).toBeLessThan(showsAt(4, 2, 7));
+    // Slow in and slow out, as everything on the way down is: a quarter of the way is well under a quarter shown.
+    expect(showsAt(3.25, 2, 7)).toBeCloseTo(0.15625, 12);
+    expect(showsAt(5.75, 2, 7)).toBeCloseTo(0.84375, 12);
+  });
+
+  it('sets a drawing’s names at eleven pixels, and smaller where the picture’s shorter side is too small for that', () => {
+    expect(nameSize(1280, 720)).toBe(11);
+    expect(nameSize(393, 393)).toBeCloseTo(11, 1);
+    expect(nameSize(390, 300)).toBeCloseTo(8.4, 9);
+    expect(nameSize(300, 390)).toBeCloseTo(8.4, 9);
   });
 });
 
