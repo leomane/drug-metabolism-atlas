@@ -8,13 +8,19 @@ liver down to the pocket of CYP2D6, is a matched crossfade worth keeping, or
 is a clean cut better? It is built in five tasks, stopping after each for
 Tony's word.
 
+**The answer, 14 December 2026: the crossfade is kept.** Tony chose it with
+a preview of both ways to hand and both timed on his PC's graphics card. The
+clean cut is taken out of the page, and stays only where the browser asks
+for reduced motion. The record is under Task 5, "The decision: the crossfade
+is kept".
+
 | Task | What | State |
 | --- | --- | --- |
 | 1 | The facts and the structure file | Done, below |
 | 2 | The pocket alone in Mol\*, loaded only when asked for, with its download size and a phone check | Done, below |
 | 3 | The way down: liver, hepatocyte, ER membrane, pocket, with a scale readout; crossfade and clean cut both built | Done, below |
 | 4 | Wired into the journey at the morphine branch, with captions, keyboard, screen reader and browser checks | Done, below |
-| 5 | The decision, the report, the tidy, a preview on Tony's word, then the retro before Gate A | In progress: a second way in at the fork, a preview, and its frames timed on a real graphics card, all below. The decision is with Tony |
+| 5 | The decision, the report, the tidy, a preview on Tony's word, then the retro before Gate A | In progress. Done, below: a second way in at the fork, a preview, its frames timed on a real graphics card, the one fault that showed, and the decision. Left: the tidy and the retro |
 
 ## Task 1: the facts and the structure file
 
@@ -356,6 +362,7 @@ choosing one is what Step 3 is for (Task 5). Pictures:
   next at the moment the two show the same thing. The three legs take 2.9 s,
   2.5 s and 1.6 s. Cutting, the next picture is there at once. A browser
   that asks for reduced motion always gets cuts, and the page says so.
+  (Task 5 kept the crossfade and took the switch out.)
 - **The words change as soon as the picture sets off**, with one exception.
   While any of the crystal is on screen the words are the pocket's, so the
   crystal is never seen without the line that says the drug in it is
@@ -602,7 +609,7 @@ checks, and chasing the first found a fault in the page.
 - **Both ways are on the page, behind a switch**, until Task 5 keeps one.
   Two more words in the address are for looking closely: `way=cut` opens it
   cutting, and `at=1.5` opens it held half-way between the second stop and
-  the third.
+  the third. (Since Task 5 the switch and `way=cut` are gone. `at=` stays.)
 - **The enzyme on the membrane is a disc, not the crystal.** The crystal
   holds residues 34 to 497. It has neither the anchor nor any record of how
   the enzyme sits on a membrane.
@@ -1057,11 +1064,12 @@ Two were faults in the checks. The third was a fault in the page.
   than a full reading, and the bar being true at the picture's middle depth
   in the two 3D pictures.
 
-## Task 5: the decision (in progress)
+## Task 5: the decision
 
 Tony said "Go ahead" on 13 December. This task decides between the
 crossfade and the clean cut and then closes the step. It began with the one
-thing Task 4 left for it at the fork.
+thing Task 4 left for it at the fork. The decision itself is the last part
+below. The tidy and the retro are still to come.
 
 ### A second way in at the fork
 
@@ -1303,12 +1311,90 @@ check took one and a half to two times as long there and none stalled, but
 its job ended six minutes short of the 30-minute limit. The limit is only a
 guard against a hang, so it is now 45 minutes.
 
+### The decision: the crossfade is kept
+
+**Tony chose the crossfade on 14 December 2026.** He was asked once, with
+three choices: keep the crossfade, keep the clean cut, or crossfade on
+computers and cut on phones. He had the preview to compare the two on and
+the table of frames above. The crossfade was the choice recommended to him.
+
+What the recommendation rested on. These are the builder's reasons, not
+Tony's words:
+
+- **The crossfade is the only one of the two that shows how the pictures
+  belong together.** At each hand-over the outgoing picture and the
+  incoming one show the same thing in the same place at one scale, so the
+  reader sees the cell come out of the liver and the enzyme out of the
+  membrane. A cut shows four pictures and a bar, and leaves the reader to
+  take the connection on trust.
+- **On the one graphics card timed, it is drawn at the screen's rate.**
+  Four of its six legs ran at sixty frames a second with no gap over
+  18.4 ms, and the other two had one gap each, of 283 ms and 83 ms, the
+  first time down.
+- **All the cut had over it there was that it costs nothing to draw.**
+
+What the decision was made without:
+
+- **No phone has been timed.** The third choice, a cut on phones, can be
+  come back to if a phone shows the crossfade badly.
+- **One card, one run.** Whether the two gaps are paid once in a visit is
+  not known. The ruler now takes every leg twice, so its next run will say.
+
+What changed in the page:
+
+- **The switch between Back and Next is gone.** The way down's row is Back
+  and Next, side by side across the panel. The word `way=cut` in the address
+  is gone with it. `at=` stays.
+- **The cut stays for reduced motion, and only there.** A browser that asks
+  for reduced motion gets every stop in one cut, and the page says so. A
+  reader who turns motion off while the picture travels gets the stop they
+  asked for at once. One line of `go()` decides between the two.
+- **The note under Back and Next** said that both ways were there to be
+  compared. It now says what the keyboard does: "The arrow keys go from
+  stop to stop, and Escape goes back to the journey." At rest on the crystal
+  it is still the note for the crystal's keys, and on a phone no note is
+  shown, as before.
+- **Fifty lines of stylesheet went with the switch**: the rules for a row of
+  four buttons, which wrapped in a narrow panel and was drawn tighter on a
+  phone on its side.
+
+Checks:
+
+- **269 Vitest** (271 before). Three tests of the switch are out. One new
+  test holds that the row is Back and Next, and that `way=cut` in the
+  address no longer changes anything.
+- **Fifteen unit tests used that word in the address to get from stop to
+  stop at once.** They are about the stops and not the travel, and now run
+  on a clock that jumps an hour at every frame the page asks for, so a
+  crossfade is over as it starts. The tests about the travel still run
+  their frames by hand.
+- **44 browser checks**, as before. On five phone shapes the row at every
+  stop is Back and Next, in one row, inside the panel. The first check now
+  holds that under reduced motion the picture is at the next stop inside the
+  click itself, where before it read a mark the page put on itself. The
+  check that goes down from the fork now goes on to the cell by the
+  crossfade.
+- **Six deliberate faults, all caught**: reduced motion made to travel, the
+  landing when motion is turned off part-way taken out, the two notes
+  swapped, a third button put back in the row, the word in the address
+  honoured again, and Back and Next stood one over the other. The five in
+  the page are caught by the unit tests, three of them by the browser checks
+  as well, and the one in the stylesheet by a browser check.
+- **The ruler** (`npm run frames`) no longer times a cut. It takes the three
+  legs down and back twice over, crossfading, so that a first showing can
+  be told from a second.
+
+**The preview does not show this yet.** It is still commit `68f3b74`: the
+page with its switch, and without the fix for the way in from the fork. A
+new deploy, on Tony's word, puts the page as decided there, and is also
+when the fix gets timed on a real card.
+
 ## Commands added in Step 3
 
 ```sh
 uv run --directory pipeline python enzyme_closeup.py   # check the data file against PDB 3TBG, then write the close-up's atoms and its scene
 npm run dev                                            # then go to step 5, the fork, and press "The way down" on the morphine branch
-                                                       # or open /?descent to start inside it (add &way=cut to open it cutting)
+                                                       # or open /?descent to start inside it (add &at=1.5 to hold it half-way between two stops)
                                                        # or /?pocket for the close-up on its own
 
 # The browser checks in the Chrome that GitHub's runners use. Playwright installs its own build there; the version is
