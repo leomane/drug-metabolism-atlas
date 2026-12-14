@@ -32,10 +32,12 @@ jobs:
   e2e:
     name: Budget check (Playwright)
     runs-on: ubuntu-latest
-    # A guard against a hang, not a budget. A runner draws in software and takes about 15
-    # minutes over the 37 checks Step 3 has, a fifth more or less from run to run: at 15
-    # this limit cut off two runs that were passing.
-    timeout-minutes: 30
+    # A guard against a hang, not a budget. A runner draws in software, and runners differ:
+    # the two runs of one push took 13.7 and 23.2 minutes over the 44 checks Step 3 has,
+    # every check up to twice as long on the slower runner and none stalled. At 15 this
+    # limit once cut off two runs that were passing, and at 30 it was six minutes from
+    # doing so again.
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
