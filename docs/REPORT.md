@@ -14,7 +14,7 @@ Tony's word.
 | 2 | The pocket alone in Mol\*, loaded only when asked for, with its download size and a phone check | Done, below |
 | 3 | The way down: liver, hepatocyte, ER membrane, pocket, with a scale readout; crossfade and clean cut both built | Done, below |
 | 4 | Wired into the journey at the morphine branch, with captions, keyboard, screen reader and browser checks | Done, below |
-| 5 | The decision, the report, the tidy, a preview on Tony's word, then the retro before Gate A | In progress: a second way in at the fork is built, below. The decision itself waits for a look on a real graphics card and a phone |
+| 5 | The decision, the report, the tidy, a preview on Tony's word, then the retro before Gate A | In progress: a second way in at the fork, a preview, and its frames timed on a real graphics card, all below. The decision is with Tony |
 
 ## Task 1: the facts and the structure file
 
@@ -1024,6 +1024,8 @@ Two were faults in the checks. The third was a fault in the page.
   second; a preview will show. If either can be felt there, the viewer can
   start once the camera is held and shut down after the camera is home.
   Not built: a change to Task 2's loading order, for Task 5 to weigh.
+  **Measured in Task 5 on a real graphics card.** The start-up can be felt
+  and is fixed there. The shut-down cannot, and is left as it is.
 - **The crossfade between stops still counts its time from its first
   frame's stamp**, as the camera did. A page that is busy as a leg begins
   would shorten that leg by as much. The legs last 1.6 to 2.9 s and nothing
@@ -1187,6 +1189,119 @@ software wherever they run, so that their pictures are the same everywhere.
   browser on the machine it runs on. What a phone does, and whether a
   crossfade that is smooth is also better to look at than a cut, are for
   Tony on the preview.
+
+### The preview, and what the ruler read on a real graphics card
+
+On Tony's word ("Deploy the preview", 13 December) commit `68f3b74` went to
+a preview channel, `step3`, from his PC:
+<https://drug-metabolism-atlas--step3-8on0pylq.web.app>, until 20 December.
+The live site was not touched: the channel list shows its last release is
+still 10 December.
+
+**The deployed copy.** Every header asked for is as it should be: the pages
+are `text/html` and not cached, the body model is `model/gltf-binary`,
+compressed and cached for good, a missing model or script is a 404, and the
+crystal's two files are `text/plain` and `application/json`, both
+compressed. 14 of the 44 browser checks were run against the preview on
+that PC and passed: the budget, the close-up's twelve, and the way down
+from the fork and back. The other 30 were left to GitHub, which runs all 44
+on the same commit, so that the PC was not held for half an hour. A first
+visit to the preview is **2.24 MB** of the 5 MB budget (2.97 MB on the
+local server, which does not compress as Hosting does), and the close-up is
+0.80 MB of its own.
+
+**The frames**, by `npm run frames` on that PC: a Qualcomm Adreno X1-85,
+with the atlas drawing by WebGPU, in Chrome 159, in a window of 1920 by
+1080. One run. The browser had no window and used the graphics card all the
+same, which the first line shows.
+
+```text
+Drawn by: ANGLE (Qualcomm, Qualcomm(R) Adreno(TM) X1-85 GPU (0x36334330) Direct3D11 vs_5_0 ps_5_0, D3D11)
+The atlas draws with: WebGPU. Window: 1920 by 1080 at 1x.
+Browser: chromium 159.0.8154.58
+
+Fork to the liver (camera)                 3.08 s      34 frames     11 a second   middle gap   16.7 ms   19 in 20 under  966.7 ms   longest  1050.0 ms   first     8.4 ms
+  the molecule viewer was ready          4.95 s after the press
+
+Crossfading between stops:
+  The liver to One liver cell              2.95 s     144 frames     49 a second   middle gap   16.7 ms   19 in 20 under   18.0 ms   longest   283.5 ms   first     1.2 ms
+  One liver cell to The membrane           2.49 s     144 frames     58 a second   middle gap   16.7 ms   19 in 20 under   17.7 ms   longest    83.3 ms   first     4.1 ms
+  The membrane to Inside CYP2D6            1.63 s      98 frames     60 a second   middle gap   16.7 ms   19 in 20 under   17.0 ms   longest    18.1 ms   first    14.5 ms
+  Inside CYP2D6 to The membrane            1.64 s      99 frames     60 a second   middle gap   16.7 ms   19 in 20 under   17.1 ms   longest    18.4 ms   first    11.8 ms
+  The membrane to One liver cell           2.49 s     150 frames     60 a second   middle gap   16.7 ms   19 in 20 under   16.8 ms   longest    16.9 ms   first     8.8 ms
+  One liver cell to The liver              2.96 s     178 frames     60 a second   middle gap   16.7 ms   19 in 20 under   16.9 ms   longest    17.5 ms   first    11.7 ms
+
+Cutting between stops (each watched for half a second):
+  The liver to One liver cell              0.51 s      31 frames     61 a second   middle gap   16.7 ms   19 in 20 under   16.9 ms   longest    17.0 ms   first     9.9 ms
+  One liver cell to The membrane           0.51 s      31 frames     61 a second   middle gap   16.7 ms   19 in 20 under   16.9 ms   longest    16.9 ms   first     7.1 ms
+  The membrane to Inside CYP2D6            0.51 s      31 frames     61 a second   middle gap   16.7 ms   19 in 20 under   17.5 ms   longest    18.3 ms   first    11.0 ms
+  Inside CYP2D6 to The membrane            0.51 s      31 frames     61 a second   middle gap   16.7 ms   19 in 20 under   16.8 ms   longest    16.8 ms   first    10.0 ms
+  The membrane to One liver cell           0.51 s      31 frames     61 a second   middle gap   16.7 ms   19 in 20 under   16.9 ms   longest    16.9 ms   first    10.6 ms
+  One liver cell to The liver              0.51 s      31 frames     61 a second   middle gap   16.7 ms   19 in 20 under   17.6 ms   longest    18.2 ms   first    10.1 ms
+
+The liver back to the fork (camera)        0.93 s      52 frames     56 a second   middle gap   16.6 ms   19 in 20 under   17.9 ms   longest    83.3 ms   first     7.9 ms
+```
+
+What it says:
+
+- **The clean cut costs nothing to draw.** Sixty frames a second on all six,
+  and no gap over 18.3 ms.
+- **The crossfade is drawn at the screen's rate on this card, after two
+  first-time gaps.** Four of its six legs ran at 60 a second with no gap
+  over 18.4 ms. Going down, the first leg had one gap of 283 ms and the
+  second one of 83 ms. Coming back up, the same two legs ran clean. So the
+  gaps are something done once, the first time a picture is shown, and not
+  a rate the card cannot hold. What that something is has not been looked
+  into.
+- **The way back to the fork is smooth**: 0.93 s for a glide meant to take
+  0.9, and no gap over 83 ms. In software the molecule viewer's shut-down
+  held that click for four and a half seconds. On a real card it does not,
+  so nothing is built for it.
+- **The way in from the fork is not smooth**, and this is the one fault the
+  ruler found: 3.08 s for a glide meant to take 0.9, at eleven frames a
+  second, with gaps of about a second. The molecule viewer starts up during
+  it and holds the page each time. It is fixed below.
+
+What it does not say: anything about a phone, or about any other computer;
+whether a second run would read the same; and whether a crossfade that is
+smooth is also better to look at than a cut. Those are for Tony on the
+preview.
+
+### The viewer waits for the camera
+
+From the fork, the molecule viewer was asked for at the press, so its
+start-up ran under the camera's glide in to the liver. It is now asked for
+when the camera has come to rest.
+
+- `GlassScene.lookInto()` takes one more thing to tell: `arrived`, called
+  once when the camera is at the first view asked for. That is the end of
+  its travel, or at once where it cuts (reduced motion, or a view asked for
+  without a glide).
+- The way down starts the viewer on that word. It does not wait where there
+  is nothing to wait for: a reader who has already gone on to the next stop,
+  a body model that has been lost, and a way down opened by its address,
+  where no camera travels.
+- **What this does not fix.** The start-up still holds the page, now under a
+  picture that is standing still. A reader who presses Next within it (about
+  four seconds on that PC) will find the first leg stutter in its turn.
+- **Not yet timed on a real card.** The fix is not on the preview: that
+  takes another deploy, on Tony's word.
+
+Checks: 271 Vitest (268 before). Three new unit tests hold the wait and its
+three exceptions. In the browser, the wide-window check now holds, by the
+page's own clock, that the viewer's file is asked for more than 0.8 s after
+the camera sets off, and the two phone checks hold that under reduced
+motion the viewer is ready with the reader still at the liver. Eight
+deliberate faults, five in the way down and three in the scene, are all
+caught.
+
+### GitHub's run of the first part, and the job's limit
+
+On `68f3b74` all six jobs were green, and both browser runs passed all 44
+checks, in 13.7 and 23.2 minutes. The second was on a slower runner: every
+check took one and a half to two times as long there and none stalled, but
+its job ended six minutes short of the 30-minute limit. The limit is only a
+guard against a hang, so it is now 45 minutes.
 
 ## Commands added in Step 3
 
