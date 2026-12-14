@@ -8,9 +8,10 @@ The retro after Step 3, a tab of the plan document
 five changes to make before Step 4 adds a second source of data: four to the
 code and one to how a preview is looked at. Tony said "continue" on 14
 December, after the retro went up. That was read as his word to start on
-them and as his word for nothing else: the deploy of the page as decided
-and the merge of Step 3 still wait for him. The changes are made a task at
-a time, stopping after each.
+them and as his word for nothing else. The deploy of the page as decided
+waited for his own word, which came the same afternoon, and the merge of
+Step 3 still waits for it. The changes are made a task at a time, stopping
+after each.
 
 | Task | What | State |
 | --- | --- | --- |
@@ -121,7 +122,7 @@ is kept".
 | 2 | The pocket alone in Mol\*, loaded only when asked for, with its download size and a phone check | Done, below |
 | 3 | The way down: liver, hepatocyte, ER membrane, pocket, with a scale readout; crossfade and clean cut both built | Done, below |
 | 4 | Wired into the journey at the morphine branch, with captions, keyboard, screen reader and browser checks | Done, below |
-| 5 | The decision, the report, the tidy, a preview on Tony's word, then the retro before Gate A | Done, below: a second way in at the fork, a preview, its frames timed on a real graphics card, the one fault that showed, the decision, the tidy and the retro. The page as decided is not on a preview yet: that waits for Tony's word |
+| 5 | The decision, the report, the tidy, a preview on Tony's word, then the retro before Gate A | Done, below: a second way in at the fork, a preview, its frames timed on a real graphics card, the one fault that showed, the decision, the tidy and the retro. The page as decided went to the preview on 14 December and was timed there |
 
 ## Task 1: the facts and the structure file
 
@@ -1169,8 +1170,9 @@ Two were faults in the checks. The third was a fault in the page.
 
 Tony said "Go ahead" on 13 December. This task decides between the
 crossfade and the clean cut and then closes the step. It began with the one
-thing Task 4 left for it at the fork. The decision is the third part from
-the end below. The tidy and the retro close the step.
+thing Task 4 left for it at the fork. The decision is the fourth part from
+the end below. The tidy, the page as decided on the preview, and the retro
+close the step.
 
 ### A second way in at the fork
 
@@ -1394,7 +1396,8 @@ when the camera has come to rest.
   picture that is standing still. A reader who presses Next within it (about
   four seconds on that PC) will find the first leg stutter in its turn.
 - **Not yet timed on a real card.** The fix is not on the preview: that
-  takes another deploy, on Tony's word.
+  takes another deploy, on Tony's word. (It was deployed and timed on 14
+  December: "The page as decided, on the preview", below.)
 
 Checks: 271 Vitest (268 before). Three new unit tests hold the wait and its
 three exceptions. In the browser, the wide-window check now holds, by the
@@ -1488,7 +1491,8 @@ Checks:
 **The preview does not show this yet.** It is still commit `68f3b74`: the
 page with its switch, and without the fix for the way in from the fork. A
 new deploy, on Tony's word, puts the page as decided there, and is also
-when the fix gets timed on a real card.
+when the fix gets timed on a real card. (That deploy was made later the
+same day: "The page as decided, on the preview", below.)
 
 ### The tidy
 
@@ -1645,6 +1649,74 @@ Checks:
   measured. Nothing else moves. No check holds a button's height that
   closely. The measurement before and after the regrouping, above, does
   show it.
+
+### The page as decided, on the preview
+
+On Tony's word (he chose "Deploy after the tidy" on 14 December) commit
+`a7705db` went to the same preview channel, `step3`, from his PC, and the
+ruler was run against it there. That commit is the page as decided, with
+the tidy. It also carries the first task of the changes before Step 4,
+which changes no file of the built page. The card, the browser and the
+window are those of the first run: an Adreno X1-85, Chromium 159, WebGPU,
+1920 by 1080, headless, one run. All of what the ruler printed is in the
+project's files, `atlas/step3/frames-enceladus-a7705db.txt`.
+
+| Leg | First run (`68f3b74`) | This run (`a7705db`) |
+| --- | --- | --- |
+| Fork to the liver (camera) | 3.08 s, 34 frames, longest gap 1,050 ms | 0.93 s, 56 frames, 60 a second, longest gap 33 ms |
+| The molecule viewer ready | 4.95 s after the press | 3.57 s after the press |
+| Liver to cell, the first time | longest gap 283.5 ms | longest gap 133.3 ms, at 0.54 s into the leg |
+| Cell to membrane, the first time | longest gap 83.3 ms | longest gap 17.6 ms |
+| The other four legs, the first time | nothing over 18.4 ms | nothing over 19.2 ms |
+| All six legs, a second time | not timed then | nothing over 18.9 ms |
+| Back to the fork (camera) | 0.93 s, longest gap 83.3 ms | 0.94 s, longest gap 83.1 ms at 0.01 s |
+
+- **The fix works.** The camera's glide in from the fork takes the 0.9 s
+  it is meant to, at 60 frames a second, where the viewer's start-up had
+  stretched it to 3.08 s with one gap of over a second. The viewer is ready
+  3.57 s after the press: 0.93 s of travel, then its start-up under a
+  picture that is standing still. What the fix does not cover is as it
+  was: a reader who presses Next inside those seconds meets the start-up
+  in the first leg. The ruler waits on the liver, so this run does not
+  show that.
+- **One gap is left, and it fits the reading the tidy wrote down.** It is
+  133 ms long and falls 0.54 s into the first leg, the first time down.
+  No task of the page of 50 ms or more lies under it, and the same leg a
+  second time has no gap over 18.8 ms. The cell's drawing turns visible
+  about half a second into that leg. So it fits work that the graphics
+  side does once, the first time the drawing's layer is painted. One run
+  does not prove it.
+- **It is half of what it was, and this run cannot say why.** Two things
+  changed between the runs: the ruler now waits two seconds on the liver,
+  and a drawing that does not show is no longer drawn again on every
+  frame. Either could be the cause, or neither: there is one run of each.
+  The same holds for the second first-time gap, of 83 ms, which is gone.
+- **Leaving is as it was.** One gap of 83 ms at the click, with a task of
+  the page of 90 ms under it: the molecule viewer shutting down inside the
+  click, which the tidy weighed and left.
+- **A way to take the last gap out, not built**: paint the cell's drawing
+  once, unseen, while the reader is at the liver. It has been offered to
+  Tony.
+
+The deployed copy was checked as before:
+
+- **Headers**: the two pages 200 as HTML and not cached; the body's file
+  `model/gltf-binary`, brotli, cached for a year as immutable; a missing
+  `.glb` and a missing `.js` 404; the licence plain text; the structure
+  file `text/plain; charset=utf-8` and the scene file
+  `application/json; charset=utf-8`, both brotli; a structure drawing
+  `image/svg+xml`.
+- **Browser checks against it**: the budget and the close-up, 13 passed in
+  1.5 minutes, and the check of the second way in, which holds the fork's
+  taller sheet. A first visit transferred 2.24 MB of the 5.00 MB budget in
+  10 requests. The close-up transferred 0.80 MB of its own.
+- **The build on that PC ran the new check of the data file**, which
+  passed, and made files of the same names as the build here.
+- **The live site was not touched**: its last release is still that of 10
+  December. The preview lasts until 21 December, 12:13 PM in Detroit.
+
+Still not done by anyone: a look on a real phone, and a hearing with a
+screen reader.
 
 ### The look at the end of the step, and the retro
 
