@@ -15,6 +15,7 @@
     "test:watch": "vitest",
     "test:py": "uv run --directory pipeline pytest",
     "e2e": "playwright test",
+    "frames": "playwright test -c playwright.frames.config.ts",
     "lint": "eslint .",
     "typecheck": "tsc -b"
   },
