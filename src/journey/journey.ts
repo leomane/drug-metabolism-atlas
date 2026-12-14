@@ -5,7 +5,8 @@
  * The rule from the file itself holds here too: the app shows a claim only
  * if it carries a source. journey.test.ts runs validateJourney() over the
  * file, so a claim without a source, an unknown source key or a body part
- * the hero body does not have fails CI.
+ * the hero body does not have fails CI. The build runs it as well
+ * (tools/journeyCheck.ts), so such a file cannot be deployed either.
  */
 
 import codeine from '../../data/codeine.json';

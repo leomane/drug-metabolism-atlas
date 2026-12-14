@@ -1,7 +1,8 @@
 /**
  * Checks a drug journey file against the rule it states: every claim the app
  * shows carries a source. Returns one line per problem; an empty list means
- * the file is fit to show. Used by the tests only.
+ * the file is fit to show. The tests run it, and so does the build
+ * (tools/journeyCheck.ts), so a file with a problem cannot be deployed.
  */
 
 import { shareRange, type Journey } from './journey';
