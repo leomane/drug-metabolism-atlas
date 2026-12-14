@@ -4,12 +4,13 @@
  *
  * This is a ruler, not a check: nothing in it fails on a slow machine. The
  * browser checks draw in software wherever they run, so that their pictures
- * are the same everywhere, and that makes them blind to the one thing Step 3
- * has to decide: whether going from stop to stop is smooth on a real device.
- * This opens the atlas in the Chrome installed on this machine, with the
- * graphics card Chrome gives any page there, goes to the fork and down, and
- * takes every leg of the way both ways, first crossfading and then cutting.
- * For each it prints how long it took and how far apart its frames were.
+ * are the same everywhere, and that makes them blind to one thing: whether
+ * going from stop to stop is smooth on a real device. This opens the atlas
+ * in the Chrome installed on this machine, with the graphics card Chrome
+ * gives any page there, goes to the fork and down, and takes every leg of
+ * the way down and back up, twice over, because the first showing of a
+ * picture can cost more than the second. For each leg it prints how long it
+ * took and how far apart its frames were.
  *
  *   ATLAS_URL=https://… npm run frames     a deployed copy
  *   npm run frames                         the build served on port 4173
@@ -25,8 +26,7 @@
  * draw (requestAnimationFrame), of every click, and of each change in what
  * the way down and the body's camera say they are doing. A leg runs from the
  * click that asks for it to the change that ends it, so a page held up
- * inside the click shows as one long gap at the start ("first"). A cut has
- * no end to wait for, so it is watched for half a second from its click.
+ * inside the click shows as one long gap at the start ("first").
  *
  * What it cannot see: these are the frames the page was asked for, not the
  * ones that reached the screen. With a graphics card the browser holds the
@@ -53,8 +53,6 @@ interface Noted {
 
 /** How long anything here may take to appear: the molecule viewer is 3 MB to fetch. */
 const SLOW = { timeout: 120_000 };
-/** How long a cut is watched for after its click, in milliseconds. */
-const CUT_WATCH_MS = 500;
 
 /** Have the page note its frames, its clicks, and what the way down and the camera say they are doing. */
 async function note(page: Page): Promise<void> {
@@ -145,21 +143,20 @@ test('how the way down is drawn on this machine', async ({ page, browser }) => {
   await expect(page.locator('.journey-way')).toBeVisible();
 
   /** Press something, wait for what ends the leg, and say how the frames between fell. */
-  const leg = async (name: string, press: () => Promise<void>, ended: () => Promise<void>, endsWith: string | null) => {
+  const leg = async (name: string, press: () => Promise<void>, ended: () => Promise<void>, endsWith: string) => {
     await sinceLast(page);
     await press();
     await ended();
-    // A cut has no end of its own: watch it for a while. Then two more frames, so that the one after the end is in.
-    if (endsWith === null) await page.waitForTimeout(CUT_WATCH_MS);
+    // Two more frames, so that the one after the end is in.
     await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
     const noted = await sinceLast(page);
     const from = noted.events.find((event) => event.what === 'click')?.at;
-    const to = endsWith === null ? (from ?? 0) + CUT_WATCH_MS : noted.events.findLast((event) => event.what === endsWith)?.at;
+    const to = noted.events.findLast((event) => event.what === endsWith)?.at;
     lines.push(from === undefined || to === undefined ? `${name.padEnd(38)} not seen: ${JSON.stringify(noted.events)}` : line(name, noted, from, to));
     return { noted, from };
   };
 
-  // Down from the fork: the camera travels to the liver while the molecule viewer starts up.
+  // Down from the fork: the camera travels to the liver, and the molecule viewer starts up once it is there.
   const went = await leg(
     'Fork to the liver (camera)',
     () => page.locator('.journey-way').click(),
@@ -172,10 +169,8 @@ test('how the way down is drawn on this machine', async ({ page, browser }) => {
 
   const title = page.locator('.way .journey h2');
   const step = (name: string) => page.locator('.way .journey-controls > button', { hasText: name });
-  for (const cutting of [false, true]) {
-    if (cutting) await page.locator('.way-ways button[aria-pressed="false"]').click();
-    await expect(way).toHaveAttribute('data-way', cutting ? 'cut' : 'fade');
-    lines.push('', cutting ? 'Cutting between stops (each watched for half a second):' : 'Crossfading between stops:');
+  for (const time of ['the first time', 'a second time']) {
+    lines.push('', `Crossfading between stops, ${time}:`);
     for (const direction of ['Next', 'Back']) {
       for (let count = 0; count < 3; count += 1) {
         const from = (await title.textContent())?.trim();
@@ -187,7 +182,7 @@ test('how the way down is drawn on this machine', async ({ page, browser }) => {
             await expect(way).not.toHaveAttribute('data-stop', stop!);
             await expect(way).not.toHaveAttribute('data-travelling', SLOW);
           },
-          cutting ? null : 'travelling=no',
+          'travelling=no',
         );
         const last = lines.length - 1;
         lines[last] = lines[last].replace(`  from ${from}`.padEnd(38), `  ${from} to ${(await title.textContent())?.trim()}`.padEnd(38));
