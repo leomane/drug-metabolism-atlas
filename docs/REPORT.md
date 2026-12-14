@@ -14,7 +14,7 @@ Tony's word.
 | 2 | The pocket alone in Mol\*, loaded only when asked for, with its download size and a phone check | Done, below |
 | 3 | The way down: liver, hepatocyte, ER membrane, pocket, with a scale readout; crossfade and clean cut both built | Done, below |
 | 4 | Wired into the journey at the morphine branch, with captions, keyboard, screen reader and browser checks | Done, below |
-| 5 | The decision, the report, the tidy, a preview on Tony's word, then the retro before Gate A | Not started |
+| 5 | The decision, the report, the tidy, a preview on Tony's word, then the retro before Gate A | In progress: a second way in at the fork is built, below. The decision itself waits for a look on a real graphics card and a phone |
 
 ## Task 1: the facts and the structure file
 
@@ -1010,6 +1010,8 @@ Two were faults in the checks. The third was a fault in the page.
   way down. The plan asked for it at the morphine branch and that is where
   it is. A second way in beside Play, which never scrolls, would fix it,
   and is a change to the fork's panel for Tony to decide.
+  **Closed in Task 5**, which built that second way in: see "A second way
+  in at the fork" below.
 - **No real graphics card or phone has drawn any of it.** The camera's
   travel in to the liver joins the crossfade's first leg as the thing a
   preview has to show: software draws the liver up close at two to five
@@ -1053,6 +1055,139 @@ Two were faults in the checks. The third was a fault in the page.
   than a full reading, and the bar being true at the picture's middle depth
   in the two 3D pictures.
 
+## Task 5: the decision (in progress)
+
+Tony said "Go ahead" on 13 December. This task decides between the
+crossfade and the clean cut and then closes the step. It began with the one
+thing Task 4 left for it at the fork.
+
+### A second way in at the fork
+
+Task 4's first limit was that the way down's button sits about 600 px down
+the fork's figure, below what the panel shows in every window measured. A
+reader who did not scroll the figure would not find it. The fork now offers
+the same way down a second time, where no scrolling can move it. Pictures:
+`/mnt/project-files/atlas/step3/` (`fork-second-way-*.png`).
+
+- **What it is.** A button as wide as the panel, "The way down ↓", in a row
+  of its own between the step's words and Back, Play and Next. It is in the
+  panel itself and not in the words that scroll. It wears the colours of
+  the figure's button, and its name is the data file's. The four stops that
+  the figure's button spells out are this one's description: a tooltip, and
+  what a screen reader reads after the name.
+- **The figure keeps its own button**, on the morphine branch's row, where
+  the plan put it. The two do the same thing. Coming back, the focus is on
+  the one that was pressed.
+- **Only the fork has it.** On every other step the panel is as it was.
+- **On a phone upright it goes where the figure goes.** The fork's figure
+  opens by itself there once the dose is in the liver, and the button is
+  then over Back and Next. If the reader puts the figure away to see the
+  body, the button is put away with it, and the closed sheet is what it is
+  on every step: the caption, the sources, Back and Next. Bringing the
+  figure back brings the button back.
+
+**Why a row of its own and not a fourth button beside Play.** Back, Play
+and Next share one row at equal widths. A fourth would move all three at the
+fork, so a reader pressing Next through the journey would find a different
+button under the pointer at step 5. In its own row it takes nothing from
+them. Measured in eight windows, the three are where they would be without
+it and as wide as on the step before.
+
+**What it costs.** At the fork the step's words have 36 px less height in a
+wide window (294 px at 1280 by 720, where they had 330) and 38 px less on a
+phone with the figure open. The words scroll there, as they already did.
+The page's own script is 36.2 kB gzipped (36.1 before). Nothing is fetched
+sooner or later than before.
+
+**Two things the pictures and the ruler caught that no check had.**
+
+- A first version showed the button on a phone's closed sheet too. The
+  sheet kept its height, so the room came out of the caption: three of its
+  five lines showed at 390 px wide. No check failed, because the phone
+  checks promise "caption and sources in view" on every step but the fork.
+  That is why the button now goes away with the figure.
+- Making the closed sheet exactly what it was then left the button touching
+  Back and Next on phones, where the controls keep 8 px clear above them
+  and not 14. It now stands 6 px over them in every layout, as far as they
+  stand from one another.
+
+Both are held by the new browser check below.
+
+**Checks.** 268 Vitest (266 before) and 44 browser checks (43 before). All
+44 pass here in the Chrome that GitHub's runners use, in 16.8 minutes.
+
+- **Two new unit tests.** The button is at the fork and on no other step,
+  says the data file's title, carries the stops as its description, stands
+  between the words and the controls, and leaves the controls the three
+  they were. Going down by either button is the same way down, and the
+  focus comes back to the one that was pressed, three times over.
+- **One new browser check**, which opens the fork in eight windows: two
+  wide ones, an upright tablet, three phones upright and two on their side.
+  The first has Play among the controls and the rest are under reduced
+  motion. In each window it holds that the step before has no such button,
+  and that at the fork the button is at least 24 px tall, inside the panel,
+  whole on the screen, over the controls by as much as they are apart, and
+  what a press in its middle lands on. It scrolls the words to their foot
+  and holds that the button has not moved. It measures the controls with
+  the button taken out of the page and holds that they do not move. On the
+  three phones upright it puts the figure away and holds that the button
+  goes with it, that the sheet is the size the step before had with Back
+  and Next where that step had them, and that the figure and the button
+  come back together.
+- **Task 4's wide-window check now goes down the second time by the new
+  button**, with the mouse, and holds that the focus returns to it.
+- **16 deliberate faults, one at a time**: nine in the page (the pressed
+  button forgotten, the order the focus looks in, each button claiming to
+  be the other, the button on every step, in the words that scroll, as a
+  fourth control, without its description, the stops joined another way)
+  and seven in the stylesheet (too short for a finger, hidden on phones,
+  lying under the controls, squeezable, kept when the figure is put away,
+  touching the controls on a phone, standing apart from them). The unit
+  tests catch all nine in the page. The stylesheet's seven can only be seen
+  in a browser, and the new check catches all seven.
+
+**Limits.**
+
+- **The stops are only a tooltip on the second button.** A reader on a
+  touch screen sees "The way down ↓" and no more. The figure's button still
+  spells the four stops out.
+- **No real phone has shown it**, as with the rest of Step 3.
+- **On a 360 px phone the fork's closed sheet cuts 7 px off the caption's
+  sixth line.** This was so before the button and is unchanged: the phone
+  checks leave the fork out of "caption in view", because its figure opens
+  by itself. Measured here for the first time, and left for the tidy.
+
+### A ruler for the frames
+
+The decision turns on whether going from stop to stop is smooth on a real
+device, and nothing in this repository could say. The browser checks draw in
+software wherever they run, so that their pictures are the same everywhere.
+`npm run frames` is the missing ruler (`e2e/frames.measure.ts`, with its own
+`playwright.frames.config.ts`). It is not a check and is not part of
+`npm run e2e` or of CI: nothing in it fails on a slow machine.
+
+- It opens the atlas in the Chrome installed on the machine, with the
+  graphics card Chrome gives any page there, in a window of 1920 by 1080.
+  It goes to the fork, goes down by the new button, takes all three legs
+  down and back crossfading, then again cutting, and comes back to the fork.
+- For each it prints how long it took, how many frames the page was asked
+  for, the middle gap between frames, the gap 19 in 20 stay under, the
+  longest gap, and the gap from the click to the first frame. That last one
+  is where a page held up inside a click shows: the molecule viewer shutting
+  down, which Task 4 left for this task to weigh.
+- Its first lines name what drew the pictures, and say in capitals when
+  that was software.
+- **Tried here, where there is no graphics card, it works and its numbers
+  mean nothing**, as it says itself. They are also flattering in a way the
+  ruler's own header explains: drawn in software, the page is asked for
+  sixty frames a second while the screen gets two. With a graphics card
+  the browser holds the next frame back while the card is behind, so a card
+  that cannot keep up shows as wider gaps.
+- **It cannot stand in for a phone, or for an eye.** It times a desktop
+  browser on the machine it runs on. What a phone does, and whether a
+  crossfade that is smooth is also better to look at than a cut, are for
+  Tony on the preview.
+
 ## Commands added in Step 3
 
 ```sh
@@ -1066,6 +1201,10 @@ npm run dev                                            # then go to step 5, the 
 curl -LO https://storage.googleapis.com/chrome-for-testing-public/160.0.8195.19/linux64/chrome-headless-shell-linux64.zip
 unzip chrome-headless-shell-linux64.zip
 PLAYWRIGHT_CHROMIUM_PATH=$PWD/chrome-headless-shell-linux64/chrome-headless-shell npm run e2e
+
+# How smoothly the way down is drawn by this machine's own graphics card (a ruler, not a check; it prints a table).
+ATLAS_URL=https://<a preview's address> npm run frames   # or with nothing set, the build served on port 4173
+FRAMES_HEADED=1 npm run frames                           # if its first lines say the pictures were drawn in software
 ```
 
 # Step 2 report
