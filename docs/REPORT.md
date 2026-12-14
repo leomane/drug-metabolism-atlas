@@ -1,3 +1,104 @@
+# Before Step 4 (in progress)
+
+Drug Metabolism Atlas, between Step 3 and Step 4. Branch
+`claude/project-thread-moqpn3`, from 14 December 2026.
+
+The retro after Step 3, a tab of the plan document
+(<https://claude.ai/artifact/TYTXweXVXeN8hkYXEuxAo5#6d26661d-dabc>), lists
+five changes to make before Step 4 adds a second source of data: four to the
+code and one to how a preview is looked at. Tony said "continue" on 14
+December, after the retro went up. That was read as his word to start on
+them and as his word for nothing else: the deploy of the page as decided
+and the merge of Step 3 still wait for him. The changes are made a task at
+a time, stopping after each.
+
+| Task | What | State |
+| --- | --- | --- |
+| 1 | GitHub runs the checks once for each push, and the build checks the data file | Done, below |
+| 2 | The browser suite in under ten minutes | Not started |
+| 3 | The views are handed a journey, so that a second drug can be shown | Not started |
+
+The fifth change, timing every preview on a real graphics card and on a
+phone, is a habit and not code. Its ruler exists (`npm run frames`).
+
+These commits sit on Step 3's branch, so they are part of its pull request
+until that is merged.
+
+## Task 1: how the checks run
+
+### GitHub runs the checks once for each push
+
+- **What was wrong.** The workflow ran on every push and on every pull
+  request. A push to a branch with a pull request open is both, so each of
+  the three jobs ran twice, on two runners, to the same result. On the last
+  push of Step 3 the two browser jobs took 19.4 and 22.3 minutes.
+- **What changed.** A branch is now checked through its pull request, and
+  `main` when something lands on it (`.github/workflows/ci.yml`, one line
+  and a comment). A branch with no pull request is not checked until one
+  is opened. Each step so far has gone through a pull request.
+- **What it is worth.** About 20 minutes of a runner for each push, and one
+  result to read where there were two. The wait is no shorter, since the
+  two runs were side by side. Task 2 is for the wait.
+- **How it was checked.** It can only be seen on GitHub. The push that
+  carried it (`5dc329e`) started one run, for the pull request, with three
+  jobs. The push before it (`5da968a`) started two runs and six jobs.
+
+### The build checks the data file
+
+- **What was wrong.** The data file's rule is that the app shows a claim
+  only if the file holds it with a source. `validateJourney` holds the file
+  to that and to its other rules, and only the tests ran it. A preview is
+  deployed from a build, and a build does not run the tests. A file with a
+  claim that had lost its source would have built, and could have gone out.
+  Step 2's report listed this among its limits.
+- **What changed.** The build runs the same check before anything else and
+  builds nothing from a file that fails it (`tools/journeyCheck.ts`, a
+  plugin of fifty lines, used in `vite.config.ts`). It names the file and
+  prints a line for each problem, the lines the tests print. It runs for a
+  build only. While developing, the tests still say it.
+- **What a person sees**, here with one source key misspelt:
+
+  ```
+  [atlas:journey-check] [plugin atlas:journey-check] data/codeine.json breaks its own rules, so nothing is built from it:
+    - thesis.src: unknown source "no_such_source"
+  ```
+
+  The bundler's own trace follows, and the build ends with an error. The
+  folder of the last good build is left as it was, as after any failed
+  build.
+- **It checks a list of files.** Today the list holds `data/codeine.json`.
+  A second drug's file is added to it (`JOURNEY_FILES`) and is then held to
+  the same rules before anything is built.
+- **A file that is not JSON at all** stops the build a step sooner. The
+  build's settings load the rules' code, that code reads the file, and the
+  build ends naming the line. Task 3 changes how the app reads its data.
+  If the file then reaches the check, the check says "could not be
+  checked" and stops the build, which a unit test holds.
+- **Not covered.** What the pipeline checks against the crystal entry and
+  its coordinates (`pipeline/enzyme_closeup.py`) is not run by the build.
+  It needs the pinned downloads, and runs with the pipeline and its tests.
+
+### Checks
+
+- **277 Vitest** (271 before). Six new, on the build's check: the files as
+  they stand pass; a file that breaks a rule stops the build, with its name
+  and every problem; the files are read under the folder the build was
+  given; a file that cannot be read stops the build; every file in the list
+  is checked; and the build's settings use the check, for a build only.
+- **The built page is byte for byte what it was.** The 16 files of `dist/`
+  have the same SHA-256 before and after. So the 44 browser checks were not
+  run again here: they passed in Chrome 160 on these same files. GitHub
+  runs them on the push.
+- **Deliberate faults**: 12, all caught. Three were in the data file and
+  went through `npm run build`: a source key the file does not hold, a line
+  of the fork without its source, and the file cut off half-way. Nine were
+  in the check and in the build's settings, and the unit tests caught each:
+  the check left out of the build; run when serving and not when building;
+  problems that do not stop the build; problems printed while the build
+  goes on; a file that cannot be read passing; files read under the wrong
+  folder; only the first file checked; a message that names no problem;
+  and the body's parts read from the wrong file.
+
 # Step 3 report
 
 Drug Metabolism Atlas, Step 3 (the enzyme close-up, a zoom spike). Branch
