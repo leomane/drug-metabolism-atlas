@@ -3,6 +3,7 @@ import { Dynamic } from 'solid-js/web';
 import type { Backend, FrameStats, GlassScene, JourneyState, PartSummary } from './GlassScene';
 import { AGENT_LABEL, PACE_NOTE, journeySteps } from '../journey/steps';
 import type { WayDownProps } from '../waydown/WayDownView';
+import { WAY_DOWN, WAY_LEADS } from '../waydown/waydown';
 import AnatomyCredit from './AnatomyCredit';
 import ForkView from './ForkView';
 import { TOGGLE } from './sheetToggle';
@@ -12,6 +13,18 @@ const STEPS = journeySteps();
 const FORK = STEPS.find((candidate) => candidate.fork)!;
 /** What the way down reads in the address, and what is taken out of it when the reader goes back to the journey. */
 const WAY_DOWN_WORDS = ['descent', 'at', 'way'];
+/**
+ * The two buttons that lead down from the fork: the one in the figure, on the
+ * branch that makes morphine, and the one that stands over the journey's
+ * controls, where no scrolling can put it out of reach. The first of each
+ * list that can take the focus gets it when the reader comes back: the
+ * button they went down by, or failing that the other, or the button that
+ * opens the figure.
+ */
+const WAYS_IN = {
+  figure: ['.fork-way', '.journey-toggle', '.journey-way'],
+  beside: ['.journey-way', '.fork-way', '.journey-toggle'],
+} as const;
 /** Shown in place of the pace note when the browser asks for reduced motion. */
 const REDUCED_NOTE = 'Your browser asks for reduced motion, so nothing moves on its own. Each step shows where the dose ends up.';
 
@@ -124,6 +137,8 @@ export default function SceneView() {
   const [inside, setInside] = createSignal(params.has('descent'));
   /** Whether they got there from the fork, with the body on screen, and not by the address. */
   const [arriving, setArriving] = createSignal(false);
+  /** Which of the fork's two buttons led down. By the address it was neither, and the figure's stands for both. */
+  let cameBy: keyof typeof WAYS_IN = 'figure';
   /** The way down's view, once it has been fetched. */
   const [wayDown, setWayDown] = createSignal<Component<WayDownProps>>();
   /** The scene whose body is in: what the way down borrows. */
@@ -229,11 +244,12 @@ export default function SceneView() {
     return import('../waydown/WayDownView').then((module) => void setWayDown(() => module.default));
   }
 
-  /** Leave the journey at the fork for the way down to the enzyme. Nothing leaves the stage until the way down is there to take its place. */
-  function enter(): void {
+  /** Leave the journey at the fork for the way down to the enzyme, by one of its two buttons. Nothing leaves the stage until the way down is there to take its place. */
+  function enter(by: keyof typeof WAYS_IN): void {
     fetchWayDown().then(
       () => {
         if (inside()) return;
+        cameBy = by;
         closeList();
         // Nothing is selected on the way down, and nothing plays behind it.
         if (selected() !== null) scene?.select(null);
@@ -259,7 +275,7 @@ export default function SceneView() {
     }
     setAnnouncement(`Back on the journey. Step ${FORK.step} of ${STEPS.length}. ${FORK.title}. ${FORK.caption}`);
     // The focus goes back to the button that led down, or, where the figure it is in has been put away, to the button that opens the figure.
-    for (const back of ['.fork-way', '.journey-toggle']) {
+    for (const back of WAYS_IN[cameBy]) {
       const button = stage.querySelector<HTMLElement>(back);
       button?.focus();
       if (button && document.activeElement === button) break;
@@ -469,7 +485,7 @@ export default function SceneView() {
                 <Show when={current().partNote}>{(note) => <p class="journey-note">{note()}</p>}</Show>
                 <Show when={current().agentNote}>{(note) => <p class="journey-note">{note()}</p>}</Show>
                 <Show when={current().fork}>
-                  <ForkView onWayDown={enter} />
+                  <ForkView onWayDown={() => enter('figure')} />
                 </Show>
               </div>
               <p class="journey-sources">
@@ -482,6 +498,12 @@ export default function SceneView() {
                 </For>
               </p>
             </div>
+            <Show when={current().fork}>
+              {/* The way down again, where it cannot scroll out of reach: the figure's own button is far down a long figure. The stops the figure's button spells out are this one's description. */}
+              <button type="button" class="journey-way" title={WAY_LEADS} onClick={() => enter('beside')}>
+                {WAY_DOWN.title}
+              </button>
+            </Show>
             <div class="journey-controls">
               <button type="button" onClick={() => moveStep(-1)} disabled={current().step === STEPS[0].step}>
                 Back

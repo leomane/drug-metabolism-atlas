@@ -698,6 +698,28 @@ describe('the way down from the fork', () => {
     expect(root.querySelector('.fork-way')).toBeNull();
   });
 
+  it('is offered again over the journey’s controls, outside the words that scroll, and leaves Back, Play and Next as they were', async () => {
+    const root = await atTheFork();
+    const controls = () => [...root.querySelectorAll('.journey-controls > button')].map((button) => button.textContent?.trim());
+    const again = [...root.querySelectorAll<HTMLButtonElement>('.journey-way')];
+    expect(again).toHaveLength(1);
+    // The data file's words and no others: its name to read, and the stops it leads through as its description.
+    expect(again[0].textContent).toBe(CODEINE.way_down.title);
+    expect(again[0].title).toBe([liver.title, cell.title, membrane.title, closeup.title].join(' › '));
+    // It stands in the panel itself, between the words, which scroll, and the controls, which do not.
+    expect(again[0].parentElement).toBe(root.querySelector('.journey'));
+    expect(again[0].previousElementSibling).toBe(root.querySelector('.journey-body'));
+    expect(again[0].nextElementSibling).toBe(root.querySelector('.journey-controls'));
+    expect(controls()).toEqual(['Back', 'Play', 'Next']);
+    // The figure keeps its own, where the branch is.
+    expect(root.querySelectorAll('.fork-way')).toHaveLength(1);
+    // No other step has it, and the controls are the same three there.
+    expect(mountPocket).not.toHaveBeenCalled();
+    given.onJourney?.({ step: FORK.step - 1, playing: false, arrived: true, ended: false, reducedMotion: false });
+    expect(root.querySelector('.journey-way')).toBeNull();
+    expect(controls()).toEqual(['Back', 'Play', 'Next']);
+  });
+
   it('takes the journey’s place on the journey’s stage: the same body model stays, and the list and the step make way', async () => {
     const root = await atTheFork();
     const canvas = root.querySelector('.stage > .stage-canvas')!;
@@ -781,6 +803,29 @@ describe('the way down from the fork', () => {
     // The reader is told where they are, and the focus is on the button that led down.
     expect(text(root, '[aria-live]')).toBe(`Back on the journey. Step ${FORK.step} of ${CODEINE.route.length}. ${FORK.title}. ${FORK.caption}`);
     expect(document.activeElement).toBe(root.querySelector('.fork-way'));
+  });
+
+  it('goes down by either button, and comes back with the focus on the one that was pressed', async () => {
+    const root = await atTheFork('?way=cut');
+    const down = async (by: string) => {
+      root.querySelector<HTMLButtonElement>(by)!.click();
+      await inside(root);
+    };
+    await down('.journey-way');
+    // The same way down as by the figure's button: the journey is paused, and the camera travels in to the liver.
+    expect(stage(root).dataset.stop).toBe('liver');
+    expect(body.pauseJourney).toHaveBeenCalledTimes(1);
+    expect(looked()).toEqual(['liver', LIVER.x / FRAMING.liverFills, { within: root.querySelector('.way-picture'), ease: true }]);
+    expect(root.querySelector('.journey-way')).toBeNull();
+    key('Escape');
+    expect(document.activeElement).toBe(root.querySelector('.journey-way'));
+    // Each time, the one that was pressed that time.
+    await down('.fork-way');
+    key('Escape');
+    expect(document.activeElement).toBe(root.querySelector('.fork-way'));
+    await down('.journey-way');
+    root.querySelector<HTMLButtonElement>('.way-leave')!.click();
+    expect(document.activeElement).toBe(root.querySelector('.journey-way'));
   });
 
   it('comes back on Escape from any stop, and brings the body model back at once if it was not on screen', async () => {

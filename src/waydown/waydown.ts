@@ -93,6 +93,9 @@ export function wayDownOf(journey: Journey = CODEINE): WayDown {
 
 export const WAY_DOWN = wayDownOf();
 
+/** Where the way down leads, stop by stop, as each of the fork's two buttons says it. */
+export const WAY_LEADS = WAY_DOWN.stops.map((stop) => stop.title).join(' › ');
+
 /**
  * How the views are framed. None of this is a claim about the body: these
  * are choices about how much of the picture a thing takes, and they are the

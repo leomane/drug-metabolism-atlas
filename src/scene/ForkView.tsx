@@ -1,7 +1,7 @@
 import { createSignal, For, Show } from 'solid-js';
 import { CODEINE } from '../journey/journey';
 import { HATCH_NOTE, forkBands, heroChange, structureUrl } from '../journey/fork';
-import { WAY_DOWN } from '../waydown/waydown';
+import { WAY_DOWN, WAY_LEADS } from '../waydown/waydown';
 
 const BANDS = forkBands();
 const VARIATION = CODEINE.variation;
@@ -128,7 +128,7 @@ export default function ForkView(props: { onWayDown?: () => void }) {
                   {(go) => (
                     <button type="button" class="fork-way" onClick={() => go()()}>
                       <span class="fork-way-title">{WAY_DOWN.title}</span>
-                      <span class="fork-way-stops">{WAY_DOWN.stops.map((stop) => stop.title).join(' › ')}</span>
+                      <span class="fork-way-stops">{WAY_LEADS}</span>
                     </button>
                   )}
                 </Show>

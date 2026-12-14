@@ -30,6 +30,10 @@
  *   in to the liver and holds it in the way down's picture at the bar's
  *   scale. Escape, or the button over the picture, brings the journey back
  *   as it was, with the focus on the button that led down;
+ * - the same way down is offered a second time over the journey's controls,
+ *   in reach in every window however far the figure is scrolled, and
+ *   taking no room from Back, Play and Next. On a phone upright it is put
+ *   away with the figure, and comes back with it;
  * - the way down is fetched when the journey reaches the fork, and the
  *   molecule viewer when the reader goes down, and neither before;
  * - a window that changes shape while the camera is on its way in still
@@ -62,6 +66,8 @@ const OFF_CENTRE = 0.05;
 const TABLET = { name: 'a tablet upright', width: 768, height: 1024 };
 /** A phone upright, the same phone on its side, and the tablet. */
 const SHAPES = [PHONES[0], SIDEWAYS[0], TABLET];
+/** Every window the fork's second way in is held to: two wide windows, the tablet, each phone upright and each on its side. */
+const WINDOWS = [{ name: 'a desktop window', width: 1280, height: 720 }, { name: 'a short laptop window', width: 1366, height: 650 }, TABLET, ...PHONES, ...SIDEWAYS];
 /** The heme's edges after half a turn over the top may be this far from where half a turn sideways says, in pixels: the light falls on it from another side. */
 const HALF_TURN_PX = 12;
 /** How long a check that reads the body's picture more than once may take, where a runner draws it slowly. */
@@ -894,6 +900,11 @@ test('goes down from the fork in the journey’s own stage, and comes back to th
   await expect(way).toHaveCount(1);
   await expect(way).toContainText(WAY.title);
   for (const stop of WAY.stops) await expect(way).toContainText('title' in stop ? stop.title : CLOSEUP.title);
+  // The same way down is offered a second time over the controls, by its name, with the stops as its description.
+  const again = page.locator('.journey-way');
+  await expect(again).toHaveCount(1);
+  await expect(again).toHaveText(WAY.title);
+  await expect(again).toHaveAttribute('title', WAY.stops.map((stop) => ('title' in stop ? stop.title : CLOSEUP.title)).join(' › '));
 
   // The journey's picture at the fork, to come back to.
   const canvas = await box(model(page));
@@ -952,8 +963,8 @@ test('goes down from the fork in the journey’s own stage, and comes back to th
   await expect(page.locator('.parts')).toHaveCount(1);
   expect(new URL(page.url()).search, 'the address no longer asks for anything of the way down').toBe('');
 
-  // Down again with the mouse, and back from the liver by the button over the picture: the camera travels out as it travelled in.
-  await way.click();
+  // Down again with the mouse, by the button over the controls, and back from the liver by the button over the picture: the camera travels out as it travelled in.
+  await again.click();
   await expect(stage(page)).toHaveAttribute('data-stop', 'liver');
   await expect(model(page)).toHaveAttribute('data-view', 'held', SLOW);
   await viewsSince(page);
@@ -969,10 +980,115 @@ test('goes down from the fork in the journey’s own stage, and comes back to th
   expect(up[1].at - up[0].at, 'and takes its time').toBeGreaterThan(800);
   // The journey's picture is the one it was: the same canvas, with the liver where the fork had it.
   expect(await box(model(page))).toEqual(canvas);
-  const again = await steady(page, TEAL, 150);
-  expect(samePlace(home, again), `the journey’s picture before and after: ${JSON.stringify({ home, again })}`).toBe(true);
-  await expect(way).toBeFocused();
+  const back = await steady(page, TEAL, 150);
+  expect(samePlace(home, back), `the journey’s picture before and after: ${JSON.stringify({ home, back })}`).toBe(true);
+  // The focus is on the button that led down this time.
+  await expect(again).toBeFocused();
   await expect(page.locator('.stage')).toHaveAttribute('data-dose', 'arrived');
+  expect(errors).toEqual([]);
+});
+
+test('offers the way down again over the journey’s controls: in reach in every window however far the figure is scrolled, and taking no room from Back, Play and Next', async ({ page }) => {
+  test.setTimeout(LONG);
+  const { errors } = await openAtTheFork(page);
+  const before = JOURNEY.route[JOURNEY.route.indexOf(FORK) - 1];
+  const again = page.locator('.journey-way');
+  const [title, toggle] = [page.locator('.journey h2'), page.locator('.journey-toggle')];
+  const rail = (step: number) => page.locator(`.journey-rail [data-step="${step}"]`);
+  /**
+   * One look at the panel: its controls, the second way in, whether a press in the middle of that would land on it,
+   * and where the controls would be if it were not there.
+   */
+  const look = () =>
+    page.evaluate(() => {
+      const rect = (element: Element) => {
+        const { x, y, width, height } = element.getBoundingClientRect();
+        return { x, y, width, height };
+      };
+      const controls = () => Array.from(document.querySelectorAll('.journey-controls > button'), (button) => ({ says: button.textContent!.trim(), ...rect(button) }));
+      const way = document.querySelector<HTMLElement>('.journey-way');
+      const place = way && rect(way);
+      const seen = {
+        controls: controls(),
+        panel: rect(document.querySelector('.journey')!),
+        way: place,
+        reached: place !== null && document.elementFromPoint(place.x + place.width / 2, place.y + place.height / 2) === way,
+        fits: document.documentElement.scrollWidth <= document.documentElement.clientWidth && document.documentElement.scrollHeight <= document.documentElement.clientHeight,
+      };
+      if (way) way.style.display = 'none';
+      const bare = controls();
+      if (way) way.style.display = '';
+      return { ...seen, bare };
+    });
+  /** A row of buttons by what each says, where it starts and how wide it is: its height on the page left aside. */
+  const across = (row: { says: string; x: number; width: number }[]) => row.map(({ says, x, width }) => ({ says, x, width }));
+
+  /** The windows in which the fork's words do scroll, so that there was something to scroll the button away with. */
+  const scrolled: string[] = [];
+  /** The windows in which the figure can be put away. */
+  const folded: string[] = [];
+  for (const [index, shape] of WINDOWS.entries()) {
+    // The first window has motion allowed, so that Play is among the controls. The rest cut from step to step.
+    if (index === 1) await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.setViewportSize(shape);
+    await rail(before.step).click();
+    await expect(title).toHaveText(before.title);
+    await expect(again, `${shape.name}: the step before the fork does not offer it`).toHaveCount(0);
+    const without = await look();
+    expect(without.controls.map((button) => button.says), shape.name).toEqual(index === 0 ? ['Back', 'Play', 'Next'] : ['Back', 'Next']);
+    await rail(FORK.step).click();
+    await expect(title).toHaveText(FORK.title);
+    await expect(page.locator('.stage')).toHaveAttribute('data-dose', 'arrived', SLOW);
+
+    /** What has to be so of the button, wherever the words have been scrolled to and whether or not the sheet is open. */
+    const held = async (when: string) => {
+      const seen = await look();
+      const told = `${shape.name}, ${when}: ${JSON.stringify(seen)}`;
+      const way = seen.way!;
+      expect(way, told).not.toBeNull();
+      expect(way.height, `tall enough for a finger. ${told}`).toBeGreaterThanOrEqual(MIN_TARGET_PX);
+      expect(way.x >= seen.panel.x && way.x + way.width <= seen.panel.x + seen.panel.width, `inside the panel. ${told}`).toBe(true);
+      expect(way.y >= Math.max(0, seen.panel.y) && way.y + way.height <= seen.controls[0].y, `whole, on the screen, and over the controls. ${told}`).toBe(true);
+      expect(seen.reached, `nothing lies over it. ${told}`).toBe(true);
+      // It stands as far over the controls as they stand from one another, so that the four read as one group.
+      const [over, apart] = [seen.controls[0].y - (way.y + way.height), seen.controls[1].x - (seen.controls[0].x + seen.controls[0].width)];
+      expect(Math.abs(over - apart), `as far over the controls as they are apart: ${over} and ${apart}. ${told}`).toBeLessThan(1);
+      // The button takes its room from the words. The controls are where they would be without it, and as wide as on the
+      // step before. (How far down the page the step before had them is another matter where the panel is as tall as its
+      // words, as on the tablet.)
+      expect(seen.controls, `Back, Play and Next are where they would be without it. ${told}`).toEqual(seen.bare);
+      expect(across(seen.controls), `and as wide as the step before had them. ${told}`).toEqual(across(without.controls));
+      expect(seen.fits, `nothing scrolls but the step’s own words. ${told}`).toBe(true);
+      return way;
+    };
+    const first = await held('at the fork');
+    // Scroll the figure to its foot: the button in the figure goes where the figure goes, and this one stays.
+    const moved = await page.evaluate(() => {
+      const words = document.querySelector('.journey-body')!;
+      words.scrollTop = words.scrollHeight;
+      return words.scrollTop;
+    });
+    if (moved > 0) scrolled.push(shape.name);
+    expect(await held('with the words scrolled to their foot'), `${shape.name}: it has not moved`).toEqual(first);
+    // On a phone upright the figure can be put away, and the sheet closes to the height it has on every step. The button
+    // goes with the figure it repeats, so that the closed sheet has the room for the step's words that it had on the
+    // step before, with Back and Next where that step had them. Bringing the figure back brings the button back.
+    if (await toggle.isVisible()) {
+      await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+      await toggle.click();
+      await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+      await expect(again, `${shape.name}: put away with the figure`).toBeHidden();
+      const closed = await look();
+      expect(closed.panel, `${shape.name}: the closed sheet is the size the step before had it`).toEqual(without.panel);
+      expect(closed.controls, `${shape.name}: with Back and Next where the step before had them`).toEqual(without.controls);
+      await toggle.click();
+      await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+      await held('with the figure brought back');
+      folded.push(shape.name);
+    }
+  }
+  expect(scrolled, 'the fork’s words scroll in every one of these windows, which is what the second button is for').toEqual(WINDOWS.map((shape) => shape.name));
+  expect(folded, 'the figure can be put away on each phone upright, and nowhere else').toEqual(PHONES.map((phone) => phone.name));
   expect(errors).toEqual([]);
 });
 
