@@ -1,7 +1,11 @@
 name: CI
 
 on:
+  # A branch is checked through its pull request, and main when something lands on it.
+  # With every push listed here as well, a push to a branch with a pull request open
+  # ran each job twice: about 40 minutes of browser checks where 20 would do.
   push:
+    branches: [main]
   pull_request:
 
 permissions:
@@ -32,7 +36,12 @@ jobs:
   e2e:
     name: Budget check (Playwright)
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    # A guard against a hang, not a budget. A runner draws in software, and runners differ:
+    # the two runs of one push took 13.7 and 23.2 minutes over the 44 checks Step 3 has,
+    # every check up to twice as long on the slower runner and none stalled. At 15 this
+    # limit once cut off two runs that were passing, and at 30 it was six minutes from
+    # doing so again.
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -41,8 +50,8 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npx playwright install --with-deps chromium
-      # Builds the app, serves it with vite preview, and checks the first-visit budget
-      # and the journey (e2e/journey.spec.ts) in a real browser.
+      # Builds the app, serves it with vite preview, and checks the first-visit budget,
+      # the journey, the close-up and the way down (e2e/*.spec.ts) in a real browser.
       - run: npm run e2e
 
   pipeline:

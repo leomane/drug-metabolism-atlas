@@ -1,7 +1,8 @@
 /**
  * Checks a drug journey file against the rule it states: every claim the app
  * shows carries a source. Returns one line per problem; an empty list means
- * the file is fit to show. Used by the tests only.
+ * the file is fit to show. The tests run it, and so does the build
+ * (tools/journeyCheck.ts), so a file with a problem cannot be deployed.
  */
 
 import { shareRange, type Journey } from './journey';
@@ -105,6 +106,32 @@ export function validateJourney(journey: Journey, partIds: readonly string[]): s
     if (!fork[line] || !fork[`${line}_src`]?.length) problems.push(`fork.${line}: needs its words and a source for them`);
   }
 
+  // The enzyme close-up: its two lines of prose are claims, and when the drug in the crystal is
+  // not the journey's own, the line that says so must be shown and must name them both.
+  const closeup = journey.enzyme_closeup;
+  for (const line of ['honesty_label', 'caption'] as const) {
+    if (!closeup[line] || !closeup[`${line}_src`]?.length) problems.push(`enzyme_closeup.${line}: needs its words and a source for them`);
+  }
+  if (!closeup.ligand_is_the_drug_in_this_journey) {
+    if (!closeup.honesty_label_required_in_ui) problems.push('enzyme_closeup: the pocket holds another drug, so its label must be required on screen');
+    const label = closeup.honesty_label.toLowerCase();
+    if (![closeup.ligand, journey.drug.name].every((name) => label.includes(name.toLowerCase()))) {
+      problems.push('enzyme_closeup.honesty_label: must name the drug in the pocket and the drug of the journey');
+    }
+  }
+  // The picture's files are the atlas's own, and every molecule in the picture has a name to wear.
+  for (const file of ['structure', 'scene'] as const) {
+    if (!/^\/structures\/[\w.-]+$/.test(closeup[file].url)) problems.push(`enzyme_closeup.${file}.url: not a file in /structures/`);
+  }
+  if (!closeup.scene.heme_label || closeup.ligands.length === 0 || closeup.ligands.some((ligand) => !ligand.label || !ligand.paired_with)) {
+    problems.push('enzyme_closeup: every molecule drawn needs a label');
+  }
+  if (new Set(closeup.ligands.map((ligand) => ligand.label)).size !== closeup.ligands.length) {
+    problems.push('enzyme_closeup.ligands: two molecules share a label');
+  }
+
+  checkWayDown(journey, partIds, problems);
+
   // The fork: every share sourced, one honest remainder with no number, and the numbers leave room for it.
   const remainders = fork.branches.filter((branch) => branch.display === 'grey_unaccounted');
   if (remainders.length !== 1 || remainders[0].share_pct !== null) {
@@ -130,4 +157,62 @@ export function validateJourney(journey: Journey, partIds: readonly string[]): s
   if (low >= 100) problems.push('fork: sourced shares leave nothing unaccounted, so drop the grey branch');
 
   return problems;
+}
+
+/**
+ * The way down: it leaves from the fork's own organ, follows the branch that
+ * matters and ends in the enzyme the close-up shows. Its two drawings say
+ * what in them is to scale, and the figures in its words are the figures the
+ * drawings are made to.
+ */
+function checkWayDown(journey: Journey, partIds: readonly string[], problems: string[]): void {
+  const { route, fork, enzyme_closeup: closeup, way_down: way } = journey;
+  if (way.stops.map((stop) => stop.id).join() !== 'liver,cell,membrane,pocket') {
+    // Everything below reads each stop by its place, so there is nothing more to check.
+    problems.push('way_down: needs its four stops in order: liver, cell, membrane, pocket');
+    return;
+  }
+  const [liver, cell, membrane, pocket] = way.stops;
+  if (!route.some((step) => step.fork && step.id === way.from_step) || liver.part !== fork.organ) {
+    problems.push(`way_down: must leave from the fork step, looking at the ${fork.organ}`);
+  }
+  const branch = fork.branches.find((candidate) => candidate.id === way.from_branch);
+  if (branch?.display !== 'highlight' || branch.enzyme !== closeup.enzyme) {
+    problems.push('way_down: must follow the highlighted branch, down to the enzyme the close-up shows');
+  }
+  if (!partIds.includes(liver.part)) problems.push(`way_down.liver: "${liver.part}" is not a hero-body part`);
+  if (pocket.title_from !== 'enzyme_closeup' || pocket.picture !== 'crystal_structure') {
+    problems.push('way_down.pocket: the last stop is the enzyme close-up and takes its words from it');
+  }
+  for (const stop of [liver, cell, membrane]) {
+    if (!stop.title || !stop.caption || !stop.caption_src?.length) problems.push(`way_down.${stop.id}: needs a title, a caption and a source for it`);
+  }
+  for (const stop of way.stops) {
+    if (!stop.picture_label) problems.push(`way_down.${stop.id}: must say what kind of picture it is`);
+  }
+  // A drawing is not a measurement, so each says on screen what in it is to scale, and names what it draws.
+  for (const stop of [cell, membrane]) {
+    if (stop.picture !== 'drawing' || !stop.to_scale || !stop.to_scale_src?.length) {
+      problems.push(`way_down.${stop.id}: a drawing must say what in it is to scale, with a source`);
+    }
+    if (Object.values(stop.labels).some((label) => !label) || !stop.labels_src?.length) problems.push(`way_down.${stop.id}: every name in the drawing needs its words and a source`);
+  }
+  // The figures in the words are the figures the drawings are made to.
+  const [narrow, wide] = cell.width_um;
+  if (!(narrow > 0 && narrow <= cell.drawn_width_um && cell.drawn_width_um <= wide)) {
+    problems.push('way_down.cell: the width it is drawn to must lie in the range its source gives');
+  }
+  if (!cell.caption.includes(`${narrow} to ${wide} µm`)) problems.push('way_down.cell.caption: must give the range of widths the file holds');
+  if (!cell.to_scale.includes(`${cell.drawn_width_um} µm`)) problems.push('way_down.cell.to_scale: must give the width the drawing uses');
+  if (membrane.enzyme_widest_nm !== Math.round(membrane.enzyme_widest_angstrom) / 10) {
+    problems.push('way_down.membrane: the enzyme\'s width in nanometres is not its width in ångströms');
+  }
+  for (const figure of [membrane.bilayer_nm, membrane.enzyme_widest_nm]) {
+    if (!(figure > 0) || !membrane.caption.includes(`about ${Math.round(figure)} nm`)) {
+      problems.push(`way_down.membrane.caption: must give ${figure} nm, rounded, as the file holds it`);
+    }
+  }
+  // Each stop is smaller than the one before, or it is not a way down.
+  const sizes = [cell.drawn_width_um * 1e-6, membrane.enzyme_widest_nm * 1e-9, membrane.bilayer_nm * 1e-9];
+  if (sizes.some((size, index) => index > 0 && !(size < sizes[index - 1]))) problems.push('way_down: each stop must be smaller than the last');
 }

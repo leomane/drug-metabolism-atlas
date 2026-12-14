@@ -29,7 +29,7 @@
 import { readFileSync } from 'node:fs';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import type { RouteStep } from '../src/journey/journey';
-import { collectErrors, openApp } from './helpers';
+import { MIN_TARGET_PX, PHONES, type Point, SIDEWAYS, box, collectErrors, creditWords, openApp, pageFits, touchScreen } from './helpers';
 
 const ROUTE = (
   JSON.parse(readFileSync(new URL('../data/codeine.json', import.meta.url), 'utf8')) as { route: RouteStep[] }
@@ -45,8 +45,6 @@ function readingSeconds(step: RouteStep): number {
   const words = [step.title, step.caption, step.part_note, step.agent_note].filter(Boolean).join(' ').split(/\s+/).length;
   return words / WORDS_PER_SECOND;
 }
-/** The smallest pointer target WCAG 2.2 accepts, in CSS pixels (2.5.8). */
-const MIN_TARGET_PX = 24;
 /** --coral, --teal and --ink in src/index.css, as a browser reports them. */
 const CORAL = 'rgb(255, 122, 107)';
 const TEAL = 'rgb(45, 212, 191)';
@@ -123,14 +121,6 @@ const cueIsFull = (page: Page) => expect.poll(async () => (await cue(page)).fill
 
 const onStep = (current: Locator, step: number, options?: { timeout: number }) =>
   expect(current).toHaveAttribute('data-step', String(step), options);
-
-const box = async (locator: Locator) => (await locator.boundingBox())!;
-/** Whether the page fits the screen both ways, so that nothing scrolls but the step's own words. */
-const pageFits = (page: Page) =>
-  page.evaluate(() => {
-    const root = document.documentElement;
-    return root.scrollWidth <= root.clientWidth && root.scrollHeight <= root.clientHeight;
-  });
 
 /** How many frames the page has drawn since it opened, as openJourney's script counts them. */
 const framesDrawn = (page: Page) => page.evaluate(() => (window as unknown as { __frames: { drawn: number } }).__frames.drawn);
@@ -352,31 +342,8 @@ test('moves nothing by itself under reduced motion', async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
-/**
- * A phone held upright, as its browser shows the page: the address bar and the toolbar take the rest.
- * `model` is the least share of the screen's height the model keeps. The narrowest phone gives up a
- * little of it, because its captions wrap onto more lines and the sheet is a line taller for them.
- */
-const PHONES = [
-  { name: 'an iPhone', width: 390, height: 664, model: 0.5 },
-  { name: 'a small Android phone', width: 360, height: 640, model: 0.5 },
-  { name: 'the narrowest phone', width: 320, height: 568, model: 0.45 },
-];
 const [IPHONE, , NARROWEST] = PHONES;
-/** A phone on its side: too short to stack the model and the step, so they stand side by side. */
-const SIDEWAYS = [
-  { name: 'a phone', width: 844, height: 390 },
-  { name: 'a small phone', width: 568, height: 320 },
-];
 const NOTED = ROUTE.find((step) => !step.fork && (step.part_note || step.agent_note))!;
-/** Where the credit's words are drawn: the text itself, which may be narrower than its box or run out of it. */
-const creditWords = (page: Page) =>
-  page.evaluate(() => {
-    const words = document.createRange();
-    words.selectNodeContents(document.querySelector('.stage-credit')!);
-    const { left, top, right, bottom } = words.getBoundingClientRect();
-    return { left, top, right, bottom, height: bottom - top };
-  });
 
 for (const phone of PHONES) {
   test(`on ${phone.name}, keeps the model clear of the sheet at every step`, async ({ page }) => {
@@ -497,7 +464,10 @@ test('on a phone, puts the notes and the figure one tap away, and gives the scre
   await toggle.click();
   await expect(page.locator('.fork-bar')).toBeHidden();
   await expect(toggle).toHaveText('Figure');
-  expect((await box(sheet)).height).toBeCloseTo(closed.height, 0);
+  // The fork's words are the longest of any step, so its closed sheet is a line taller than the others, and no more.
+  // (That they are then read whole is held in descent.spec.ts, on three phones.)
+  const taller = (await box(sheet)).height - closed.height;
+  expect(taller >= 0 && taller <= 16, `the sheet is closed again, at most a line taller than on another step: ${taller} px`).toBe(true);
   await expect.poll(async () => (await colours(page)).cool, { ...SLOW, message: 'the liver, lit, above the sheet' }).toBeGreaterThan(150);
 
   expect(errors).toEqual([]);
@@ -710,11 +680,7 @@ test.describe('with a finger', () => {
     const errors = await openJourney(page);
     const { current, next } = panel(page);
     const stage = page.locator('.stage');
-    const cdp = await page.context().newCDPSession(page);
-    type Point = [x: number, y: number];
-    /** Put fingers down, move them, or (with no points) lift them. */
-    const fingers = (type: 'touchStart' | 'touchMove' | 'touchEnd', points: Point[]) =>
-      cdp.send('Input.dispatchTouchEvent', { type, touchPoints: points.map(([x, y], id) => ({ x, y, id })) });
+    const fingers = await touchScreen(page);
 
     // The page behaves as an app under a finger: a second tap does not zoom it, a pull at its edge
     // does not drag it or reload it, and on the model every gesture belongs to the scene.
@@ -815,7 +781,8 @@ async function colours(page: Page): Promise<Colours> {
   return page.evaluate(async (base64) => {
     const blob = await (await fetch(`data:image/png;base64,${base64}`)).blob();
     const bitmap = await createImageBitmap(blob);
-    const context = new OffscreenCanvas(bitmap.width, bitmap.height).getContext('2d')!;
+    // A canvas kept in memory: see painted() in the helpers.
+    const context = new OffscreenCanvas(bitmap.width, bitmap.height).getContext('2d', { willReadFrequently: true })!;
     context.drawImage(bitmap, 0, 0);
     const { data, width, height } = context.getImageData(0, 0, bitmap.width, bitmap.height);
     const count = { coralAtHead: 0, cool: 0, line: 0 };

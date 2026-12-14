@@ -13,6 +13,11 @@ const target = process.env.ATLAS_URL;
 export default defineConfig({
   testDir: 'e2e',
   timeout: 120_000,
+  // No wait here is a claim about speed. Drawn in software, the browser can go ten seconds without showing a frame
+  // (measured at the start of a page that follows the heavy checks, in the Chrome GitHub's runners use), and anything
+  // a check waits for can be that late. So a wait lasts this long before it fails, where Playwright's own limit is five
+  // seconds. A wait on a picture being drawn asks for longer still, by name, in the checks.
+  expect: { timeout: 30_000 },
   // One at a time: the scene is drawn in software, and two pages sharing the
   // processor would make the first-frame time and the journey's pace mean less.
   workers: 1,

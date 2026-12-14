@@ -1,0 +1,382 @@
+{
+  "root": {
+    "kind": "root",
+    "children": [
+      {
+        "kind": "canvas",
+        "params": {
+          "background_color": "#0b0f14"
+        }
+      },
+      {
+        "kind": "camera",
+        "params": {
+          "target": [
+            8.246,
+            22.962,
+            -6.935
+          ],
+          "position": [
+            33.455,
+            41.404,
+            -11.47
+          ],
+          "up": [
+            -0.264,
+            0.125,
+            -0.956
+          ]
+        }
+      },
+      {
+        "kind": "download",
+        "params": {
+          "url": "cyp2d6-3tbg.cif"
+        },
+        "children": [
+          {
+            "kind": "parse",
+            "params": {
+              "format": "mmcif"
+            },
+            "children": [
+              {
+                "kind": "structure",
+                "params": {
+                  "type": "model"
+                },
+                "children": [
+                  {
+                    "kind": "component",
+                    "params": {
+                      "selector": "protein"
+                    },
+                    "children": [
+                      {
+                        "kind": "representation",
+                        "params": {
+                          "type": "cartoon"
+                        },
+                        "children": [
+                          {
+                            "kind": "color",
+                            "params": {
+                              "color": "#f5c451"
+                            }
+                          },
+                          {
+                            "kind": "opacity",
+                            "params": {
+                              "opacity": 0.2
+                            }
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "component",
+                    "params": {
+                      "selector": {
+                        "auth_asym_id": "A",
+                        "auth_seq_id": 800,
+                        "label_comp_id": "HEM"
+                      }
+                    },
+                    "children": [
+                      {
+                        "kind": "representation",
+                        "params": {
+                          "type": "ball_and_stick"
+                        },
+                        "children": [
+                          {
+                            "kind": "color",
+                            "params": {
+                              "color": "#2dd4bf"
+                            }
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "component",
+                    "params": {
+                      "selector": {
+                        "auth_asym_id": "A",
+                        "auth_seq_id": 1,
+                        "label_comp_id": "RTZ"
+                      }
+                    },
+                    "children": [
+                      {
+                        "kind": "representation",
+                        "params": {
+                          "type": "ball_and_stick"
+                        },
+                        "children": [
+                          {
+                            "kind": "color",
+                            "params": {
+                              "color": "#b8a6ff"
+                            }
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "component",
+                    "params": {
+                      "selector": {
+                        "auth_asym_id": "A",
+                        "auth_seq_id": 2,
+                        "label_comp_id": "RTZ"
+                      }
+                    },
+                    "children": [
+                      {
+                        "kind": "representation",
+                        "params": {
+                          "type": "ball_and_stick"
+                        },
+                        "children": [
+                          {
+                            "kind": "color",
+                            "params": {
+                              "color": "#b8a6ff"
+                            }
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "component",
+                    "params": {
+                      "selector": {
+                        "auth_asym_id": "A",
+                        "auth_seq_id": 301,
+                        "label_comp_id": "ASP"
+                      }
+                    },
+                    "children": [
+                      {
+                        "kind": "representation",
+                        "params": {
+                          "type": "ball_and_stick"
+                        },
+                        "children": [
+                          {
+                            "kind": "color",
+                            "params": {
+                              "color": "#e8ecf1"
+                            }
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "component",
+                    "params": {
+                      "selector": {
+                        "auth_asym_id": "A",
+                        "auth_seq_id": 222,
+                        "label_comp_id": "GLU"
+                      }
+                    },
+                    "children": [
+                      {
+                        "kind": "representation",
+                        "params": {
+                          "type": "ball_and_stick"
+                        },
+                        "children": [
+                          {
+                            "kind": "color",
+                            "params": {
+                              "color": "#e8ecf1"
+                            }
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "primitives",
+                    "params": {
+                      "color": "#e8ecf1"
+                    },
+                    "children": [
+                      {
+                        "kind": "primitive",
+                        "params": {
+                          "kind": "tube",
+                          "start": {
+                            "auth_asym_id": "A",
+                            "auth_seq_id": 1,
+                            "label_comp_id": "RTZ",
+                            "label_atom_id": "SAX"
+                          },
+                          "end": {
+                            "auth_asym_id": "A",
+                            "auth_seq_id": 800,
+                            "label_comp_id": "HEM",
+                            "label_atom_id": "FE"
+                          },
+                          "radius": 0.06,
+                          "dash_length": 0.35
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "primitives",
+                    "params": {
+                      "label_attachment": "middle-left"
+                    },
+                    "children": [
+                      {
+                        "kind": "primitive",
+                        "params": {
+                          "kind": "label",
+                          "position": [
+                            4.848,
+                            26.344,
+                            -1.899
+                          ],
+                          "text": "13.8 Å",
+                          "label_size": 1.6,
+                          "label_color": "#e8ecf1"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "primitives",
+                    "params": {
+                      "label_attachment": "top-center"
+                    },
+                    "children": [
+                      {
+                        "kind": "primitive",
+                        "params": {
+                          "kind": "label",
+                          "position": [
+                            12.5,
+                            28.261,
+                            4.087
+                          ],
+                          "text": "Heme",
+                          "label_size": 2.0,
+                          "label_color": "#2dd4bf"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "primitives",
+                    "params": {
+                      "label_attachment": "bottom-center"
+                    },
+                    "children": [
+                      {
+                        "kind": "primitive",
+                        "params": {
+                          "kind": "label",
+                          "position": [
+                            6.164,
+                            28.924,
+                            -9.438
+                          ],
+                          "text": "Thioridazine",
+                          "label_size": 2.0,
+                          "label_color": "#b8a6ff"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "primitives",
+                    "params": {
+                      "label_attachment": "top-center"
+                    },
+                    "children": [
+                      {
+                        "kind": "primitive",
+                        "params": {
+                          "kind": "label",
+                          "position": [
+                            13.152,
+                            17.416,
+                            -5.226
+                          ],
+                          "text": "Second thioridazine",
+                          "label_size": 2.0,
+                          "label_color": "#b8a6ff"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "primitives",
+                    "params": {
+                      "label_attachment": "top-center"
+                    },
+                    "children": [
+                      {
+                        "kind": "primitive",
+                        "params": {
+                          "kind": "label",
+                          "position": [
+                            4.511,
+                            31.761,
+                            0.093
+                          ],
+                          "text": "Asp-301",
+                          "label_size": 1.6,
+                          "label_color": "#e8ecf1"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "primitives",
+                    "params": {
+                      "label_attachment": "bottom-center"
+                    },
+                    "children": [
+                      {
+                        "kind": "primitive",
+                        "params": {
+                          "kind": "label",
+                          "position": [
+                            12.25,
+                            22.03,
+                            -19.841
+                          ],
+                          "text": "Glu-222",
+                          "label_size": 1.6,
+                          "label_color": "#e8ecf1"
+                        }
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "metadata": {
+    "title": "CYP2D6 with thioridazine (PDB 3TBG, chain A)",
+    "description": "The drug in this pocket is thioridazine, an antipsychotic that CYP2D6 also metabolises. The Protein Data Bank holds no structure of codeine in CYP2D6. Thioridazine sits in the active site, held by its charged nitrogen, which pairs with aspartate 301 of the enzyme. The sulfur that CYP2D6 oxidises is turned away from the heme iron, about 14 Å from it: this crystal shows how the enzyme holds a drug, not the moment it changes one. A second thioridazine sits in the channel that leads into the pocket.",
+    "description_format": "plaintext",
+    "version": "1",
+    "timestamp": "2026-12-12T00:00:00Z"
+  }
+}

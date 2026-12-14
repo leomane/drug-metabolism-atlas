@@ -31,3 +31,35 @@ What we changed, from ChEBI's own depictions:
   - The drawings are made with RDKit (BSD-3-Clause), not with ChEBI's images.
 
 Nothing in this folder is a reproduction of a ChEBI image.
+
+The enzyme structure
+--------------------
+
+cyp2d6-3tbg.cif is not a drawing and is not CC BY 4.0. It is part of Protein
+Data Bank entry 3TBG, and PDB data are CC0 1.0, in the public domain:
+https://creativecommons.org/publicdomain/zero/1.0/
+https://www.wwpdb.org/about/usage-policies
+
+  Entry   3TBG, Human cytochrome P450 2D6 with two thioridazines bound in
+          active site. Wang A, Stout CD, Johnson EF.
+          https://doi.org/10.2210/pdb3tbg/pdb
+  Paper   Wang A, Stout CD, Zhang Q, Johnson EF. J Biol Chem 290:5092-5104
+          (2015). https://doi.org/10.1074/jbc.M114.627661
+
+CC0 asks for no credit. The atlas gives it all the same, here and on screen.
+
+What we changed: pipeline/enzyme_closeup.py keeps one of the entry's four
+copies of the enzyme (chain A), with its heme and the two thioridazine
+molecules bound to it. It leaves out the other three copies, the glycerol,
+phosphate and zinc that the crystal was grown with, and the waters. Every
+atom line kept is a line of the entry, unchanged: nothing is moved, renamed
+or added. The entry is read from RCSB's snapshot of the archive of 1 January
+2026 and pinned by its SHA-256 in data/codeine.json. We claim no rights in
+the file.
+
+cyp2d6-3tbg.mvsj is the atlas's own work and, like the drawings, is CC BY
+4.0. It is a MolViewSpec scene, written by the same script, that says how the
+structure is drawn: which atoms to show, their colours, where the camera
+stands, and where each name and the one measured distance are placed. It
+holds none of the entry's atoms, and it repeats the sentence that says which
+drug is in the pocket.

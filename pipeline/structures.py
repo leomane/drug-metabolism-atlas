@@ -61,7 +61,7 @@ RDLogger.DisableLog("rdApp.*")
 
 def load() -> dict[str, Any]:
     """The drug file's molecules and the one reaction it calls the hero."""
-    drug = json.loads(DRUG.read_text())
+    drug = json.loads(DRUG.read_text(encoding="utf-8"))
     heroes = [reaction for reaction in drug["reactions"] if reaction.get("is_hero_reaction")]
     if len(heroes) != 1:
         raise SystemExit(f"{DRUG.name}: needs exactly one hero reaction to draw, not {len(heroes)}")

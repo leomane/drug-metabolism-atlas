@@ -1,3 +1,1766 @@
+# Before Step 4 (in progress)
+
+Drug Metabolism Atlas, between Step 3 and Step 4. Branch
+`claude/project-thread-moqpn3`, from 14 December 2026.
+
+The retro after Step 3, a tab of the plan document
+(<https://claude.ai/artifact/TYTXweXVXeN8hkYXEuxAo5#6d26661d-dabc>), lists
+five changes to make before Step 4 adds a second source of data: four to the
+code and one to how a preview is looked at. Tony said "continue" on 14
+December, after the retro went up. That was read as his word to start on
+them and as his word for nothing else. The deploy of the page as decided
+waited for his own word, which came the same afternoon, and the merge of
+Step 3 still waits for it. The changes are made a task at a time, stopping
+after each.
+
+| Task | What | State |
+| --- | --- | --- |
+| 1 | GitHub runs the checks once for each push, and the build checks the data file | Done, below |
+| 2 | The browser suite in under ten minutes | Not started |
+| 3 | The views are handed a journey, so that a second drug can be shown | Not started |
+
+The fifth change, timing every preview on a real graphics card and on a
+phone, is a habit and not code. Its ruler exists (`npm run frames`).
+
+These commits sit on Step 3's branch, so they are part of its pull request
+until that is merged.
+
+## Task 1: how the checks run
+
+### GitHub runs the checks once for each push
+
+- **What was wrong.** The workflow ran on every push and on every pull
+  request. A push to a branch with a pull request open is both, so each of
+  the three jobs ran twice, on two runners, to the same result. On the last
+  push of Step 3 the two browser jobs took 19.4 and 22.3 minutes.
+- **What changed.** A branch is now checked through its pull request, and
+  `main` when something lands on it (`.github/workflows/ci.yml`, one line
+  and a comment). A branch with no pull request is not checked until one
+  is opened. Each step so far has gone through a pull request.
+- **What it is worth.** About 20 minutes of a runner for each push, and one
+  result to read where there were two. The wait is no shorter, since the
+  two runs were side by side. Task 2 is for the wait.
+- **How it was checked.** It can only be seen on GitHub. The push that
+  carried it (`5dc329e`) started one run, for the pull request, with three
+  jobs. The push before it (`5da968a`) started two runs and six jobs.
+
+### The build checks the data file
+
+- **What was wrong.** The data file's rule is that the app shows a claim
+  only if the file holds it with a source. `validateJourney` holds the file
+  to that and to its other rules, and only the tests ran it. A preview is
+  deployed from a build, and a build does not run the tests. A file with a
+  claim that had lost its source would have built, and could have gone out.
+  Step 2's report listed this among its limits.
+- **What changed.** The build runs the same check before anything else and
+  builds nothing from a file that fails it (`tools/journeyCheck.ts`, a
+  plugin of fifty lines, used in `vite.config.ts`). It names the file and
+  prints a line for each problem, the lines the tests print. It runs for a
+  build only. While developing, the tests still say it.
+- **What a person sees**, here with one source key misspelt:
+
+  ```
+  [atlas:journey-check] [plugin atlas:journey-check] data/codeine.json breaks its own rules, so nothing is built from it:
+    - thesis.src: unknown source "no_such_source"
+  ```
+
+  The bundler's own trace follows, and the build ends with an error. The
+  folder of the last good build is left as it was, as after any failed
+  build.
+- **It checks a list of files.** Today the list holds `data/codeine.json`.
+  A second drug's file is added to it (`JOURNEY_FILES`) and is then held to
+  the same rules before anything is built.
+- **A file that is not JSON at all** stops the build a step sooner. The
+  build's settings load the rules' code, that code reads the file, and the
+  build ends naming the line. Task 3 changes how the app reads its data.
+  If the file then reaches the check, the check says "could not be
+  checked" and stops the build, which a unit test holds.
+- **Not covered.** What the pipeline checks against the crystal entry and
+  its coordinates (`pipeline/enzyme_closeup.py`) is not run by the build.
+  It needs the pinned downloads, and runs with the pipeline and its tests.
+
+### Checks
+
+- **277 Vitest** (271 before). Six new, on the build's check: the files as
+  they stand pass; a file that breaks a rule stops the build, with its name
+  and every problem; the files are read under the folder the build was
+  given; a file that cannot be read stops the build; every file in the list
+  is checked; and the build's settings use the check, for a build only.
+- **The built page is byte for byte what it was.** The 16 files of `dist/`
+  have the same SHA-256 before and after. So the 44 browser checks were not
+  run again here: they passed in Chrome 160 on these same files. GitHub
+  runs them on the push.
+- **Deliberate faults**: 12, all caught. Three were in the data file and
+  went through `npm run build`: a source key the file does not hold, a line
+  of the fork without its source, and the file cut off half-way. Nine were
+  in the check and in the build's settings, and the unit tests caught each:
+  the check left out of the build; run when serving and not when building;
+  problems that do not stop the build; problems printed while the build
+  goes on; a file that cannot be read passing; files read under the wrong
+  folder; only the first file checked; a message that names no problem;
+  and the body's parts read from the wrong file.
+
+# Step 3 report
+
+Drug Metabolism Atlas, Step 3 (the enzyme close-up, a zoom spike). Branch
+`claude/project-thread-moqpn3`, from 12 December 2026.
+
+Step 3 answers one question from the build plan: when the view goes from the
+liver down to the pocket of CYP2D6, is a matched crossfade worth keeping, or
+is a clean cut better? It is built in five tasks, stopping after each for
+Tony's word.
+
+**The answer, 14 December 2026: the crossfade is kept.** Tony chose it with
+a preview of both ways to hand and both timed on his PC's graphics card. The
+clean cut is taken out of the page, and stays only where the browser asks
+for reduced motion. The record is under Task 5, "The decision: the crossfade
+is kept".
+
+| Task | What | State |
+| --- | --- | --- |
+| 1 | The facts and the structure file | Done, below |
+| 2 | The pocket alone in Mol\*, loaded only when asked for, with its download size and a phone check | Done, below |
+| 3 | The way down: liver, hepatocyte, ER membrane, pocket, with a scale readout; crossfade and clean cut both built | Done, below |
+| 4 | Wired into the journey at the morphine branch, with captions, keyboard, screen reader and browser checks | Done, below |
+| 5 | The decision, the report, the tidy, a preview on Tony's word, then the retro before Gate A | Done, below: a second way in at the fork, a preview, its frames timed on a real graphics card, the one fault that showed, the decision, the tidy and the retro. The page as decided went to the preview on 14 December and was timed there |
+
+## Task 1: the facts and the structure file
+
+Nothing on screen has changed. This task settled what the close-up may say
+and made the file it will load.
+
+### What the check found
+
+`data/codeine.json` had carried a draft `enzyme_closeup` block since Step 0,
+written before anyone opened the crystal entry. Before Step 3 shows any of
+it, every statement in it was read again against PDB entry 3TBG's own file
+and its paper (Fable 5.2, 12 December). Three were wrong.
+
+| The draft said | What the entry and the paper say |
+| --- | --- |
+| The entry is "Human cytochrome P450 2D6 with thioridazine", and the close-up should "show one thioridazine". | The entry's title is "Human cytochrome P450 2D6 with two thioridazines bound in active site". Every one of its four chains holds two: one in the active site and one in the antechamber of the channel that leads to it. Showing one would hide half of what the crystal found. |
+| "Even here the sites of metabolism sit about 7 angstroms from the heme iron." | That sentence in Wang 2015 describes the other, closed crystal form (PDB 4WNW). In 3TBG the paper says the drug's ring system is rotated away from the iron, and the coordinates agree: the sulfur CYP2D6 oxidises is 13.8 Å from the iron (13.7 to 13.9 across the four chains). |
+| 3TBG is "the only true substrate complex among the published set". | The PDB holds 14 CYP2D6 entries, not six. Thioridazine is also the ligand of 4WNW and of 6CSB (a mutant enzyme), and four entries hold compounds this check did not classify. What is true: 3TBG has the highest resolution of the 14, and its ligand is a drug the enzyme metabolises. |
+
+The first mattered most, and it changes the plan's own wording ("showing one
+chain with one thioridazine"). **The close-up now keeps both molecules and
+says so.** Tony was told on 12 December and can still choose otherwise: the
+viewer can hide the second molecule, but the caption would then have to say
+that it has.
+
+### What the close-up may now say
+
+All of it is in `data/codeine.json` under `enzyme_closeup`, each line with
+its sources.
+
+- **The label that must be on screen:** "The drug in this pocket is
+  thioridazine, an antipsychotic that CYP2D6 also metabolises. The Protein
+  Data Bank holds no structure of codeine in CYP2D6."
+- **The caption:** "Thioridazine sits in the active site, held by its charged
+  nitrogen, which pairs with aspartate 301 of the enzyme. The sulfur that
+  CYP2D6 oxidises is turned away from the heme iron, about 14 Å from it: this
+  crystal shows how the enzyme holds a drug, not the moment it changes one. A
+  second thioridazine sits in the channel that leads into the pocket."
+
+| Statement | Read from |
+| --- | --- |
+| X-ray structure at 2.10 Å; four chains; residues 34 to 497 of human CYP2D6 with a short tag at each end | The entry's own file |
+| Each chain holds one heme and two thioridazine molecules; glycerol, phosphate and zinc are in the mix the crystal grew from | The entry's own file |
+| The charged nitrogen pairs with Asp-301 in the active site, and the second molecule's with Glu-222 | Wang 2015 (according to PubMed, [doi:10.1074/jbc.M114.627661](https://doi.org/10.1074/jbc.M114.627661)); measured in chain A at 2.6 Å and 3.0 Å |
+| CYP2D6 oxidises thioridazine at the sulfur of its methylthio group, not the ring sulfur | Wójcikowski 2006 (according to PubMed, [doi:10.1124/dmd.105.006445](https://doi.org/10.1124/dmd.105.006445)) and Wang 2015 |
+| That sulfur is 13.8 Å from the heme iron; the nearest atom to the iron is the ring sulfur, at 8.3 Å | Measured from chain A's coordinates |
+| No PDB entry holds codeine in CYP2D6; 3TBG has the highest resolution of the 14 | The PDB's index of entries, and the SWISS-MODEL Repository's page for the enzyme |
+
+Wójcikowski 2006 was read as an abstract only. Wang 2015 was read in full,
+through a reader that summarises, so its wording here is paraphrase and no
+sentence of it is quoted as exact.
+
+### The file the app will load
+
+`public/structures/cyp2d6-3tbg.cif` (349 kB as text, 87 kB gzipped) is chain
+A of the entry with its heme and both thioridazine molecules: 3,783 atoms.
+The other three chains, the glycerol, phosphate and zinc, and the 504 waters
+are left out. Every atom line is a line of the entry, unchanged.
+
+`pipeline/enzyme_closeup.py` makes it, and is built so that a hand-typed
+fact cannot drift from the crystal:
+
+- The entry is downloaded once from RCSB's snapshot of the archive of
+  1 January 2026 and pinned by its SHA-256, as the anatomy is.
+- **The build stops if the data file and the entry disagree**: on the title,
+  the method, the resolution, the number of chains, the DOI, the stretch of
+  protein, or any ligand measurement (to 0.05 Å). The draft's "7" would have
+  stopped it.
+- **Nothing is left out by accident.** Every component bound to the chain
+  must be named in the data file as kept or as left out, and each additive
+  must be found in the entry's own list of what the crystal grew from.
+- **Nobody types an atom name.** The oxidised sulfur is found as the sulfur
+  that carries a methyl group, from the bonds the coordinates imply.
+
+### Checks
+
+- 81 pytest checks, 39 of them new (146 Vitest unchanged; the app's code is
+  untouched). The new ones cover the file's contents, each way the data file
+  can disagree with the entry, a changed download, and the caption's one
+  figure, which must be the measured distance rounded.
+- **28 deliberate faults** were put into the build and the download code, one
+  at a time. The first 26 found three gaps: a measurement that depended on
+  the order of atoms in the file, a pairing residue that was never checked
+  by number, and a stale cached download that was trusted. Each has a test
+  now, and all 28 are caught.
+- The download step the anatomy build used is now shared
+  (`pipeline/pinned.py`), with its own three tests.
+
+### Decisions
+
+- **Both thioridazine molecules are kept**, for the reason above.
+- **Chain A**, the first of four copies. They agree to within 0.2 Å on the
+  active-site molecule's distances and to within 0.5 Å on the second
+  molecule's.
+- **No new dependency.** A small reader for the entry's format is in the
+  build script. The usual library for it (gemmi, MPL-2.0) would be one more
+  thing to install and keep, for about 70 lines' work.
+- **The structure file is CC0 1.0**, as PDB data are, and no rights are
+  claimed in the cut. `public/structures/LICENSE` now says so beside the
+  CC BY 4.0 that covers the drawings.
+- **The 4WNW distance is not used anywhere.** Its thioridazine is modelled in
+  two positions, so one number would mislead.
+
+### Known limits
+
+- **Not yet tried in Mol\*.** The file carries coordinates only, with none of
+  the entry's tables of bonds or helices. (Answered in Task 2: Mol\* works
+  both out by itself and draws the file as it is.)
+- **A water lies over the heme iron** in every chain (2.6 to 3.1 Å from it)
+  and is left out with the other waters. The close-up will show nothing
+  there.
+- **The caption gives one distance and a reading of it.** "Not the moment it
+  changes one" is the atlas's inference from a 14 Å gap, supported by the
+  paper's remark that even the closed form would need the sulfur to come
+  closer. It is not a sentence from the paper.
+- **The "no codeine structure" statement is dated.** It was true of the PDB
+  on 12 December 2026.
+- **The app does not yet type or show `enzyme_closeup`.** Its sources are
+  checked (an unknown source fails Vitest), but nothing yet requires the
+  label to be on screen. (Task 2 typed it, put the label on the close-up's
+  own page and checks it there. Task 4 does the same where the journey
+  shows it.)
+
+## Task 2: the pocket in Mol\*
+
+The close-up now exists as a page of its own, at `/?pocket`. Nothing links to
+it and the journey is unchanged: Task 4 brings the reader to it from the
+fork. Pictures: `/mnt/project-files/atlas/step3/` (a wide window, a phone
+upright and on its side, a tablet upright).
+
+### What is on screen
+
+- **The picture.** The enzyme as a gold ribbon, one fifth opaque, so the
+  pocket shows through it. Inside: the heme in teal, both thioridazine
+  molecules in lavender, and the two residues that hold them (Asp-301 and
+  Glu-222) in the page's ink. A dashed line runs from the sulfur CYP2D6
+  oxidises to the heme iron, with "13.8 Å" beside it. Each thing is named in
+  the picture, in its own colour. A drag or a swipe turns the molecule, and
+  a wheel or a pinch zooms.
+- **The words**, beside the picture in a wide window and under it on a
+  phone: the label first ("The drug in this pocket is thioridazine..."),
+  then the caption, then their four sources. The label is on the page before
+  the viewer has loaded, and it stays if the picture cannot be drawn.
+- **The credit:** "Structure: PDB 3TBG, CC0 1.0 · cut down · Mol\*", each
+  part a link.
+
+### How it is made
+
+- **Mol\* draws the cut file as it is.** It works out the helices, the
+  sheets and the bonds from the coordinates. Task 1's open question is
+  closed, and the file needed no change.
+- **The picture is a file, not code.** `pipeline/enzyme_closeup.py` now
+  writes a second file beside the atoms, `public/structures/cyp2d6-3tbg.mvsj`
+  (13 kB): a MolViewSpec scene that says what is drawn, in which colour and
+  from where. The dashed line is drawn between the two atoms the caption's
+  distance was measured between, and the number beside it is that
+  measurement, so the picture cannot say one thing and the caption another.
+  The app holds no fact about the enzyme. It hands Mol\* a box and the
+  scene's address (`src/closeup/PocketScene.ts`, about 120 lines).
+- **The camera and the names are worked out, not placed by hand.** The
+  camera looks square on to the plane of the heme iron and the two drug
+  molecules, with the drug above the heme. Each name goes above or below
+  what it names, on the side with more room, and the view is widened until
+  every name is inside it. The build knows that Mol\* draws distant things
+  smaller and allows for it.
+- **Mol\* is loaded only when the close-up is opened.** One module imports
+  it, and that module is fetched after the close-up's words are on screen. A
+  first visit to the body downloads none of it, and a visit to the close-up
+  downloads none of the body.
+- **The colours are the page's own** (`--gold`, `--teal`, `--lavender`,
+  `--ink`, on `--bg`), and a test holds the scene to the stylesheet.
+- **Mol\*'s own hover labels, selection and click-to-focus are left out.**
+  The page's words say what is in the picture.
+
+### Measurements
+
+| What the close-up downloads | As a file | Gzipped | Brotli |
+| --- | ---: | ---: | ---: |
+| Mol\*, with what it needs to read a scene | 3,340 kB | 947 kB | 744 kB |
+| The atoms (`cyp2d6-3tbg.cif`) | 349 kB | 87 kB | 55 kB |
+| The scene (`cyp2d6-3tbg.mvsj`) | 13 kB | 1 kB | 1 kB |
+| **All of it** | 3,702 kB | **1.04 MB** | **0.80 MB** |
+
+- **A first visit is unchanged**: 2.23 MB on the preview, none of it the
+  close-up's. A reader who opens the close-up downloads about another 0.8 to
+  1.0 MB, depending on which compression their browser is sent. Both
+  together are about 3.1 MB of the 5 MB budget.
+- **Time to the first picture, on this machine**: 2.6 to 4.3 s from opening
+  the page in a 1280 by 720 window, and 1.3 to 1.9 s at phone sizes. This
+  machine has no graphics card and draws in software, and the files came
+  from the same machine, so these are neither a laptop's time nor a phone's.
+  **No real phone has drawn it yet.**
+- **Four ways of loading Mol\* were measured** before choosing. The one in
+  the plan (Mol\*'s plugin reading a MolViewSpec scene) is 948 kB gzipped.
+  The plugin with a scene built in code is 877 kB, and Mol\*'s renderer with
+  no plugin at all is 699 kB. The plan's way costs 70 to 250 kB more, and
+  buys a scene the build writes and checks. Most of Mol\* is needed
+  whichever way it is loaded.
+- **Mol\* brought 198 packages with it** into `node_modules` (it ships a
+  server and command-line tools the atlas does not use). Seven reach the
+  browser. All their licences were read: see `ATTRIBUTION.md`.
+
+### The phone check
+
+Emulated, not on a phone.
+
+| Screen | Arrangement | The picture's share of the screen |
+| --- | --- | --- |
+| 390 by 664 (an iPhone) | Picture above, words in the sheet under it | 57% of the height |
+| 360 by 640 | The same | 55% |
+| 320 by 568 | The same, the sheet a line taller | 47% |
+| 844 by 390 (on its side) | Picture beside the words | 56% of the width |
+| 568 by 320 (on its side) | The same | 52% |
+| 768 by 1024 (a tablet upright) | Picture beside the words, as in a wide window | 61% of the width |
+
+- The label is in view on every one of these without scrolling.
+- On a phone upright the caption is longer than the sheet: its last lines
+  and the sources are a scroll away, inside the sheet. Task 4 gives the
+  close-up the journey's own way of opening the sheet.
+- A swipe on the picture turns the molecule and does not move the page.
+- **A tablet held upright cut the pocket off at both sides.** The scene's
+  camera fits the pocket to the picture's height, and there the picture is
+  nearly twice as tall as wide. The page now stands the camera further back
+  in a tall picture, and moves it again when a phone or tablet is turned,
+  keeping whatever turn or zoom the reader has made.
+
+### Checks
+
+- **100 pytest** (81 before): what the scene draws, that its line is the
+  measured one, its colours, its camera, and that no name lies over an atom,
+  the line or another name.
+- **162 Vitest** (146 before): the close-up's words and sources, the page's
+  three states (loading, ready, unavailable), the label's place before the
+  caption, and the data rules below. One reads the scene with Mol\*'s own
+  validator.
+- **25 browser checks** (14 before), about a minute more per run: the
+  picture is drawn in all three colours beside its label at seven screen
+  sizes, a drag and a swipe turn it, a turned phone and tablet are followed,
+  and the page keeps its words when the scene, the atoms or the viewer
+  cannot be fetched. The first-visit check now fails if any of the
+  close-up's files are fetched early.
+- **New rules on the data file** (`src/journey/validate.ts`): when the drug
+  in the crystal is not the journey's own, the label must be marked as
+  required on screen and must name both drugs; the label and the caption
+  each need a source; the picture's files must be the atlas's own.
+- **95 deliberate faults**, one at a time: 47 in the build, 31 in the page's
+  code and 17 that only a browser can see. They found eight gaps, each
+  now closed. Nothing held the scene's colours one by one, the dashes of the
+  line, the edge each name hangs by, or the lens the layout assumes Mol\*
+  has. A build that wrote no scene passed for one that wrote the same scene.
+  A picture kept narrow on a phone passed. The page could say "ready" before
+  anything was drawn. And a rule that sized the canvas turned out to do
+  nothing (Mol\* sizes it), and was removed. Four faults are still not
+  caught, and are listed under the limits.
+
+### Decisions
+
+- **The scene is written by the build and read by Mol\*'s MolViewSpec
+  loader**, as the plan says, for the reason under Measurements.
+- **Glu-222 is drawn and named** although the caption does not mention it.
+  It is what holds the second molecule, and the data file gives it a source.
+- **The protein wears the liver's gold**, because the liver is where the
+  view will come down from. The drug is lavender and not the dose's cream,
+  because it is not the journey's drug. Teal for the heme is a choice for
+  contrast against the gold; on the body teal means clearance, and the
+  close-up does not use it to mean that.
+- **The names are part of the scene**, so they turn and zoom with the
+  molecule and the file is whole wherever it is opened. The cost is that
+  they shrink with the picture: see the limits.
+- **`/?pocket` is a way in for now**, for looking and for the checks.
+- **A renderer of the atlas's own in three.js was considered and not
+  built.** It would save most of the download, and would mean writing what
+  Mol\* already does well: finding helices and sheets, and drawing ribbons.
+- **The scene file is CC BY 4.0**, like the drawings beside it, since it is
+  the atlas's own work. The atoms stay CC0. Say if it should be otherwise.
+- **`firebase.json` now serves `.cif` as text and `.mvsj` as JSON**, so that
+  Hosting compresses them. This takes effect at the next deploy.
+
+### Known limits
+
+- **No real phone has drawn it.** How smooth it is under a finger, how long
+  the first picture takes on a phone's processor, and whether a phone has
+  the memory for Mol\* and the body at once (which Task 4 will ask of it)
+  are all unknown.
+- **The names are small on the narrowest phones.** They are sized in
+  ångströms, so they shrink with the picture: capitals about 10 px tall at
+  390 px wide, about 7 px at 320 px, and the residues' names smaller still.
+- **The names are placed for the opening view.** Turned far enough, a name
+  can pass in front of an atom or another name.
+- **Where Mol\* will draw a name is worked out from three figures read from
+  its source** (how tall its capitals are, how wide a letter, how much air it
+  leaves around a word) and checked by eye. No test measures them, so two
+  faults in them were not caught. A test does stop the build of the page if
+  Mol\* is updated, with a note to look at the picture again.
+- **Two more faults are not caught because, for this crystal, they change
+  nothing**: ignoring the dashed line when placing names, and preferring the
+  other side for the heme's name.
+- **The camera looks from the side with less protein in the way, but the
+  pocket is buried**: 594 atoms in front against 633 from behind. The ribbon
+  is in front of the drug either way, which is why it is see-through.
+- **No keyboard control of the picture yet**, and the picture is one image
+  to a screen reader, described in a sentence. Task 4 covers both.
+- **The first-visit figure of 2.23 MB is the preview's.** The close-up is
+  not on the preview, so its sizes above are measured from the build, not
+  from Hosting.
+
+## Task 3: the way down
+
+The way from the liver to the pocket now exists, as a page of its own at
+`/?descent`. Nothing links to it and the journey is unchanged: Task 4 brings
+the reader to it from the fork. It is built both ways, as a matched crossfade
+and as a clean cut, with a switch between the two on the page, because
+choosing one is what Step 3 is for (Task 5). Pictures:
+`/mnt/project-files/atlas/step3/` (`way-*.png`).
+
+### What is on screen
+
+- **Four stops**, reached with Back and Next or the left and right arrow
+  keys:
+  1. **The liver**, in the body model, lit as the fork lights it.
+  2. **One liver cell**, a drawing: 25 µm across, with its nucleus and its
+     endoplasmic reticulum named.
+  3. **The membrane** of the reticulum, a drawing: a double layer of lipids
+     3.75 nm thick, with CYP2D6 standing on it as a plain disc 7 nm wide and
+     a dashed line for the anchor that holds it.
+  4. **The pocket**: Task 2's close-up in Mol\*, its label first.
+- **A scale bar at the foot of every picture**: a bracket with its length
+  written over it, always 1, 2 or 5 times a power of ten. In a wide window
+  it reads "5 cm" at the liver, "5 µm" at the cell, "2 nm (20 Å)" at the
+  membrane and "0.5 nm (5 Å)" at the pocket. Under 10 nm it gives ångströms
+  as well, because the close-up's own words use them. From the first stop to
+  the last the view narrows by eight powers of ten.
+- **What kind of picture each is**, beside "Stop 2 of 4": "Body model",
+  "Drawing", "Drawing", "Crystal structure". Under each drawing's caption a
+  line says what in it is to scale, for example "A drawing. Only the cell's
+  width is to scale: it is drawn 25 µm across."
+- **Crossfade or clean cut**, by a switch between Back and Next.
+  Crossfading, the view narrows steadily and each picture gives way to the
+  next at the moment the two show the same thing. The three legs take 2.9 s,
+  2.5 s and 1.6 s. Cutting, the next picture is there at once. A browser
+  that asks for reduced motion always gets cuts, and the page says so.
+  (Task 5 kept the crossfade and took the switch out.)
+- **The words change as soon as the picture sets off**, with one exception.
+  While any of the crystal is on screen the words are the pocket's, so the
+  crystal is never seen without the line that says the drug in it is
+  thioridazine.
+- **At rest on the pocket** the crystal turns and zooms as in Task 2, and
+  the bar follows the zoom. On the way down no picture answers the pointer.
+
+### How it is made
+
+- **One number drives everything: how many metres lie across the shorter
+  side of the picture.** Each stop has its own (34 cm, 42 µm, 22 nm,
+  3.4 nm). Between stops the number falls by equal ratios in equal times.
+  All four pictures are drawn to it and the bar is worked out from it, so
+  two pictures that share the screen are at one scale and the bar is true
+  of both (`src/waydown/course.ts`, `scale.ts`).
+- **Each hand-over is placed where both pictures show the same thing in the
+  same place.**
+  - *Liver to cell.* The body model gives way to a plain glow in the
+    liver's gold while the view is between 29 and 14 cm wide. The cell
+    appears in the glow once it is big enough to see. In between there is
+    only the glow: see the limits.
+  - *Cell to membrane.* The view closes on one strand of the cell's
+    reticulum, which the drawing makes level there. By the time the view is
+    3 µm wide that strand is one level gold line through the middle of the
+    picture, and the membrane's drawing begins as the same line. It then
+    gains its thickness, and then its lipids.
+  - *Membrane to crystal.* The drawing first lets go of the membrane, the
+    anchor and the names, leaving only the disc. The crystal then comes in
+    over the disc, at the same scale and about the same middle. The disc is
+    as wide as the enzyme's widest measure, so the whole chain lies in it.
+    Last, the view closes from the whole chain onto the pocket. The crystal
+    is never shown lying on a membrane, because that would claim an
+    orientation that no source here gives.
+- **The two drawings are SVG, worked out from the data file's sizes**
+  (`src/waydown/drawings.ts`). The cell's width, the membrane's thickness
+  and the enzyme's width are to scale. The rest is a sketch, and the page
+  says so.
+- **The body model and Mol\* can each be held at a given scale**
+  (`GlassScene.lookInto`, `PocketScene.lookAt`). Both see in perspective,
+  so in those two pictures the bar is true at the depth of the picture's
+  middle.
+- **The width of the close-up's opening view is now a figure in the data
+  file** (34.16 Å). The page has to know where the way down ends before
+  Mol\* has loaded, and the build stops if the figure disagrees with the
+  camera it writes.
+- **The body loads first and Mol\* after it**, so the first stop needs only
+  the body.
+
+### What the page says, and where it comes from
+
+Every sentence is in `data/codeine.json` with its sources, and was checked
+against them (by Claude Fable 5.2, on 12 December 2026) before it was shown.
+
+| Stop | What the page says | What is drawn to scale | Sources |
+| --- | --- | --- | --- |
+| The liver | Codeine becomes morphine in the liver. Most of the liver's volume is one kind of cell, the hepatocyte. | The body model's own liver, 21 cm across | Vaja 2020, Trefts 2017 |
+| One liver cell | A hepatocyte is 20 to 30 µm across. The endoplasmic reticulum, an extensive network of membrane, runs through it, and CYP2D6 sits on that membrane. | The cell's width: 25 µm | AASLD histology, Baumann 2001, NCBI Gene, Cojocaru 2011 |
+| The membrane | A double layer of lipids about 4 nm thick. CYP2D6 is held in it by a helix at one end of its chain. The rest, about 7 nm at its widest, stands on the side that faces the cytosol, partly sunk in. | The membrane: 3.75 nm. The enzyme: 69.5 Å | Mitra 2004, Cojocaru 2011, Fischer 2018, Berka 2013, PDB 3TBG |
+| The pocket | Task 1's label and caption, unchanged. | The crystal structure itself | As in Task 1 |
+
+- **Eight sources are new** to the data file. How each was read is recorded
+  beside it (`read_via`), and three of those notes matter: see the limits.
+- **The enzyme's width is measured, not quoted.** It is the largest distance
+  between two atoms of the protein in chain A of the crystal, 69.5 Å. The
+  build measures it again every time and stops if the data file is off by
+  more than 0.05 Å.
+- **The membrane's thickness is a measurement in rat liver**: 37.5 ± 0.4 Å
+  between the phosphate groups of the two layers (Mitra 2004). The caption
+  says "about 4 nm".
+
+### Measurements
+
+- **A first visit to the body is 2.97 MB here, against 2.96 MB before**, of
+  the 5 MB budget. The page's own script grew from 28.2 to 40.6 kB gzipped,
+  because the way down's page and its drawings are part of it. Mol\* is
+  still fetched only when a page that shows the crystal is opened.
+- **Opening `/?descent` cold transfers 4.01 MB here**: the body (2.97 MB),
+  then Mol\*, the atoms and the scene (1.04 MB). In the journey the body is
+  already there when the reader reaches the fork, so the way down will add
+  the close-up's 1.04 MB and no more.
+- **Times on this machine**, which has no graphics card and draws in
+  software: opened cold in a 1280 by 720 window, the body was ready after
+  3.3 to 3.4 s and the crystal after 8.8 to 10.7 s. At an iPhone's size it
+  was 2.5 to 2.8 s and 6.7 to 7.2 s. These are not a laptop's times or a
+  phone's.
+- **Software draws the liver slowly when it fills the picture**: about five
+  frames a second in a 1280 by 720 window, against sixty for the drawings
+  and for Mol\*. So the first leg of the crossfade was a slideshow here,
+  and whether it is smooth on a real graphics card is not known. This is
+  the main thing a preview has to show before Task 5 decides.
+
+### The phone check
+
+Emulated, not on a phone.
+
+| Screen | The picture's share of the screen | Letters in the drawings |
+| --- | --- | --- |
+| 390 by 664 (an iPhone) | 57% of the height | 10.6 px |
+| 360 by 640 | 55% | 9.9 px |
+| 320 by 568 | 47% | 7.4 px |
+| 844 by 390 (on its side) | 56% of the width | 10.0 px |
+| 568 by 320 (on its side) | 52% | 8.1 px |
+
+- At all five the bar reads "10 cm", "10 µm", "5 nm (50 Å)" and
+  "1 nm (10 Å)" at the four stops.
+- At every size the picture and the words do not overlap, the bar lies over
+  the picture and clear of the credit, and Back, the switch and Next are in
+  one row inside the panel.
+- On a phone the pocket's label is in view without scrolling. The line that
+  says what is to scale in a drawing is one scroll down, inside the sheet.
+  The word "Drawing" stays in view.
+- The cell's longer name is written in two lines in a picture under 480 px,
+  where one line touched both of the cell's walls.
+- **Drawing the checks the way GitHub's runner draws text found a real
+  fault.** On a phone 568 px wide on its side, the row of four buttons was
+  17 px wider than its panel, and Next ran 5 px past the panel's edge. With
+  GitHub's wider letters it ran off the screen. The check passed here
+  because it only asked whether Next was on the screen. The row is now
+  drawn closer at that size, takes a second line where it still does not
+  fit, and the check holds every button inside the panel.
+- A turned phone keeps every picture true to its bar, at all four stops.
+
+### Checks
+
+- **115 pytest** (100 before): the enzyme's width, the scene's width, and
+  that the build stops when the data file disagrees with either.
+- **250 Vitest** (162 before): the scale bar, the course between
+  stops, the drawings' geometry, the page (its words, its two ways, its
+  three loading states, what a screen reader hears), the two cameras, and
+  the new rules on the data file.
+- **37 browser checks** (25 before), about three minutes more per run.
+  Eleven of the twelve new ones are on the way down, and they measure the
+  pictures themselves and not the numbers the page was given: the lit liver
+  against the bar and in the middle of the picture, the cell at 25 µm, the
+  membrane at 3.75 nm, the disc at 69.5 Å, the two level lines of the
+  second hand-over within a pixel of the middle, and the whole chain inside
+  its disc at the third. They follow a crossfade frame by frame, down and
+  back, and hold that the crystal never shows without its label. They run
+  at five phone sizes, change the window's shape at every stop and part-way
+  through a hand-over (a phone upright, on its side, and a tablet upright),
+  try a drag and a wheel on pictures that should not answer them, and cut
+  off the scene's download. Two of the twelve came after GitHub's first run
+  (below). All pass drawn here and drawn the way GitHub's runner draws
+  text.
+- **New rules on the data file** (`src/journey/validate.ts`): the way down
+  leaves from the fork's organ and follows the highlighted branch to the
+  close-up's enzyme; every stop says what kind of picture it is; every
+  drawing says what in it is to scale, with a source; and the figures in
+  the captions are the figures the drawings are made to.
+- **163 deliberate faults**, one at a time: 9 in the build, 131 in the
+  page's code and 23 that only a browser can see.
+  - *In the build*, all 9 were caught.
+  - *In the page's code*, 12 of the 131 slipped through at first. The unit
+    tests held the geometry of the drawings but not the two components that
+    draw them, nor the easing of a leg, a liver taller than it is wide, or
+    an address that asks for a place off the way. Six tests were added and
+    one tightened, and all 131 are now caught. (One fault sent the tests
+    into an endless loop, which counts.)
+  - *In the browser*, 9 of the 23 were not properly caught at first: six
+    passed, and three were caught only by the check that fails by chance
+    (below). The checks were tightened as listed above and 18 are now
+    caught. One showed a line of the page that did nothing, which is
+    removed. Four are not caught: see the limits.
+- **The fault runs found three faults in the new checks themselves**, before
+  anything was pushed (GitHub's own runs then found two more: see below):
+  - one measured the drawing's gold disc where it meant to measure the
+    enzyme inside it, and so proved nothing;
+  - one failed two runs in six by chance. A browser writes how strongly a
+    layer shows to six decimal places, and the check asked two of them to
+    add up to one more exactly than that;
+  - up close the liver takes software seconds to draw, so a check that read
+    its picture four times is cut to two, and the two slowest checks are
+    given five minutes.
+- **The line that did nothing** placed the crystal again when the window
+  changed shape on the way. Mol\*'s wrapper already does that by itself.
+
+### What GitHub's first run found
+
+GitHub runs the checks twice for each push. Of the 35 browser checks one
+failed in both runs and a second in one of them. Both were faults in the
+checks, and chasing the first found a fault in the page.
+
+- **One check read Mol\*'s picture one frame before it was finished.**
+  Mol\* sharpens a still picture over its next four frames: it draws the
+  scene again, each time a part of a pixel aside, and adds the frames up.
+  In those frames the picture stays where it is, but the faintest pixels of
+  the see-through ribbon come and go, as many as one in twelve. The check
+  compared a reading taken straight after the crystal was ready with one
+  taken later, and asked that they agree to one part in a hundred. Here the
+  four frames were over before the first reading. On the runner, which
+  draws more slowly, the first reading was the fourth frame, both times:
+  26,730 gold pixels against 28,187 in the finished picture. Slowed down
+  here, the fourth frame reads 26,746 and the finished picture 28,207.
+- **That check now reads until three readings running are the same**, each
+  taken two of the page's frames or more after the last. Mol\* adds one of
+  its four frames at each frame the page draws and no two of them count
+  alike, so this is a count of frames and holds at any speed. With Mol\*
+  made to draw on every twelfth frame only, the old check fails as it did
+  on the runner, three times in three, and the new one passes three times
+  in three.
+- **The other check asked for more than four frames in every leg of the
+  crossfade**, as its proof that the picture travels and does not jump.
+  That is a speed, and the checks are not meant to ask for one. On the way
+  back up from the pocket, where Mol\* fills the picture, the runner drew
+  three frames in 1.6 s. The check now asks what holds at any speed: by the
+  page's own clock a leg takes at least 1.4 s, down and back. Where each
+  frame of a leg lies is held by the unit tests, which run the clock by
+  hand. Drawn here at about one frame a second, the old check fails as it
+  did on the runner ("Expected: > 4, Received: 3") and the new one passes.
+  Four waits on a picture being drawn also had five seconds where the
+  others have ninety, and now have ninety.
+- **Slowing Mol\* down showed a fault in the page, there since Task 2.**
+  Mol\*'s canvas is white until its scene gives it the page's colour. So
+  while the viewer loaded, the close-up's box was plain white: for about
+  three seconds on this machine, on `/?pocket` and at the last stop of the
+  way down. Part-way through the last hand-over it was a grey veil over the
+  drawing. And if the crystal arrived while the view was part-way, its
+  first frame was the scene's own view, the pocket up close, at the wrong
+  scale for the disc under it.
+- **Nothing of Mol\* is shown now until its picture is whole.** The canvas
+  stays hidden until Mol\* has drawn everything in the scene. The way down
+  is handed the scene before that and stands the camera at the course's
+  width, so the first picture shown is already the right one
+  (`mountPocket`'s third argument). While it loads the reader sees the dark
+  page and "Loading the molecule viewer…".
+- **Two browser checks and two unit tests hold it.** One check holds the
+  atoms back on `/?pocket` and asks that the canvas is hidden and the box
+  dark. The other does the same part-way down, with the page's own frames
+  slowed so that a wrong first picture would stay long enough to be read,
+  and reads the first picture shown. Six deliberate faults against the fix
+  were all caught: five only by these two checks, since no unit test
+  drives Mol\* itself.
+- **The browser run has outgrown its 15-minute limit on GitHub.** With the
+  fixes pushed, 36 of the 37 checks passed in both runs and the job's own
+  limit cut off the last one while it was running. On a runner the 37
+  checks take 13 to 17 minutes with their setup (11 to 13 for the 35
+  before), and a runner's speed varies by a fifth from one run to the next.
+  The limit is there against a hang, so it is now 30 minutes. If Task 4's
+  checks make the run much longer, it can be split into three jobs that
+  run side by side.
+
+### Decisions
+
+- **Both ways are on the page, behind a switch**, until Task 5 keeps one.
+  Two more words in the address are for looking closely: `way=cut` opens it
+  cutting, and `at=1.5` opens it held half-way between the second stop and
+  the third. (Since Task 5 the switch and `way=cut` are gone. `at=` stays.)
+- **The enzyme on the membrane is a disc, not the crystal.** The crystal
+  holds residues 34 to 497. It has neither the anchor nor any record of how
+  the enzyme sits on a membrane.
+- **Between the liver and the cell there is a glow, not a made-up
+  tissue.** Nothing sourced was to hand for the scales in between
+  (lobules, sinusoids), and a drawing of them would be new claims.
+- **The cell is drawn 25 µm across**, the middle of the range its source
+  gives, and the validator holds it inside that range.
+- **The body model leaves early**, by the time the view is 14 cm wide. Up
+  close the route's line and the dose fill the screen.
+- **A leg's time follows the powers of ten it crosses**, three quarters of
+  a second for each, and never less than 1.6 s or more than 3.2 s.
+- **Mol\*'s picture has a background of its own**, so the membrane's drawing
+  stays whole under it while it comes in. A see-through Mol\* was considered
+  and not used.
+- **The page's code is in the main script for now** (12.5 kB gzipped on
+  every first visit). Task 4 decides when it is fetched, since Task 4
+  decides how the reader gets here.
+- **The credits moved into components of their own** (`AnatomyCredit`,
+  `StructureCredit`), because two pages now show each.
+
+### Known limits
+
+- **No real phone has drawn it, and no real graphics card either.** How
+  smooth the crossfade is, above all on the first leg, is the open question
+  for Task 5.
+- **Between about 14 cm and 2 mm the picture is only a glow.** Then one
+  small cell appears and grows. The crossfade's first leg is the weakest of
+  the three for this reason.
+- **Much of each drawing is a sketch**: the cell's outline, its nucleus and
+  strands, the lipids, and how far the enzyme is sunk in the membrane
+  (0.5 nm, a guess that the caption's "partly sunk" allows). The page says
+  which parts are to scale. A sheet of reticulum is two membranes with a
+  space between, and the drawing follows one.
+- **Three figures rest on less than a full reading.** The cell's 20 to
+  30 µm is from a page read through a tool that summarises. The membrane's
+  thickness is from rat liver. That the enzyme is partly sunk, facing the
+  cytosol, is from two simulations read as abstracts (Berka 2013, Fischer
+  2018). Each note is in the data file.
+- **In the two 3D pictures the bar is true at the depth of the picture's
+  middle.** The liver's outline is nearer the eye than its middle and reads
+  up to a tenth large against the bar. The checks allow for that.
+- **On a phone the line that says what is to scale is one scroll down**,
+  inside the sheet.
+- **The body's picture here is in the narrower box the close-up uses.** In
+  the journey the body has the whole stage. Task 4 has to bring the two
+  together.
+- **Whether a phone has the memory for the body and Mol\* at once** is
+  still unknown. This page asks it of the browser, and here it worked.
+- **The names in the drawings are small on the narrowest phones**: 7.4 px
+  letters at 320 px wide, against 11 px in a wide window.
+- **No keyboard control of the crystal yet**, as in Task 2. The stops
+  themselves take the arrow keys, and a screen reader is told each stop's
+  words and what the bar stands for.
+- **After a window changes shape, Mol\*'s picture follows a few tenths of a
+  second late.** Mol\* sizes its own canvas, and until it has, the old
+  picture sits in the new box. The same is true of Task 2's close-up.
+- **Four deliberate faults are not caught.** Two change nothing a reader
+  could see here: letting the body's own camera controls run while the view
+  is held (nothing reaches them, since the body's picture does not answer
+  the pointer), and leaving the drawings to the browser's own sizing (it
+  sizes them the same). One is a matter of taste: the bar sits 8 px lower
+  on a phone on its side, and clears the credit either way. One is real and
+  small: in a window taller than the checks' own 720 px, the words get a
+  taller box so that the longest stop's sources show without scrolling, and
+  no check holds that.
+
+## Task 4: wired into the journey
+
+The way down is now part of the journey. At the fork, the branch that makes
+morphine carries a button, and pressing it takes the reader down to the
+enzyme without leaving the page they are on: the same body model moves in on
+its liver, and the four stops follow as Task 3 built them. Escape, or a
+button over the picture, brings the journey back as it was. Pictures:
+`/mnt/project-files/atlas/step3/` (`journey-*.png`).
+
+### What the reader meets
+
+- **At the fork, on the morphine branch's row**, a button reads "The way
+  down ↓" and under that names its four stops: "The liver › One liver cell ›
+  The membrane › Inside CYP2D6". Every word of it is from
+  `data/codeine.json`. No other branch has one, and no other step.
+- **Going down**, the organ list and the step's panel leave the stage and
+  the way down's own panel stands where the step's was, at "Stop 1 of 4".
+  The body model stays. Its camera travels for 0.9 s, the same ease the
+  journey uses for a selected organ, until the liver is held in the middle
+  of the picture at the scale the bar gives.
+- **Coming back**: a small button at the picture's top corner, named for
+  where it goes ("‹ The fork"), or Escape. From the liver the camera travels
+  back out. From any other stop the body is not on screen, so the journey is
+  simply there. Either way the journey is at the fork as it was left, with
+  the dose in the liver and the focus on the button that led down.
+- **Under reduced motion** the camera cuts both ways, as the pictures do.
+- **`/?descent` still opens the atlas inside the way down**, now at the
+  fork's step, and the way back from there lands on the journey at the
+  fork. Going back also takes `descent`, `at` and `way` out of the address,
+  so a reload opens what is on screen.
+
+### How it is made
+
+- **One stage and one body model.** Task 3's page had a body model of its
+  own, in a box narrower than the journey's. The way down is now a state of
+  the journey's stage (`SceneView`) and borrows the journey's `GlassScene`,
+  so the body is never loaded or drawn twice.
+- **The canvas keeps its size and the view is slid across it.** In a wide
+  window the way down's picture is the part of the stage beside the words,
+  which is narrower than the body's canvas. Resizing the canvas would have
+  made the body jump. Instead `lookInto()` is given the picture's box, and
+  holds the liver in the middle of that box at that box's scale: the
+  distance comes from the box's shorter side, and the camera's view is slid
+  sideways by the difference between the two middles (`viewWithin()` in
+  `cameraMath.ts`). The canvas is masked to the picture's shape, so none of
+  the body shows under the words.
+- **The camera reads where it is going on every frame of its way in**, so
+  a window that changes shape during those 0.9 seconds still ends with the
+  liver in the middle of the picture as it then is, at the bar's scale. At
+  rest, the way down asks for the view again whenever its picture's box
+  changes. The scene itself no longer re-places a held view on a resize:
+  that line did the same job a second time and is gone.
+- **The camera's travel is counted in the frames drawn.** Each frame adds
+  the time since the last one, and never more than a tenth of a second,
+  which is the clock the dose's flight already ran on. A page that is busy
+  for a moment as the camera sets off then holds the camera where it is,
+  and the travel is always shown in ten frames or more. Where frames come
+  slower than ten a second it takes longer than 0.9 s. It was first
+  counted by the clock alone: see what GitHub's run found, below.
+- **The scene says what its camera is doing** on its canvas's box
+  (`data-view`: `home`, `moving`, `held` or `free`), on the frame it
+  happens. The browser checks wait on that and never read a moving picture.
+- **The way down is a file of its own**, fetched when the journey reaches
+  the fork (or at once for `/?descent`). Mol\* is still fetched only when
+  the reader has gone down, and after the body is in.
+- **If that file cannot be fetched**, nothing leaves the stage: from the
+  fork the journey stays as it was and a screen reader is told, and by the
+  address the atlas opens on the journey.
+
+### Keyboard and screen reader
+
+| Where the focus is | Key | What it does |
+| --- | --- | --- |
+| The fork's button | Enter or Space | Goes down |
+| Anywhere on the way down | Escape | Back to the journey at the fork |
+| Anywhere but a button or the crystal | Left and right arrows | The stop before, the stop after |
+| The crystal's picture, at rest on the pocket | Arrows | Turn the molecule, 10° a press |
+| | `+` (or `=`) and `-` | Nearer and further, a fifth a press, between 6 Å across and twice the chain's width |
+| | `0` or Home | The view it opened on |
+
+- **The crystal's picture takes the focus by Tab**, straight after the way
+  back, and shows an outline when it has it. The note under Back and Next
+  then says what the keys do, and the picture is described by that note.
+  Only at rest on the pocket: on the way there is nothing to turn.
+- **The focus follows the reader.** Going down it moves to the way down's
+  panel, since the button that had it has left the page, so a screen reader
+  starts from the stop's words. Coming back it returns to the button.
+- **One live region speaks**, the journey's own. On arrival: "The way down.
+  Stop 1 of 4. The liver. Body model.", the caption, what the scale bar
+  stands for, and "Escape goes back to the journey." At each stop: its
+  number, title, kind of picture, label, caption, what is to scale and the
+  bar. On return: "Back on the journey. Step 5 of 9. The fork." and the
+  fork's caption.
+- **While the reader is down, the journey's own keys are off** (Space to
+  play, the arrows to step, Escape to reset the view), and the body's
+  picture is described by the way down, stop by stop.
+
+### The phone
+
+- **Upright**, the way in is in the fork's figure, which opens by itself as
+  before. The way back takes the Organs button's place in the title's row.
+  The way down's words are in the journey's sheet, at the journey's closed
+  height, so the picture has the same room the body has on the journey.
+- **What in a drawing is to scale is behind "Notes"**, the button a step's
+  notes are behind, at the cell and the membrane. The sheet opens only as
+  far as its words need and every stop starts closed. In Task 3 that line
+  was one scroll down inside the sheet.
+- **On its side**, the sheet stands beside the picture with everything in
+  it and nothing to open, as on the journey.
+
+### Measurements
+
+- **A first visit is unchanged at 2.97 MB here**, of the 5 MB budget. The
+  page's own script is 36.1 kB gzipped. It was 40.6 kB after Task 3 and
+  28.2 kB before it. The way down's code is now a file of its own, 9.6 kB
+  gzipped, and what stays in the page's script is the data file's new
+  blocks, which the fork's button takes its words from.
+- **Going down costs what Task 3 said it would**: that 9.6 kB file at the
+  fork, then the close-up's 1.04 MB when the button is pressed.
+- **The 43 browser checks take about 16 minutes here in the Chrome
+  that GitHub's runners use**, and took about 13 in the older Chrome this
+  container has (the 37 took about 9). On the runners the 37 took 12.8 and
+  16.5 minutes with their setup. The 43 as first pushed took 21.8 minutes
+  there with three failures, ten of those minutes spent in two checks that
+  stalled. What they take now is in the pull request's description, since
+  it is only known after this is pushed. The job's limit is 30 minutes.
+
+### Checks
+
+- **266 Vitest** (250 before). The new ones mount the whole app, go to the
+  fork, press the button and come back: what leaves the stage and what
+  stays, the one body model, what the camera is asked for, the focus, every
+  spoken sentence, the address, a body model lost and replaced on the way,
+  the crystal's keys, and the phone's Notes button. `viewWithin()` and the
+  crystal's turn are tested on their own, the turn against Mol\*'s own
+  camera.
+- **43 browser checks** (37 before). The six new ones:
+  - down from the fork by keyboard and by mouse in a wide window, with the
+    camera's travel read from the page and timed by the page's clock, the
+    liver measured against the bar after the travel, the focus, the spoken
+    words, what is fetched and when, and the journey's picture the same
+    afterwards as before;
+  - the same on a phone upright and on its side, under reduced motion,
+    with the Notes button and the height of the open sheet;
+  - the keyboard on the crystal: a turn and its undoing read from the
+    picture, nearer and further against the bar, both limits, and back;
+  - a way down that cannot be fetched, from the fork and by the address;
+  - a window that changes shape while the camera is on its way in. The
+    check holds the page's own frames back, presses the button, changes the
+    window to an upright tablet's, and lets the frames go, so the change is
+    sure to land before the camera's first step on any machine.
+
+  The earlier checks of the way down now read the body in the journey's own
+  canvas. All 43 pass here in the Chrome that GitHub's runners install
+  (160), and the five checks rewritten after GitHub's run also pass in the
+  older Chrome this container has (158). As first pushed, the phone checks
+  also passed drawn the way the runner draws text, and the checks that read
+  a picture passed with the page's frames slowed to a twelfth of their
+  speed.
+- **132 deliberate faults, one at a time**: 94 against the unit tests and
+  38 against the browser checks, each of those with a build and a browser
+  run.
+  - Of the 94, ten were not caught at first. Eight tests were added. One
+    fault was not a fault as written and was caught when redone. One showed
+    a guard in the way back that could never be reached, which was removed.
+  - Of the 38, ten were not caught at first. What they led to:
+    - the sixth new check above. Without the camera's re-reading, every
+      earlier check still passed;
+    - the keyboard check now takes the crystal half a turn over the top and
+      compares the heme with half a turn sideways (each is the other turned
+      about the picture's middle, to within 6 px here), and presses `-` in
+      a picture taller than it is wide. A turn that left the camera's
+      upright behind, and a distance worked out from the picture's width
+      alone, had both passed;
+    - on an upright tablet the body's arm and flank lie where the words
+      are. The check takes the canvas's cut off, finds tens of thousands of
+      pixels of the model under the words, puts the cut back and finds
+      none. The same assertion in a wide window was true with or without
+      the cut, since nothing of the body reaches the words there. How the
+      check reads this was rewritten after GitHub's run: see below;
+    - on phones, a touch 6 px under the way back's pill still lands on the
+      button, and a step name too long for the row is cut short of the
+      title;
+    - two lines did nothing and are gone. The body canvas's
+      `pointer-events: none` is one: the way down's own layer lies over all
+      of the canvas, and with that line and the scene's own guard both
+      taken away a drag and a wheel still changed nothing. The scene
+      re-placing a held view on a resize is the other;
+    - one fault was not a fault as written (a "thin" button that was still
+      24 px tall) and was caught when redone;
+    - one is not caught: see the limits.
+
+    Run again after those changes, with one more fault for the line that
+    now does the removed one's job alone, all are caught but that one.
+- **What the work on the checks found in the page itself:**
+  - Opened by its address, the way down said what the liver's scale bar
+    stood for before the model was there to measure. It now says nothing of
+    a bar until there is one.
+  - The up arrow first turned the crystal down. The turn was rewritten as a
+    plain function and is now proven against Mol\*'s own projection.
+  - Pressing the fork's button emptied the stage before the way down's file
+    had arrived, which would have flickered on a slow line and left nothing
+    on a failed one. Nothing leaves now until the file is there.
+  - By the address, the molecule viewer started while the body was still
+    loading, two renderers at once. It waits its turn again.
+  - On a phone the opened Notes sheet was 160 px taller than its words and
+    covered most of the drawing it was describing. No check saw it: it was
+    found by looking at the final pictures. A check holds it now.
+
+### What GitHub's run found
+
+GitHub's first run of Task 4 failed three of the 43 browser checks, and its
+second copy of the run was cut off by the job's 30-minute limit. None of the
+three failed here, on this container's Chrome, even held to one processor.
+Two were faults in the checks. The third was a fault in the page.
+
+- **The runners draw in a newer Chrome than this container has.**
+  Playwright 1.66 installs Chrome 160 on a runner. This container holds
+  Chrome 158, and the checks here ran in that. With Chrome 160 fetched and
+  run here, all three failures happen as they did on the runner. Drawing in
+  software, Chrome 160 is much slower at one thing, the liver's close view,
+  where glass fills the picture:
+  - it starts at 4.3 frames a second, as Chrome 158 does, and falls to 2.2
+    after six seconds;
+  - its graphics process stands about 13 seconds behind the page there. A
+    screenshot takes 13 seconds (2 in Chrome 158), and reading a picture
+    back inside the page, on a canvas of the usual kind, takes 12 more.
+
+  Task 3's build behaves the same in Chrome 160, so Task 4 did not make the
+  liver heavier. Its new checks leaned harder on pictures of it.
+- **Two checks stalled while reading how much of the body shows under the
+  words.** They took a picture, hid the body's canvas, took another and
+  showed the canvas again. In Chrome 160, while that canvas is hidden and
+  its scene goes on drawing, the page's frames run at fifty a second and
+  each one queues a picture. Once the canvas shows again nothing more is
+  drawn for minutes, and each check's five minutes ran out. A reader never
+  meets this: the app rests the scene whenever it hides the canvas.
+- **That reading is now taken with the page's frames held back, and no
+  check hides a canvas that is drawing.** On an upright tablet the check
+  takes three pictures of the strip the words stand in: with the canvas's
+  cut taken off, with the page's own cut, and with all of the canvas cut
+  away. Between the first and the last, 42,637 pixels differ in Chrome
+  160: that is the model under the words, were it not cut. Between the
+  second and the last, none. Held, the three pictures take 16 seconds in
+  Chrome 160. Not held, they took 51. The same reading in a wide window is
+  gone: nothing of the body reaches the words there, so it held whether
+  the cut was on or off.
+- **Every picture a check reads is now read back on a canvas kept in
+  memory.** That takes a twentieth of a second in Chrome 160, where the
+  usual kind of canvas took 12 seconds at the liver.
+- **The third failure was the page's own.** "Expected: > 800, Received: 7":
+  the camera's travel back out from the liver, which is meant to take
+  0.9 s, was over in 7 ms. Leaving the way down shuts the molecule viewer
+  down inside the click. In Chrome 160 drawing in software that takes four
+  and a half seconds, since the viewer's shut-down waits for the graphics
+  process. The first frame after a busy spell carries a time from before
+  it: here it was stamped at 25.0 s and ran at 30.0 s. The camera counted
+  its travel from the first frame's stamp, so by the second frame the whole
+  0.9 s had gone by and the camera was simply at its end. A reader would
+  see the same wherever the page is busy as the camera sets off: a jump
+  where a glide was meant. In Chrome 158 the shut-down is quick, the travel
+  took 915 ms, and the check passed.
+- **The camera now counts its travel in the frames drawn**, as described
+  under how it is made. Drawn in software, where a frame takes longer than
+  a tenth of a second, the way back now takes 2.0 s in Chrome 158 and 2.8 s
+  in Chrome 160.
+- **The check now keeps the page busy itself**, for 1.2 s at the click that
+  leaves, so that the fault shows on any machine. With the old clock put
+  back, the way back takes 232 ms in Chrome 158 and 6 ms in Chrome 160, and
+  the check fails in both. With the new one it passes in both.
+- **Four more deliberate faults, all caught in the end.** The old clock put
+  back. A long frame counted in full. The canvas's cut taken off. And the
+  way down's layer no longer laid over the stage, which at first slipped
+  past. Looked at, that fault moves nothing: every box on the page is where
+  it was and the picture is the same but for one pixel. Its one effect is that
+  a pointer in the gaps round the words reaches the body's canvas. The
+  reading that caught it in the first round, the one in a wide window that
+  is now gone, read pixels and no pointer, so it did not fail for what the
+  fault does, and why it failed then was not chased. A new assertion holds
+  what the layer is for: on the way down, no point of the stage reaches
+  the body's canvas. With the fault, 702 of the points tried do.
+- **One other check failed once here, in the first full run in Chrome
+  160, and not again.** "Leaves the journey as it was when the way down
+  cannot be fetched" waited five seconds for the page to say that the way
+  down could not be loaded, and the page still held the fork's own
+  sentence. The check had passed on GitHub, and it passed here in 20
+  further runs: six alone, twelve after the checks that come before it,
+  once in a second full run, and once in the older Chrome. Probes in those
+  runs showed two things. Timed inside the page, the sentence comes 10 to
+  18 ms after the button is pressed. And in suite order Chrome 160 shows
+  that page no frame at all for its first 10.5 to 11 seconds, with nothing
+  long-running in the page itself: the graphics side is still busy with
+  what the checks before it left. How that gap held the sentence back in
+  the one run is not known. It was not caught a second time.
+- **That wait now has the long limit, and every wait's own limit is 30
+  seconds** where Playwright's is five (`playwright.config.ts`). The wait
+  that failed had Playwright's five, in a suite whose rule is that no wait
+  is a claim about speed. If the sentence never comes, the failure now says
+  when the button was pressed, when the file was refused and what the page
+  logged. So if this is a fault and not a late answer, the next failure
+  will say more than this one did.
+- **One rule for the checks from here on**: before a push, the browser
+  checks run here in the Chrome the runners use. How to fetch that build is
+  in the commands below.
+
+### Decisions
+
+- **The way down is a state of the journey's stage, not a page.** It keeps
+  the body, the dose and the step where they were, which is what makes the
+  way back cheap.
+- **The button is on the morphine branch's row**, where the plan put it,
+  and its words are the data file's titles. See the first limit below.
+- **The way back always goes to the fork**, also for a reader who came by
+  the address.
+- **The browser's Back button does not leave the way down.** Going down
+  adds no entry to the history, as stepping through the journey adds none.
+- **The crystal's keys work only while its picture has the focus.** The
+  arrows mean "the next stop" everywhere else, and a key that did two
+  things depending on the stop would surprise.
+- **On a phone, what is to scale is one tap away and not one scroll away.**
+  This follows the journey's own rule for a step's notes.
+- **Both ways between stops are still on the page**, behind their switch,
+  until Task 5 keeps one.
+- **Four of Task 3's limits are closed**: the body is no longer in a
+  narrower box of its own, the crystal can be turned from the keyboard, the
+  way down's code is no longer in the page's first script, and the line
+  that says what is to scale is no longer a scroll down on a phone.
+
+### Known limits
+
+- **The way in is below the fold of the fork's panel in every window
+  measured.** The fork's figure is long: the bar, its note, the two
+  molecules, then the branches. The button is on the first branch's row,
+  about 600 px down the panel, and the panel shows 265 to 545 px of its
+  figure in windows from 1366 by 650 to 1920 by 950. On a phone upright the
+  morphine row's name shows at the foot of the sheet and the button is
+  45 px further. A reader who does not scroll the figure will not find the
+  way down. The plan asked for it at the morphine branch and that is where
+  it is. A second way in beside Play, which never scrolls, would fix it,
+  and is a change to the fork's panel for Tony to decide.
+  **Closed in Task 5**, which built that second way in: see "A second way
+  in at the fork" below.
+- **No real graphics card or phone has drawn any of it.** The camera's
+  travel in to the liver joins the crossfade's first leg as the thing a
+  preview has to show: software draws the liver up close at two to five
+  frames a second.
+- **The molecule viewer starts up while the camera travels in, and shuts
+  down inside the click that leaves.** Drawn in software in Chrome 160 the
+  travel in takes 16 seconds for that reason (3.4 in Chrome 158), and the
+  click that leaves holds the page for four and a half. Neither has been
+  timed on a real graphics card, where both should be a fraction of a
+  second; a preview will show. If either can be felt there, the viewer can
+  start once the camera is held and shut down after the camera is home.
+  Not built: a change to Task 2's loading order, for Task 5 to weigh.
+  **Measured in Task 5 on a real graphics card.** The start-up can be felt
+  and is fixed there. The shut-down cannot, and is left as it is.
+- **The crossfade between stops still counts its time from its first
+  frame's stamp**, as the camera did. A page that is busy as a leg begins
+  would shorten that leg by as much. The legs last 1.6 to 2.9 s and nothing
+  is shut down as one begins, so no check has seen it, and Task 5 decides
+  whether the crossfade stays at all.
+- **The body is drawn again on every frame, also when nothing in it has
+  changed.** That is what keeps software drawing seconds behind at the
+  liver. Drawing only when something has changed would end it, and would
+  spare a phone's battery. Not built: it reaches into Step 1's scene.
+- **No screen reader has been run.** The spoken sentences, the focus and
+  the names are checked in the page. Nobody has listened to them in
+  VoiceOver or NVDA.
+- **A failed fetch from the fork is told only to a screen reader.** A
+  sighted reader sees a button that does nothing. The file is 10 kB and is
+  fetched when the fork comes up, so the press normally finds it there.
+- **The names in the crystal are placed for the view it opens on**, as in
+  Task 2. They stay with their atoms when the keyboard turns the molecule,
+  and can then lie over one another.
+- **With Notes open on a phone, the sheet covers the scale bar.**
+- **The keyboard does not turn the body or the drawings on the way down.**
+  The body's view is held there, and the drawings have one view.
+- **One deliberate fault is not caught**: handing the held camera back to
+  the reader (`controls.enabled`). No pointer reaches the body's canvas on
+  the way down, because the way down's layer lies over all of it, so no
+  check that acts as a reader can tell the difference. The guard is kept as
+  the scene's own rule for a caller that does not cover the canvas.
+- **Task 3's other limits stand**: the glow between the liver and the cell,
+  how much of each drawing is a sketch, the three figures that rest on less
+  than a full reading, and the bar being true at the picture's middle depth
+  in the two 3D pictures.
+
+## Task 5: the decision
+
+Tony said "Go ahead" on 13 December. This task decides between the
+crossfade and the clean cut and then closes the step. It began with the one
+thing Task 4 left for it at the fork. The decision is the fourth part from
+the end below. The tidy, the page as decided on the preview, and the retro
+close the step.
+
+### A second way in at the fork
+
+Task 4's first limit was that the way down's button sits about 600 px down
+the fork's figure, below what the panel shows in every window measured. A
+reader who did not scroll the figure would not find it. The fork now offers
+the same way down a second time, where no scrolling can move it. Pictures:
+`/mnt/project-files/atlas/step3/` (`fork-second-way-*.png`).
+
+- **What it is.** A button as wide as the panel, "The way down ↓", in a row
+  of its own between the step's words and Back, Play and Next. It is in the
+  panel itself and not in the words that scroll. It wears the colours of
+  the figure's button, and its name is the data file's. The four stops that
+  the figure's button spells out are this one's description: a tooltip, and
+  what a screen reader reads after the name.
+- **The figure keeps its own button**, on the morphine branch's row, where
+  the plan put it. The two do the same thing. Coming back, the focus is on
+  the one that was pressed.
+- **Only the fork has it.** On every other step the panel is as it was.
+- **On a phone upright it goes where the figure goes.** The fork's figure
+  opens by itself there once the dose is in the liver, and the button is
+  then over Back and Next. If the reader puts the figure away to see the
+  body, the button is put away with it, and the closed sheet is what it is
+  on every step: the caption, the sources, Back and Next. Bringing the
+  figure back brings the button back.
+
+**Why a row of its own and not a fourth button beside Play.** Back, Play
+and Next share one row at equal widths. A fourth would move all three at the
+fork, so a reader pressing Next through the journey would find a different
+button under the pointer at step 5. In its own row it takes nothing from
+them. Measured in eight windows, the three are where they would be without
+it and as wide as on the step before.
+
+**What it costs.** At the fork the step's words have 36 px less height in a
+wide window (294 px at 1280 by 720, where they had 330) and 38 px less on a
+phone with the figure open. The words scroll there, as they already did.
+The page's own script is 36.2 kB gzipped (36.1 before). Nothing is fetched
+sooner or later than before.
+
+**Two things the pictures and the ruler caught that no check had.**
+
+- A first version showed the button on a phone's closed sheet too. The
+  sheet kept its height, so the room came out of the caption: three of its
+  five lines showed at 390 px wide. No check failed, because the phone
+  checks promise "caption and sources in view" on every step but the fork.
+  That is why the button now goes away with the figure.
+- Making the closed sheet exactly what it was then left the button touching
+  Back and Next on phones, where the controls keep 8 px clear above them
+  and not 14. It now stands 6 px over them in every layout, as far as they
+  stand from one another.
+
+Both are held by the new browser check below.
+
+**Checks.** 268 Vitest (266 before) and 44 browser checks (43 before). All
+44 pass here in the Chrome that GitHub's runners use, in 16.8 minutes.
+
+- **Two new unit tests.** The button is at the fork and on no other step,
+  says the data file's title, carries the stops as its description, stands
+  between the words and the controls, and leaves the controls the three
+  they were. Going down by either button is the same way down, and the
+  focus comes back to the one that was pressed, three times over.
+- **One new browser check**, which opens the fork in eight windows: two
+  wide ones, an upright tablet, three phones upright and two on their side.
+  The first has Play among the controls and the rest are under reduced
+  motion. In each window it holds that the step before has no such button,
+  and that at the fork the button is at least 24 px tall, inside the panel,
+  whole on the screen, over the controls by as much as they are apart, and
+  what a press in its middle lands on. It scrolls the words to their foot
+  and holds that the button has not moved. It measures the controls with
+  the button taken out of the page and holds that they do not move. On the
+  three phones upright it puts the figure away and holds that the button
+  goes with it, that the sheet is the size the step before had with Back
+  and Next where that step had them, and that the figure and the button
+  come back together.
+- **Task 4's wide-window check now goes down the second time by the new
+  button**, with the mouse, and holds that the focus returns to it.
+- **16 deliberate faults, one at a time**: nine in the page (the pressed
+  button forgotten, the order the focus looks in, each button claiming to
+  be the other, the button on every step, in the words that scroll, as a
+  fourth control, without its description, the stops joined another way)
+  and seven in the stylesheet (too short for a finger, hidden on phones,
+  lying under the controls, squeezable, kept when the figure is put away,
+  touching the controls on a phone, standing apart from them). The unit
+  tests catch all nine in the page. The stylesheet's seven can only be seen
+  in a browser, and the new check catches all seven.
+
+**Limits.**
+
+- **The stops are only a tooltip on the second button.** A reader on a
+  touch screen sees "The way down ↓" and no more. The figure's button still
+  spells the four stops out.
+- **No real phone has shown it**, as with the rest of Step 3.
+- **On a 360 px phone the fork's closed sheet cuts 7 px off the caption's
+  sixth line.** This was so before the button and is unchanged: the phone
+  checks leave the fork out of "caption in view", because its figure opens
+  by itself. Measured here for the first time, and left for the tidy.
+
+### A ruler for the frames
+
+The decision turns on whether going from stop to stop is smooth on a real
+device, and nothing in this repository could say. The browser checks draw in
+software wherever they run, so that their pictures are the same everywhere.
+`npm run frames` is the missing ruler (`e2e/frames.measure.ts`, with its own
+`playwright.frames.config.ts`). It is not a check and is not part of
+`npm run e2e` or of CI: nothing in it fails on a slow machine.
+
+- It opens the atlas in the Chrome installed on the machine, with the
+  graphics card Chrome gives any page there, in a window of 1920 by 1080.
+  It goes to the fork, goes down by the new button, takes all three legs
+  down and back crossfading, then again cutting, and comes back to the fork.
+- For each it prints how long it took, how many frames the page was asked
+  for, the middle gap between frames, the gap 19 in 20 stay under, the
+  longest gap, and the gap from the click to the first frame. That last one
+  is where a page held up inside a click shows: the molecule viewer shutting
+  down, which Task 4 left for this task to weigh.
+- Its first lines name what drew the pictures, and say in capitals when
+  that was software.
+- **Tried here, where there is no graphics card, it works and its numbers
+  mean nothing**, as it says itself. They are also flattering in a way the
+  ruler's own header explains: drawn in software, the page is asked for
+  sixty frames a second while the screen gets two. With a graphics card
+  the browser holds the next frame back while the card is behind, so a card
+  that cannot keep up shows as wider gaps.
+- **It cannot stand in for a phone, or for an eye.** It times a desktop
+  browser on the machine it runs on. What a phone does, and whether a
+  crossfade that is smooth is also better to look at than a cut, are for
+  Tony on the preview.
+
+### The preview, and what the ruler read on a real graphics card
+
+On Tony's word ("Deploy the preview", 13 December) commit `68f3b74` went to
+a preview channel, `step3`, from his PC:
+<https://drug-metabolism-atlas--step3-8on0pylq.web.app>, until 20 December.
+The live site was not touched: the channel list shows its last release is
+still 10 December.
+
+**The deployed copy.** Every header asked for is as it should be: the pages
+are `text/html` and not cached, the body model is `model/gltf-binary`,
+compressed and cached for good, a missing model or script is a 404, and the
+crystal's two files are `text/plain` and `application/json`, both
+compressed. 14 of the 44 browser checks were run against the preview on
+that PC and passed: the budget, the close-up's twelve, and the way down
+from the fork and back. The other 30 were left to GitHub, which runs all 44
+on the same commit, so that the PC was not held for half an hour. A first
+visit to the preview is **2.24 MB** of the 5 MB budget (2.97 MB on the
+local server, which does not compress as Hosting does), and the close-up is
+0.80 MB of its own.
+
+**The frames**, by `npm run frames` on that PC: a Qualcomm Adreno X1-85,
+with the atlas drawing by WebGPU, in Chrome 159, in a window of 1920 by
+1080. One run. The browser had no window and used the graphics card all the
+same, which the first line shows.
+
+```text
+Drawn by: ANGLE (Qualcomm, Qualcomm(R) Adreno(TM) X1-85 GPU (0x36334330) Direct3D11 vs_5_0 ps_5_0, D3D11)
+The atlas draws with: WebGPU. Window: 1920 by 1080 at 1x.
+Browser: chromium 159.0.8154.58
+
+Fork to the liver (camera)                 3.08 s      34 frames     11 a second   middle gap   16.7 ms   19 in 20 under  966.7 ms   longest  1050.0 ms   first     8.4 ms
+  the molecule viewer was ready          4.95 s after the press
+
+Crossfading between stops:
+  The liver to One liver cell              2.95 s     144 frames     49 a second   middle gap   16.7 ms   19 in 20 under   18.0 ms   longest   283.5 ms   first     1.2 ms
+  One liver cell to The membrane           2.49 s     144 frames     58 a second   middle gap   16.7 ms   19 in 20 under   17.7 ms   longest    83.3 ms   first     4.1 ms
+  The membrane to Inside CYP2D6            1.63 s      98 frames     60 a second   middle gap   16.7 ms   19 in 20 under   17.0 ms   longest    18.1 ms   first    14.5 ms
+  Inside CYP2D6 to The membrane            1.64 s      99 frames     60 a second   middle gap   16.7 ms   19 in 20 under   17.1 ms   longest    18.4 ms   first    11.8 ms
+  The membrane to One liver cell           2.49 s     150 frames     60 a second   middle gap   16.7 ms   19 in 20 under   16.8 ms   longest    16.9 ms   first     8.8 ms
+  One liver cell to The liver              2.96 s     178 frames     60 a second   middle gap   16.7 ms   19 in 20 under   16.9 ms   longest    17.5 ms   first    11.7 ms
+
+Cutting between stops (each watched for half a second):
+  The liver to One liver cell              0.51 s      31 frames     61 a second   middle gap   16.7 ms   19 in 20 under   16.9 ms   longest    17.0 ms   first     9.9 ms
+  One liver cell to The membrane           0.51 s      31 frames     61 a second   middle gap   16.7 ms   19 in 20 under   16.9 ms   longest    16.9 ms   first     7.1 ms
+  The membrane to Inside CYP2D6            0.51 s      31 frames     61 a second   middle gap   16.7 ms   19 in 20 under   17.5 ms   longest    18.3 ms   first    11.0 ms
+  Inside CYP2D6 to The membrane            0.51 s      31 frames     61 a second   middle gap   16.7 ms   19 in 20 under   16.8 ms   longest    16.8 ms   first    10.0 ms
+  The membrane to One liver cell           0.51 s      31 frames     61 a second   middle gap   16.7 ms   19 in 20 under   16.9 ms   longest    16.9 ms   first    10.6 ms
+  One liver cell to The liver              0.51 s      31 frames     61 a second   middle gap   16.7 ms   19 in 20 under   17.6 ms   longest    18.2 ms   first    10.1 ms
+
+The liver back to the fork (camera)        0.93 s      52 frames     56 a second   middle gap   16.6 ms   19 in 20 under   17.9 ms   longest    83.3 ms   first     7.9 ms
+```
+
+What it says:
+
+- **The clean cut costs nothing to draw.** Sixty frames a second on all six,
+  and no gap over 18.3 ms.
+- **The crossfade is drawn at the screen's rate on this card, after two
+  first-time gaps.** Four of its six legs ran at 60 a second with no gap
+  over 18.4 ms. Going down, the first leg had one gap of 283 ms and the
+  second one of 83 ms. Coming back up, the same two legs ran clean. So the
+  gaps are something done once, the first time a picture is shown, and not
+  a rate the card cannot hold. What that something is has not been looked
+  into.
+- **The way back to the fork is smooth**: 0.93 s for a glide meant to take
+  0.9, and no gap over 83 ms. In software the molecule viewer's shut-down
+  held that click for four and a half seconds. On a real card it does not,
+  so nothing is built for it.
+- **The way in from the fork is not smooth**, and this is the one fault the
+  ruler found: 3.08 s for a glide meant to take 0.9, at eleven frames a
+  second, with gaps of about a second. The molecule viewer starts up during
+  it and holds the page each time. It is fixed below.
+
+What it does not say: anything about a phone, or about any other computer;
+whether a second run would read the same; and whether a crossfade that is
+smooth is also better to look at than a cut. Those are for Tony on the
+preview.
+
+### The viewer waits for the camera
+
+From the fork, the molecule viewer was asked for at the press, so its
+start-up ran under the camera's glide in to the liver. It is now asked for
+when the camera has come to rest.
+
+- `GlassScene.lookInto()` takes one more thing to tell: `arrived`, called
+  once when the camera is at the first view asked for. That is the end of
+  its travel, or at once where it cuts (reduced motion, or a view asked for
+  without a glide).
+- The way down starts the viewer on that word. It does not wait where there
+  is nothing to wait for: a reader who has already gone on to the next stop,
+  a body model that has been lost, and a way down opened by its address,
+  where no camera travels.
+- **What this does not fix.** The start-up still holds the page, now under a
+  picture that is standing still. A reader who presses Next within it (about
+  four seconds on that PC) will find the first leg stutter in its turn.
+- **Not yet timed on a real card.** The fix is not on the preview: that
+  takes another deploy, on Tony's word. (It was deployed and timed on 14
+  December: "The page as decided, on the preview", below.)
+
+Checks: 271 Vitest (268 before). Three new unit tests hold the wait and its
+three exceptions. In the browser, the wide-window check now holds, by the
+page's own clock, that the viewer's file is asked for more than 0.8 s after
+the camera sets off, and the two phone checks hold that under reduced
+motion the viewer is ready with the reader still at the liver. Eight
+deliberate faults, five in the way down and three in the scene, are all
+caught.
+
+### GitHub's run of the first part, and the job's limit
+
+On `68f3b74` all six jobs were green, and both browser runs passed all 44
+checks, in 13.7 and 23.2 minutes. The second was on a slower runner: every
+check took one and a half to two times as long there and none stalled, but
+its job ended six minutes short of the 30-minute limit. The limit is only a
+guard against a hang, so it is now 45 minutes.
+
+### The decision: the crossfade is kept
+
+**Tony chose the crossfade on 14 December 2026.** He was asked once, with
+three choices: keep the crossfade, keep the clean cut, or crossfade on
+computers and cut on phones. He had the preview to compare the two on and
+the table of frames above. The crossfade was the choice recommended to him.
+
+What the recommendation rested on. These are the builder's reasons, not
+Tony's words:
+
+- **The crossfade is the only one of the two that shows how the pictures
+  belong together.** At each hand-over the outgoing picture and the
+  incoming one show the same thing in the same place at one scale, so the
+  reader sees the cell come out of the liver and the enzyme out of the
+  membrane. A cut shows four pictures and a bar, and leaves the reader to
+  take the connection on trust.
+- **On the one graphics card timed, it is drawn at the screen's rate.**
+  Four of its six legs ran at sixty frames a second with no gap over
+  18.4 ms, and the other two had one gap each, of 283 ms and 83 ms, the
+  first time down.
+- **All the cut had over it there was that it costs nothing to draw.**
+
+What the decision was made without:
+
+- **No phone has been timed.** The third choice, a cut on phones, can be
+  come back to if a phone shows the crossfade badly.
+- **One card, one run.** Whether the two gaps are paid once in a visit is
+  not known. The ruler now takes every leg twice, so its next run will say.
+
+What changed in the page:
+
+- **The switch between Back and Next is gone.** The way down's row is Back
+  and Next, side by side across the panel. The word `way=cut` in the address
+  is gone with it. `at=` stays.
+- **The cut stays for reduced motion, and only there.** A browser that asks
+  for reduced motion gets every stop in one cut, and the page says so. A
+  reader who turns motion off while the picture travels gets the stop they
+  asked for at once. One line of `go()` decides between the two.
+- **The note under Back and Next** said that both ways were there to be
+  compared. It now says what the keyboard does: "The arrow keys go from
+  stop to stop, and Escape goes back to the journey." At rest on the crystal
+  it is still the note for the crystal's keys, and on a phone no note is
+  shown, as before.
+- **Fifty lines of stylesheet went with the switch**: the rules for a row of
+  four buttons, which wrapped in a narrow panel and was drawn tighter on a
+  phone on its side.
+
+Checks:
+
+- **269 Vitest** (271 before). Three tests of the switch are out. One new
+  test holds that the row is Back and Next, and that `way=cut` in the
+  address no longer changes anything.
+- **Fifteen unit tests used that word in the address to get from stop to
+  stop at once.** They are about the stops and not the travel, and now run
+  on a clock that jumps an hour at every frame the page asks for, so a
+  crossfade is over as it starts. The tests about the travel still run
+  their frames by hand.
+- **44 browser checks**, as before. On five phone shapes the row at every
+  stop is Back and Next, in one row, inside the panel. The first check now
+  holds that under reduced motion the picture is at the next stop inside the
+  click itself, where before it read a mark the page put on itself. The
+  check that goes down from the fork now goes on to the cell by the
+  crossfade.
+- **Six deliberate faults, all caught**: reduced motion made to travel, the
+  landing when motion is turned off part-way taken out, the two notes
+  swapped, a third button put back in the row, the word in the address
+  honoured again, and Back and Next stood one over the other. The five in
+  the page are caught by the unit tests, three of them by the browser checks
+  as well, and the one in the stylesheet by a browser check.
+- **The ruler** (`npm run frames`) no longer times a cut. It takes the three
+  legs down and back twice over, crossfading, so that a first showing can
+  be told from a second.
+
+**The preview does not show this yet.** It is still commit `68f3b74`: the
+page with its switch, and without the fix for the way in from the fork. A
+new deploy, on Tony's word, puts the page as decided there, and is also
+when the fix gets timed on a real card. (That deploy was made later the
+same day: "The page as decided, on the preview", below.)
+
+### The tidy
+
+At the end of the step, as at the end of Step 2, four read-only reviews went
+over everything the step added: the page, the stylesheet, the browser
+checks and the pipeline. They looked for repeats, needless complexity,
+wasted work and rules stated in the wrong place, and raised about forty
+points. Before them, a last look at the phone found one fault of its own.
+What was applied is below, then what was weighed and left.
+
+One was a fault a reader would meet:
+
+- **On most phones the last line of the fork's caption was lost.** The
+  fork's caption is the longest of the journey: six lines on a phone 340 to
+  389 px wide, where no other step's needs more than five. With the sheet
+  closed, the sixth line lay in the fade at the foot of the words and was
+  cut by about 6 px, so "person carries." could hardly be read. It was
+  measured at 360 by 640, 375 by 667 and 344 by 882. At 320 px the sheet
+  was already a line taller, and from 390 px the caption takes five lines.
+- **The fork's closed sheet is now one line taller on every upright phone,
+  and only the fork's.** The model keeps its room at every other step. At
+  the fork the caption now ends 10 px clear of the fade at 320, 360 and
+  375 px, and 27 px clear from 390.
+- **Two browser checks hold it.** The check of the second way in reads the
+  foot of the caption against the words' box and the fade, on each of the
+  three phones, and holds that the model's canvas still ends where the
+  sheet begins. The journey's own check held every closed sheet to one
+  height. It now lets the fork's be up to 16 px taller and no more.
+
+One was two rules for one figure:
+
+- **The enzyme's width in nanometres was checked twice, by two rules that
+  could disagree.** The data file gives the width as 69.5 Å and as 7.0 nm.
+  The app's check wants the second to be the first, rounded. The pipeline
+  wanted it to be the width measured from the coordinates, rounded: the
+  same today, but a protein measuring 69.48 Å, written as 69.5 within the
+  pipeline's own tolerance, would be 7.0 nm by one rule and 6.9 by the
+  other, and no data file could pass both. The pipeline now holds the
+  ångströms to the coordinates and the nanometres to the ångströms, by the
+  app's rule, with halves rounded up as JavaScript rounds them.
+
+One saves work on every frame of a crossfade:
+
+- **A drawing that does not show is no longer drawn again.** While the
+  picture travelled, both drawings were given the view's width on every
+  frame, whether they showed or not, and each rewrote its window and its
+  line widths for nobody. Each is now held at the edge of the stretch it
+  shows in: on the way from the membrane to the crystal the cell's drawing
+  is not touched at all. What a reader sees is the same. How much it saves
+  has not been measured: on the one graphics card timed there was nothing
+  to gain, and no phone has been timed.
+
+The rest made things smaller, or said once what was said twice:
+
+- **One way to open the molecule viewer** (`src/closeup/openPocket.ts`).
+  The close-up on its own and the way down each had the same dozen lines:
+  fetch the viewer, give the picture back if the reader has left, say why
+  in the console if it fails. The two notes a reader sees in the picture's
+  place are written once beside it.
+- **One list of sources.** The journey's panel, the close-up's and the way
+  down's each wrote out the same links. They are one component now, and
+  the rule "each source once, however many keys lead to it" is one function
+  where the close-up and the way down each had their own.
+- **Units, the size of names and the easing are each defined once.** A
+  micrometre was defined in two files, a nanometre in two, an ångström in
+  two. The two drawings each worked out how large to set their names, and
+  one of them had its own copy of the course's slow-in, slow-out curve.
+- **The body's camera.** Four ways of looking up a part, each with its own
+  error, are one. Arriving on the liver is told through the camera's own
+  "done" where it was a branch of its own, and a branch that did nothing
+  and a helper used once are gone.
+- **The crystal's scene is searched for its camera once**, where it was
+  searched twice and the second search guarded against a failure the first
+  had already stopped for. The close-up's own header still described the
+  plan as it stood at task 2. It now says what the page does.
+- **The stylesheet says each button's look once.** The two ways down from
+  the fork shared eight declarations written out twice, and the way back
+  and the organ list's button on a phone were the same pill written out
+  twice. The file came out 28 lines shorter. Every one of these buttons was
+  measured before and after in six windows, by its computed style and its
+  place on the page: nothing differs, but for a button that is not shown in
+  a wide window.
+- **The browser checks share what they repeated.** The least size a finger
+  is asked to press, the tablet's window and the way fingers are put on the
+  glass were each written in two files and are in `e2e/helpers.ts`. The
+  band the liver may measure by its bar, 0.95 to 1.12 of the model's own
+  figure, was typed in five places and has a name. The word `way` is no
+  longer cleared from the address, since nothing reads it.
+
+The ruler reads more:
+
+- **It says when in a leg the longest gap fell, and whether the page's own
+  work was under it.** It lists every task that held the page for 50 ms or
+  more, as Chrome reports them. It also waits two seconds on the liver
+  before the first leg, as a reader reading the liver's words would, so
+  that the molecule viewer's last moments of starting up are not charged to
+  the first crossfade.
+- **This is for the two gaps the first run found**, of 283 ms and 83 ms,
+  the first time down and never again. One review's reading of them, which
+  nothing here has measured: they are work the graphics side does once,
+  the first time a drawing's layer is painted. The cell's layer turns
+  visible about half a second into the first leg. The next run on a real
+  card will say. A gap near that moment with no task of the page under it,
+  and gone the second time down, fits that reading. A task under it says
+  the page itself was busy.
+
+Weighed and left:
+
+- **The crossfade is still timed by the clock.** `go()` counts a leg from
+  the stamp of its first frame, where the camera's travel counts only time
+  in which frames were drawn. On a busy page a leg therefore skips part of
+  itself. Counting drawn time would have a slow phone play every leg in
+  full at its own rate, which is a slower crossfade on the devices least
+  able to draw one, and would lengthen the checks in software. A reader who
+  misses part of a hand-over still arrives at the stop. It should be looked
+  at again when a phone has been timed.
+- **Reading pictures back in the page.** The checks read the canvas inside
+  the browser, which costs seconds in Chrome 160. Decoding the screenshot
+  in Node would be quicker, but it is a new dependency and a change to the
+  instrument every picture check rests on, at the end of a step. It is the
+  first thing to try at the start of Step 4.
+- **The molecule viewer still shuts down inside the click that leaves.**
+  On the real card the way back took 0.93 s and was smooth, so nothing was
+  moved.
+- **The viewer and its scene file are fetched one after the other.**
+  Together would save one round trip on a download of 950 kB, and change
+  the order in which a failure is reported.
+- **Smaller things**: one wrapper for the journey's four parts that make
+  way for the way down (it would move about 140 lines to save four
+  conditions),
+  one module for the two cameras' arithmetic (two libraries, two kinds of
+  vector), a shared component for the two sheets' buttons, and shared
+  scaffolding for the unit tests.
+- **Still not held by any check**: that a reader cannot turn the body
+  while the way down holds its camera. No pointer reaches the body's
+  canvas under the way down's layer, as Task 4 found.
+
+Checks:
+
+- **271 Vitest** (269 before). New: a drawing that does not show waits at
+  the edge of the stretch it shows in, and the size names are set at. The
+  test of what shows by its size on screen now also holds the easing, which
+  a straight ramp used to pass.
+- **117 pytest** (115 before): the rounding rule, with the width that the
+  two old rules disagreed on.
+- **44 browser checks**, as before, two of them changed as above.
+  The whole suite passes in the Chrome that GitHub's runners use: 44 in
+  19.2 minutes.
+- **Deliberate faults**: 20 in the page, all caught by the unit tests, and
+  3 in the pipeline, all caught by its tests. Ten more went through the
+  browser checks, and nine were caught. The one that was not: with its own
+  line height taken away, the button in the fork's figure takes the
+  panel's, 1.6 where it sets 1.5, and stands 3 px taller in every window
+  measured. Nothing else moves. No check holds a button's height that
+  closely. The measurement before and after the regrouping, above, does
+  show it.
+
+### The page as decided, on the preview
+
+On Tony's word (he chose "Deploy after the tidy" on 14 December) commit
+`a7705db` went to the same preview channel, `step3`, from his PC, and the
+ruler was run against it there. That commit is the page as decided, with
+the tidy. It also carries the first task of the changes before Step 4,
+which changes no file of the built page. The card, the browser and the
+window are those of the first run: an Adreno X1-85, Chromium 159, WebGPU,
+1920 by 1080, headless, one run. All of what the ruler printed is in the
+project's files, `atlas/step3/frames-enceladus-a7705db.txt`.
+
+| Leg | First run (`68f3b74`) | This run (`a7705db`) |
+| --- | --- | --- |
+| Fork to the liver (camera) | 3.08 s, 34 frames, longest gap 1,050 ms | 0.93 s, 56 frames, 60 a second, longest gap 33 ms |
+| The molecule viewer ready | 4.95 s after the press | 3.57 s after the press |
+| Liver to cell, the first time | longest gap 283.5 ms | longest gap 133.3 ms, at 0.54 s into the leg |
+| Cell to membrane, the first time | longest gap 83.3 ms | longest gap 17.6 ms |
+| The other four legs, the first time | nothing over 18.4 ms | nothing over 19.2 ms |
+| All six legs, a second time | not timed then | nothing over 18.9 ms |
+| Back to the fork (camera) | 0.93 s, longest gap 83.3 ms | 0.94 s, longest gap 83.1 ms at 0.01 s |
+
+- **The fix works.** The camera's glide in from the fork takes the 0.9 s
+  it is meant to, at 60 frames a second, where the viewer's start-up had
+  stretched it to 3.08 s with one gap of over a second. The viewer is ready
+  3.57 s after the press: 0.93 s of travel, then its start-up under a
+  picture that is standing still. What the fix does not cover is as it
+  was: a reader who presses Next inside those seconds meets the start-up
+  in the first leg. The ruler waits on the liver, so this run does not
+  show that.
+- **One gap is left, and it fits the reading the tidy wrote down.** It is
+  133 ms long and falls 0.54 s into the first leg, the first time down.
+  No task of the page of 50 ms or more lies under it, and the same leg a
+  second time has no gap over 18.8 ms. The cell's drawing turns visible
+  about half a second into that leg. So it fits work that the graphics
+  side does once, the first time the drawing's layer is painted. One run
+  does not prove it.
+- **It is half of what it was, and this run cannot say why.** Two things
+  changed between the runs: the ruler now waits two seconds on the liver,
+  and a drawing that does not show is no longer drawn again on every
+  frame. Either could be the cause, or neither: there is one run of each.
+  The same holds for the second first-time gap, of 83 ms, which is gone.
+- **Leaving is as it was.** One gap of 83 ms at the click, with a task of
+  the page of 90 ms under it: the molecule viewer shutting down inside the
+  click, which the tidy weighed and left.
+- **A way to take the last gap out, not built**: paint the cell's drawing
+  once, unseen, while the reader is at the liver. It has been offered to
+  Tony.
+
+The deployed copy was checked as before:
+
+- **Headers**: the two pages 200 as HTML and not cached; the body's file
+  `model/gltf-binary`, brotli, cached for a year as immutable; a missing
+  `.glb` and a missing `.js` 404; the licence plain text; the structure
+  file `text/plain; charset=utf-8` and the scene file
+  `application/json; charset=utf-8`, both brotli; a structure drawing
+  `image/svg+xml`.
+- **Browser checks against it**: the budget and the close-up, 13 passed in
+  1.5 minutes, and the check of the second way in, which holds the fork's
+  taller sheet. A first visit transferred 2.24 MB of the 5.00 MB budget in
+  10 requests. The close-up transferred 0.80 MB of its own.
+- **The build on that PC ran the new check of the data file**, which
+  passed, and made files of the same names as the build here.
+- **The live site was not touched**: its last release is still that of 10
+  December. The preview lasts until 21 December, 12:13 PM in Detroit.
+
+Still not done by anyone: a look on a real phone, and a hearing with a
+screen reader.
+
+### The look at the end of the step, and the retro
+
+The plan asks for a short look at the end of every step, and after Step 3
+for a full retro before Gate A. **The full retro is a tab of the plan
+document, "Retro after Step 3"**:
+<https://claude.ai/artifact/TYTXweXVXeN8hkYXEuxAo5#6d26661d-dabc>. It puts
+together what Steps 0 to 3 taught, says what is still not known before a
+clip is shown, and goes over the product and the engineering strategy. What
+it recommends is Tony's to take or leave. The short look, for Step 3 alone:
+
+- **What worked.** Reading each source in full before a sentence went on
+  screen: it found the draft's three wrong facts about the crystal on the
+  first day. Building both ways between stops behind a switch, so that the
+  choice was made with both to hand. Timing the page on a real graphics
+  card, which found the one fault in how smoothly it runs.
+- **What slowed the step down.** The browser checks: writing them for a
+  page drawn in software, and making them hold in the newer Chrome that
+  GitHub's runners use. And one preview that took eight hours, because the
+  PC it is deployed from had gone to sleep.
+- **One change for the next step.** Before a second drug is added, make
+  the browser checks cheaper: run them once for each push on GitHub, where
+  they now run twice, and bring the suite under ten minutes. The retro
+  lists three more.
+
+## Commands added in Step 3
+
+```sh
+uv run --directory pipeline python enzyme_closeup.py   # check the data file against PDB 3TBG, then write the close-up's atoms and its scene
+npm run dev                                            # then go to step 5, the fork, and press "The way down" on the morphine branch
+                                                       # or open /?descent to start inside it (add &at=1.5 to hold it half-way between two stops)
+                                                       # or /?pocket for the close-up on its own
+
+# The browser checks in the Chrome that GitHub's runners use. Playwright installs its own build there; the version is
+# in the runner's log, at "Downloading Chrome for Testing". Fetch that build's headless shell and point the checks at it:
+curl -LO https://storage.googleapis.com/chrome-for-testing-public/160.0.8195.19/linux64/chrome-headless-shell-linux64.zip
+unzip chrome-headless-shell-linux64.zip
+PLAYWRIGHT_CHROMIUM_PATH=$PWD/chrome-headless-shell-linux64/chrome-headless-shell npm run e2e
+
+# How smoothly the way down is drawn by this machine's own graphics card (a ruler, not a check; it prints a table).
+ATLAS_URL=https://<a preview's address> npm run frames   # or with nothing set, the build served on port 4173
+FRAMES_HEADED=1 npm run frames                           # if its first lines say the pictures were drawn in software
+```
+
 # Step 2 report
 
 Drug Metabolism Atlas, Step 2 (the codeine journey). Branch

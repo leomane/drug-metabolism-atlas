@@ -14,7 +14,7 @@ import structures
 
 OUT = Path(structures.OUT)
 SPEC = structures.load()
-DRUG = json.loads(structures.DRUG.read_text())
+DRUG = json.loads(structures.DRUG.read_text(encoding="utf-8"))
 MOLECULES = {entry["id"]: entry for entry in SPEC["molecules"]}
 
 

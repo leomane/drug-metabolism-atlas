@@ -33,6 +33,44 @@ export function fitDistance(size: Size3, fovDeg: number, aspect: number, margin:
   return margin * Math.max(size.y / 2 / tanV, halfWidth / tanH) + halfWidth;
 }
 
+/** A box on the page, in CSS pixels: a canvas, or the part of one a picture takes. */
+export interface Box {
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+}
+
+/**
+ * Where the camera must stand for `span` metres to lie across the shorter
+ * side of a picture, at the depth of the point it looks at, with that point
+ * in the picture's middle. The way down asks for its views this way, so that
+ * one scale holds from the body to the enzyme whatever shape the picture is.
+ *
+ * The picture is the canvas itself, or a box that takes only part of it:
+ * on the journey's stage the canvas runs on under the words, and the way
+ * down's picture stops where they begin. `shift` is how far the picture's
+ * middle then lies from the canvas's, right and down, which is how far the
+ * camera's view has to be slid across the canvas.
+ */
+export function viewWithin(span: number, fovDeg: number, canvas: Box, picture: Box = canvas): { distance: number; shift: Shift } {
+  const metresPerPixel = span / Math.min(picture.width, picture.height);
+  return {
+    // The lens angle is the canvas's height, so the height is what the distance is worked out from.
+    distance: (metresPerPixel * canvas.height) / (2 * Math.tan((fovDeg * Math.PI) / 360)),
+    shift: {
+      x: picture.left + picture.width / 2 - (canvas.left + canvas.width / 2),
+      y: picture.top + picture.height / 2 - (canvas.top + canvas.height / 2),
+    },
+  };
+}
+
+/** How far a view is slid across its canvas, right and down, in CSS pixels. */
+export interface Shift {
+  x: number;
+  y: number;
+}
+
 /**
  * How far a press may move, in CSS pixels, and still be a tap or a click
  * rather than a drag. A fingertip rolls as it lands and lifts, so anything

@@ -5,7 +5,7 @@ export default defineConfig({
   plugins: [solid()],
   test: {
     environment: 'jsdom',
-    include: ['src/**/*.test.{ts,tsx}'],
+    include: ['src/**/*.test.{ts,tsx}', 'tools/**/*.test.ts'],
   },
   resolve: {
     // Solid's browser build, so components render in jsdom

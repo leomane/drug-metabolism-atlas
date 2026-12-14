@@ -12,6 +12,16 @@
  * the camera cuts instead of easing. dispose() releases every GPU resource
  * and listener.
  *
+ * The way down (src/waydown) borrows the scene for its first stop: lookInto()
+ * moves the camera in on one part and holds it there at a given scale, in a
+ * picture that may take only part of the canvas, and rest() stops the
+ * drawing while another picture has the screen. Letting go returns the view
+ * to the journey's.
+ *
+ * The canvas's box says where the camera is, for a stylesheet or a check to
+ * read (data-view): at the home view, moving to another, held by the way
+ * down, or free, which is wherever the reader or a selection has left it.
+ *
  * Each part's glass look and draw order come from bodyLook.ts; the camera
  * arithmetic is in cameraMath.ts. With onStats set, it reports frame rate,
  * draw calls and triangles twice a second, and it always sets the User
@@ -39,6 +49,7 @@ import { JourneyPlayer, type JourneyState } from '../journey/player';
 import { accentsOf, journeySteps } from '../journey/steps';
 import {
   type Orbit,
+  type Shift,
   approach,
   easeInOutCubic,
   fitDistance,
@@ -46,6 +57,7 @@ import {
   listOrder,
   rotateSpeedFor,
   tapSlop,
+  viewWithin,
 } from './cameraMath';
 import { type PartKind, loadHeroBody } from './heroBody';
 import { type RouteLine, buildRouteLine } from './routeLine';
@@ -156,12 +168,20 @@ interface Part {
   bounds: Box3;
 }
 
+/** A view that is not slid across its canvas: every view but one held in part of it. */
+const CENTRED: Shift = { x: 0, y: 0 };
+
 interface Tween {
   from: Orbit;
   to: Orbit;
   fromTarget: Vector3;
   toTarget: Vector3;
-  start: number | null;
+  fromShift: Shift;
+  toShift: Shift;
+  /** True while the camera moves in on a held view. Where that ends is read again each frame, since the view asked for may change on the way. */
+  toHeld: boolean;
+  /** Seconds of the travel shown so far: see stepTween(). */
+  spent: number;
   done: () => void;
 }
 
@@ -201,6 +221,13 @@ export class GlassScene {
   private pointerHover: string | null = null;
   private listHover: string | null = null;
   private tween: Tween | null = null;
+  /** Set while the way down holds the view on one part: where it looks, how many metres across, and in which box. See lookInto(). */
+  private held: { target: Vector3; span: number; within: HTMLElement | null } | null = null;
+  /** How far the view is slid across the canvas, so that what it looks at is in the middle of a held view's box. */
+  private shift: Shift = CENTRED;
+  private resting = false;
+  /** Where the camera was last said to be, on the canvas's box: see sayView(). */
+  private view = '';
   /**
    * How far the view has slid down from the torso toward the body's centre
    * as the camera pulls back past the home view, in metres (0 or less). At
@@ -278,8 +305,7 @@ export class GlassScene {
 
   /** Frame a part (by id) and fade the rest, or return to the home view (null). */
   select(id: string | null): void {
-    const part = id === null ? undefined : this.parts.get(id);
-    if (id !== null && !part) throw new Error(`no part "${id}" in the hero body`);
+    const part = id === null ? undefined : this.partOf(id);
     if (id === null && this.selected === null && (this.atHome || this.tween)) return; // already home, or going there
     this.selected = id;
     if (part) {
@@ -319,9 +345,72 @@ export class GlassScene {
     this.player.restart();
   }
 
+  /**
+   * Hold the view on one part, seen from the front, with `span` metres across
+   * the shorter side of the picture at the part's middle; or let it go
+   * (null), which returns to the home view.
+   *
+   * The picture is the whole canvas unless `within` names a box on the page
+   * that lies over part of it: the part is then held in the middle of that
+   * box, at that box's scale, and the canvas keeps its size. The box is read
+   * when the view is asked for, so ask again when the box changes. With
+   * `ease` the camera travels to the first view asked for, and back home
+   * when the view is let go, as it does to a selected organ. Otherwise it
+   * cuts, as it always does where the browser asks for reduced motion.
+   * `arrived` is told once the camera is there: at the end of its travel,
+   * or at once where it cuts. It is told once, for the first view asked for,
+   * and never if the view is let go on the way. A caller with heavy work to
+   * start can wait for it: work begun while the camera travels shows as a
+   * stutter in the travel.
+   *
+   * While the view is held the camera is the caller's: nothing turns, no
+   * part answers the pointer, and each new span is shown at once. The part
+   * is lit by the step on show, as on the journey, so show that step first.
+   */
+  lookInto(id: string | null, span = 0, { within, ease = false, arrived }: { within?: HTMLElement; ease?: boolean; arrived?: () => void } = {}): void {
+    if (this.disposed) return;
+    if (id === null) {
+      if (!this.held) return;
+      this.held = null;
+      this.goHome(!ease);
+      return;
+    }
+    const part = this.partOf(id);
+    if (!(span > 0)) throw new Error('a view needs a span');
+    const arriving = this.held === null;
+    this.held = { target: part.bounds.getCenter(new Vector3()), span, within: within ?? null };
+    this.atHome = false;
+    if (this.tween?.toHeld) return; // on its way in: the camera ends wherever the view now asked for is
+    const { orbit, shift } = this.heldView(this.held);
+    if (arriving && ease && !this.resting) {
+      // It travels, and says so when it is there. Under reduced motion it cuts instead, and says so at once.
+      this.moveCamera(this.held.target, orbit, false, () => arrived?.(), shift, true);
+    } else if (!this.tween) {
+      this.placeCamera(this.held.target, orbit, shift);
+      if (arriving) arrived?.();
+    }
+    // A camera that has cut is the reader's to turn, by moveCamera()'s lights. A held view is not.
+    if (!this.tween) this.controls.enabled = false;
+    this.sayView();
+  }
+
+  /** How big a part is in the model: its width, height and depth in metres. */
+  partSize(id: string): { x: number; y: number; z: number } {
+    const { x, y, z } = this.partOf(id).bounds.getSize(new Vector3());
+    return { x, y, z };
+  }
+
+  /** Stop drawing while something else has the screen (true), or start again (false). Nothing is released. */
+  rest(on: boolean): void {
+    if (this.disposed || on === this.resting) return;
+    this.resting = on;
+    this.lastTime = null;
+    void this.renderer.setAnimationLoop(on ? null : (time) => this.frame(time));
+  }
+
   /** Light a part from outside the canvas (the organ list), or stop (null). */
   highlight(id: string | null): void {
-    if (id !== null && !this.parts.has(id)) throw new Error(`no part "${id}" in the hero body`);
+    if (id !== null) this.partOf(id);
     this.listHover = id;
   }
 
@@ -402,7 +491,7 @@ export class GlassScene {
       const start = this.pressStart;
       this.pressStart = null;
       canvas.style.cursor = this.pointerHover ? 'pointer' : 'grab';
-      if (event.type !== 'pointerup' || !start) return;
+      if (event.type !== 'pointerup' || !start || this.held) return;
       if (movedFrom(start, event) >= tapSlop(event.pointerType)) {
         this.atHome = false;
         return;
@@ -473,7 +562,7 @@ export class GlassScene {
     this.camera.updateProjectionMatrix();
     this.controls.maxDistance = fitDistance(this.bodySize, FOV_DEG, this.camera.aspect, FULL_BODY_MARGIN);
     this.controls.rotateSpeed = rotateSpeedFor(height); // a swipe turns the body no further on a phone's short stage
-    // At home the torso stays framed as the stage changes shape.
+    // At home the torso stays framed as the stage changes shape. A held view is its caller's to ask for again: see lookInto().
     if (this.atHome && !this.tween) {
       const orbit = this.currentOrbit();
       this.placeCamera(this.torso.getCenter(new Vector3()), { ...orbit, radius: this.homeRadius() });
@@ -521,7 +610,7 @@ export class GlassScene {
     this.moveCamera(target, { radius, phi, theta }, false);
   }
 
-  private moveCamera(target: Vector3, to: Orbit, cut: boolean, done: () => void = () => {}): void {
+  private moveCamera(target: Vector3, to: Orbit, cut: boolean, done: () => void = () => {}, shift: Shift = CENTRED, toHeld = false): void {
     // Settle any damping still running, so the ease starts from where the camera really is.
     const damping = this.controls.enableDamping;
     this.controls.enableDamping = false;
@@ -531,8 +620,9 @@ export class GlassScene {
     if (cut || this.reducedMotion) {
       this.tween = null;
       this.controls.enabled = true;
-      this.placeCamera(target, to);
+      this.placeCamera(target, to, shift);
       done();
+      this.sayView();
       return;
     }
     this.controls.enabled = false;
@@ -541,9 +631,40 @@ export class GlassScene {
       to,
       fromTarget: this.controls.target.clone(),
       toTarget: target.clone(),
-      start: null,
+      fromShift: this.shift,
+      toShift: shift,
+      toHeld,
+      spent: 0,
       done,
     };
+    this.sayView();
+  }
+
+  /** Say on the canvas's box where the camera is. A scene at rest draws no frame, so this is also called where the answer changes. */
+  private sayView(): void {
+    const view = this.tween ? 'moving' : this.held ? 'held' : this.atHome ? 'home' : 'free';
+    if (view === this.view) return;
+    this.view = view;
+    this.host.dataset.view = view;
+  }
+
+  /**
+   * Where a held view puts the camera: in front of its part, as far back as
+   * its span needs in its box, with the view slid so that the part is in the
+   * box's middle. Measured on the page each time it is asked for.
+   */
+  private heldView({ span, within }: NonNullable<GlassScene['held']>): { orbit: Orbit; shift: Shift } {
+    const canvas = this.host.getBoundingClientRect();
+    const box = within?.getBoundingClientRect();
+    const { distance, shift } = viewWithin(span, FOV_DEG, canvas, box && box.width > 0 && box.height > 0 ? box : canvas);
+    return { orbit: { radius: distance, phi: HOME_PHI, theta: 0 }, shift };
+  }
+
+  /** A part by its id, which has to be one of the hero body's. */
+  private partOf(id: string) {
+    const part = this.parts.get(id);
+    if (!part) throw new Error(`no part "${id}" in the hero body`);
+    return part;
   }
 
   private currentOrbit(): Orbit {
@@ -552,23 +673,50 @@ export class GlassScene {
     return { radius, phi, theta };
   }
 
-  private placeCamera(target: Vector3, orbit: Orbit): void {
+  private placeCamera(target: Vector3, orbit: Orbit, shift: Shift = CENTRED): void {
     this.controls.target.copy(target);
     const offset = new Vector3().setFromSphericalCoords(orbit.radius, orbit.phi, orbit.theta);
     this.camera.position.copy(target).add(offset);
     this.camera.lookAt(target);
     this.zoomLift = this.liftFor(orbit.radius); // already part of `target`
+    this.slideView(shift);
   }
 
-  private stepTween(tween: Tween, time: number): void {
-    tween.start ??= time;
-    const t = Math.min(1, (time - tween.start) / (EASE_SECONDS * 1000));
+  /** Slide the camera's view across the canvas, so that what it looks at is drawn `shift` from the canvas's middle. */
+  private slideView(shift: Shift): void {
+    this.shift = shift;
+    if (shift.x === 0 && shift.y === 0) {
+      if (this.camera.view?.enabled) this.camera.clearViewOffset();
+      return;
+    }
+    const width = Math.max(1, this.host.clientWidth);
+    const height = Math.max(1, this.host.clientHeight);
+    // The canvas shows the part of a same-sized picture that starts this far from its corner: the other way from the shift.
+    this.camera.setViewOffset(width, height, -shift.x, -shift.y, width, height);
+  }
+
+  /**
+   * Move the camera one frame further along its travel. The travel is counted
+   * in what has been drawn: each frame adds the time since the last one, and
+   * never more than a tenth of a second. Counted by the clock alone, a page
+   * that is busy for a second as the travel begins (shutting the molecule
+   * viewer down does that where graphics are drawn in software) would have
+   * spent all of it before one frame of it was shown.
+   */
+  private stepTween(tween: Tween, dt: number): void {
+    if (tween.toHeld && this.held) {
+      const { orbit, shift } = this.heldView(this.held);
+      Object.assign(tween, { to: orbit, toTarget: this.held.target, toShift: shift });
+    }
+    const t = Math.min(1, tween.spent / EASE_SECONDS);
+    tween.spent += dt;
     const eased = easeInOutCubic(t);
     const target = tween.fromTarget.clone().lerp(tween.toTarget, eased);
-    this.placeCamera(target, lerpOrbit(tween.from, tween.to, eased));
+    const shift = { x: tween.fromShift.x + (tween.toShift.x - tween.fromShift.x) * eased, y: tween.fromShift.y + (tween.toShift.y - tween.fromShift.y) * eased };
+    this.placeCamera(target, lerpOrbit(tween.from, tween.to, eased), t < 1 ? shift : tween.toShift);
     if (t < 1) return;
     this.tween = null;
-    this.controls.enabled = true;
+    this.controls.enabled = !tween.toHeld; // a held view is not the reader's to turn
     tween.done();
   }
 
@@ -602,7 +750,7 @@ export class GlassScene {
 
   private updateHover(time: number): void {
     let hover = this.pointerHover;
-    if (!this.pointer || this.pressed.size > 0) {
+    if (!this.pointer || this.pressed.size > 0 || this.held) {
       hover = null;
     } else if (this.pointerMoved || time - this.lastPick > PICK_INTERVAL_MS) {
       hover = this.partAt(this.pointer)?.id ?? null;
@@ -647,8 +795,9 @@ export class GlassScene {
     const dt = this.lastTime === null ? 0 : Math.min((time - this.lastTime) / 1000, 0.1);
     this.lastTime = time;
     if (this.tween) {
-      this.stepTween(this.tween, time);
-    } else {
+      this.stepTween(this.tween, dt);
+    } else if (!this.held) {
+      // (A held view needs nothing here: the camera is already where lookInto() put it.)
       this.controls.enableDamping = !this.reducedMotion;
       // The slow turn waits for the journey to be over: before that it would carry the dose out of view.
       this.controls.autoRotate = this.atHome && this.selected === null && this.player.over && !this.reducedMotion;
@@ -660,6 +809,7 @@ export class GlassScene {
     this.updateHover(time);
     this.updateLooks(dt);
     this.renderer.render(this.scene, this.camera);
+    this.sayView();
     this.measure(time);
   }
 
