@@ -16,7 +16,7 @@ after each.
 | Task | What | State |
 | --- | --- | --- |
 | 1 | GitHub runs the checks once for each push, and the build checks the data file | Done, below |
-| 2 | The browser suite in under ten minutes | Not started |
+| 2 | The browser suite in under ten minutes | Done, below: 5.8 minutes here, where it was 19.2 |
 | 3 | The views are handed a journey, so that a second drug can be shown | Not started |
 
 The fifth change, timing every preview on a real graphics card and on a
@@ -99,6 +99,184 @@ until that is merged.
   goes on; a file that cannot be read passing; files read under the wrong
   folder; only the first file checked; a message that names no problem;
   and the body's parts read from the wrong file.
+
+## Task 2: the browser suite, from 19 minutes to 6
+
+The 44 browser checks took 19.2 minutes here, in the Chrome that GitHub's
+runners use, and from 13.7 to 27.4 minutes on the runners. The retro's aim
+was ten. There are now 45, and they take 5.8 minutes here. Two changes did
+it, one in the page and one in the checks, and the second of them found a
+fault in the page.
+
+### Where the time went
+
+- **Measured first.** A reporter summed each kind of step in each check
+  (a scratch file, not in the repository). In two of the three slowest
+  checks, taking a picture of the page was 34 of 47 seconds and 73 of 144.
+  One screenshot took up to 18 seconds.
+- **Not where the retro looked.** Its first thing to try was to read the
+  pictures outside the page. Reading them was already quick: Step 3 had
+  moved it to a canvas kept in memory. The wait was for the picture to be
+  taken.
+- **Why a picture took so long.** The page drew the body again on every
+  frame, sixty times a second on a graphics card, whether or not anything
+  in the picture had changed. A runner has no card and draws in software:
+  two to four frames of the body a second. The browser went on handing the
+  page frames all the same, the drawing fell seconds behind, and a
+  screenshot waits until the drawing has caught up.
+
+### The page draws the body only when its picture changes
+
+- **What changed.** The scene lists the numbers its picture is drawn from:
+  where the camera is, which way it looks and how it projects; each part's
+  light, fade, accent and place in the draw order; how far the dose has
+  gone along each path, and where the dose is
+  (`GlassScene.pictureState`). Its loop still runs on every frame, since
+  that is where the camera eases, the journey keeps time and the pointer
+  is followed. But it draws only when one of those numbers has moved by
+  more than a millionth since the frame last drawn (`src/scene/picture.ts`,
+  fifty lines). A canvas that is given a new size is cleared, so that is
+  drawn whatever the numbers say, and so is a page that comes back into
+  view.
+- **What it is worth to a reader.** Most of the time on this page is spent
+  reading, with nothing moving. A phone's graphics chip then has nothing
+  to do, where it was drawing the same picture sixty times a second. What
+  that saves in battery and heat was not measured: there is no phone here.
+  Nothing a reader sees changes.
+- **What it is worth to the checks.** 19.2 minutes became 10.5, with the
+  same 44 checks passing and nothing in them changed. A screenshot of the
+  page at rest takes 0.07 seconds.
+- **`?stats` says it.** The overlay's first line now ends with how many of
+  the last half second's frames were drawn: `60 fps  16.7 ms (worst 16.8)
+  0 drawn` while the body rests.
+- **Still drawn on every frame:** whatever moves. The dose on its way, the
+  camera on its way, and the slow turn of the body once a played journey
+  has run out, which goes on until the reader touches it.
+
+### The checks give the page its frames in step with the drawing
+
+- **What was still wrong.** With the body in motion the queue built up as
+  before. After some ten seconds of the journey in motion, the first
+  screenshot took 12.0 seconds and the next 0.07. Every press and every
+  look at the layout waited the same way.
+- **What changed.** The checks' own set-up now gives the page its next
+  frame only once everything it drew in the frame before has been drawn
+  (`framesInStep` in `e2e/helpers.ts`). It leaves a marker in each
+  picture's work after a frame and holds the next frame until the marker
+  is passed. Nothing the page does in a frame changes and no frame is
+  dropped. A graphics card does the same by itself: a browser gives a page
+  a frame when the card is ready for one.
+- **Why in the checks and not in the page.** In the page it would guard
+  against a queue that a card does not build, and a marker's news can
+  arrive a frame late, which on a card could cost frames. That cannot be
+  measured from here. `npm run frames`, which times a real card, is not
+  given the pacer.
+- **What it is worth.** 10.5 minutes became 5.8. The slowest check,
+  down the way from the fork and back with motion on, went from 96 seconds
+  to 33.
+- **What it cost, and how that was found.** Paced frames of software
+  drawing are most of a second apart. The check that the camera "takes its
+  time" on its travel asked for more than 0.8 seconds by the page's clock,
+  and at this pace a travel shown in two frames takes that long. A
+  deliberate fault from Step 3 (the travel counted by the clock, however
+  long a frame took) passed. The check now also counts frames: a travel of
+  0.9 seconds that adds a tenth of a second a frame at most shows nine or
+  more on any machine. With that the fault is caught, at five frames.
+
+### A fault the old pace hid: a tap between two frames
+
+- **How it showed.** In the first whole run with the pacer, the check that
+  a finger's wobbly tap selects the liver failed, and then two times in
+  four by itself.
+- **What was wrong.** A drag turns the camera on the pointer's own event.
+  The camera's matrix, which a tap is aimed with, was brought up to date
+  only when a frame was drawn. Between the two it had the new place and
+  the old direction. A finger that rolled eight pixels and lifted before
+  the next frame was aimed 5 degrees off, missed the liver, and selected
+  nothing. The page had this before the task: frames came so often that a
+  check never landed in the gap, and a reader on a phone that draws sixty
+  frames a second has 16 milliseconds to. On a slow phone the gap is wider.
+- **What changed.** A tap now reads the camera as it is, not as it was
+  last drawn (one line in `GlassScene.partAt`). The check holds the page's
+  frames back from the finger's touch to its lift, so the tap always falls
+  in the gap: without the fix it fails three times in three, and with it
+  passes four in four.
+
+### Checks
+
+- **286 Vitest** (277 before). Eight on the drawing rule: drawn the first
+  time and not again; drawn when any one number moves; a rounding error
+  passes, either way; a slow drift adds up from the frame last drawn; the
+  numbers are remembered as they were; more numbers or fewer is a new
+  picture; a spoiled canvas is drawn once more; and a number that is not
+  one is drawn every time. One on the meter, which counts frames drawn
+  apart from frames there were. The overlay's test reads the new line.
+- **45 Playwright** (44 before), in 5.8 minutes in Chrome 160 here.
+  The new one holds the drawing rule in the real page, by what `?stats`
+  says and by the picture. The body rests once it has arrived, and for two
+  seconds no frame is drawn. Then one case for each thing that can change
+  the picture by itself: a step, a light (the brain, from the organ list),
+  the page coming back into view, the box changing shape, the box changing
+  size and keeping its shape, the dose (a step shown a second time), and
+  the camera (a drag). Each has to be drawn, and the body has to rest
+  again after it.
+- **pytest** was not run: nothing in the pipeline changed.
+- **Deliberate faults against the unit tests: 18, all caught.** Twelve in
+  the rule's arithmetic, three in the meter, two in the overlay's line,
+  and one handing the scene a dose that is not the one drawn. Seventeen
+  were caught by a test. The eighteenth, keeping the list of numbers and
+  not what it held, is refused by the type check before any test runs.
+- **Deliberate faults against the browser checks: 23, of which 19 are
+  caught.** Thirteen are new. Nine of those are caught: nothing drawn
+  after the first frame; the body
+  drawn on every frame as it was; the camera, the lights, or the line and
+  the dose left out of the list; a canvas of a new size not drawn again;
+  a page back in view not drawn again; a tolerance ten thousand times too
+  large; a tap aimed with the camera as last drawn. The other four are
+  below. Ten are old faults run again at the new pace, and all ten are
+  caught: nine from Step 3's camera and its way down, and one from Step 2
+  (the journey at four times its pace).
+- **The first round caught 14 of 22, and four of the eight misses
+  mattered.** A camera left out of the list and a dose left out of it were hidden,
+  because in every check something else changed in the same frames and
+  the frame was drawn for that. The new check got its cases where each
+  moves alone. My first camera case then passed with the fault still in:
+  its drag began on the organ list, which lies over that corner of the
+  canvas, and what changed in the picture was a part the list had lit. It
+  now starts where nothing lies over the canvas, and says the body was
+  turned before it looks at the picture. The third miss was the travel
+  shown in two frames, above. The fourth was mine: the tolerance ten
+  thousand times too large had been run only against checks where the
+  camera cuts. The way down's check, which compares the journey's picture
+  before a travel and after it, catches it.
+- **Four are not caught, and cannot be by a picture.** The draw order,
+  the line, and the dose, each left out alone: none of them ever changes
+  by itself (a part comes to the front as its light changes, and the line
+  grows as the dose moves). And a tolerance of nothing: a resting body
+  still rests, since its numbers come out the same every frame. What the
+  tolerance saves is the tail of a glide or of a light's ease, which is a
+  matter of how long, and that is held by the unit tests' arithmetic only.
+
+### What is not known, and what was left
+
+- **No graphics card and no phone were used.** That the page still glides
+  at sixty frames a second where it did is expected, since a frame in
+  which something moves is drawn as before, and is not measured.
+  `npm run frames` at the next deploy will say.
+- **GitHub's time** is not known as this is written. Its machines are
+  slower than the one these figures come from, so it will be more than
+  six minutes; the run on this push says how much.
+- **A reader whose browser draws in software** still gets the queue while
+  something moves, as before. At rest they no longer do.
+- **A light still eases by frames**, a tenth of a second a frame at most.
+  Where frames are slow it takes fourteen of them, some six seconds in the
+  checks, to settle. Counting it by the clock would be the page's gain on
+  a slow phone. It is not what makes the checks slow now, so it was left.
+- **The pacer knows WebGL 2 only**, which is what the checks draw with.
+- **Splitting GitHub's run across machines** was the fallback and was not
+  needed. **Skipping the run for a push that changes only documents** was
+  weighed and left: a rule that skips checks by path is one more thing
+  that can be wrong, and the run is short now.
 
 # Step 3 report
 
