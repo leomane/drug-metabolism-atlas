@@ -37,11 +37,13 @@ jobs:
     name: Budget check (Playwright)
     runs-on: ubuntu-latest
     # A guard against a hang, not a budget. A runner draws in software, and runners differ:
-    # the two runs of one push took 13.7 and 23.2 minutes over the 44 checks Step 3 has,
-    # every check up to twice as long on the slower runner and none stalled. At 15 this
-    # limit once cut off two runs that were passing, and at 30 it was six minutes from
-    # doing so again.
-    timeout-minutes: 45
+    # while the page drew the body on every frame, the two runs of one push took 13.7 and
+    # 23.2 minutes, every check up to twice as long on the slower runner and none stalled.
+    # Now that it draws only on change and the checks pace its frames, the 45 checks took
+    # 5.8 minutes on the first runner that ran them (6.4 for the job), so a runner half as
+    # fast needs about 13. At 15 an earlier limit once cut off two runs that were passing:
+    # keep this one at about twice what a slow runner takes.
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0

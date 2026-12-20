@@ -16,7 +16,7 @@ after each.
 | Task | What | State |
 | --- | --- | --- |
 | 1 | GitHub runs the checks once for each push, and the build checks the data file | Done, below |
-| 2 | The browser suite in under ten minutes | Done, below: 5.8 minutes here, where it was 19.2 |
+| 2 | The browser suite in under ten minutes | Done, below: 5.8 minutes here, where it was 19.2, and 5.8 on GitHub, where it was 13 to 27 |
 | 3 | The views are handed a journey, so that a second drug can be shown | Not started |
 
 The fifth change, timing every preview on a real graphics card and on a
@@ -104,9 +104,9 @@ until that is merged.
 
 The 44 browser checks took 19.2 minutes here, in the Chrome that GitHub's
 runners use, and from 13.7 to 27.4 minutes on the runners. The retro's aim
-was ten. There are now 45, and they take 5.8 minutes here. Two changes did
-it, one in the page and one in the checks, and the second of them found a
-fault in the page.
+was ten. There are now 45, and they take 5.8 minutes here and 5.8 on the
+one runner that has run them. Two changes did it, one in the page and one
+in the checks, and the second of them found a fault in the page.
 
 ### Where the time went
 
@@ -263,9 +263,11 @@ fault in the page.
   at sixty frames a second where it did is expected, since a frame in
   which something moves is drawn as before, and is not measured.
   `npm run frames` at the next deploy will say.
-- **GitHub's time** is not known as this is written. Its machines are
-  slower than the one these figures come from, so it will be more than
-  six minutes; the run on this push says how much.
+- **On GitHub** the 45 checks took 5.8 minutes as well, and the job with
+  its setup 6.4 (the run on `a3d939b`), where the job took from 13.7 to
+  27.4. That is one run on one runner. Runners used to differ by a factor
+  of two, so a slow one may take about thirteen minutes. The job's limit,
+  which guards against a hang, is down from 45 minutes to 25.
 - **A reader whose browser draws in software** still gets the queue while
   something moves, as before. At rest they no longer do.
 - **A light still eases by frames**, a tenth of a second a frame at most.
