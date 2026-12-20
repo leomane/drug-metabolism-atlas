@@ -1,4 +1,4 @@
-# Before Step 4 (in progress)
+# Before Step 4
 
 Drug Metabolism Atlas, between Step 3 and Step 4. Branch
 `claude/project-thread-moqpn3`, from 14 December 2026.
@@ -10,14 +10,15 @@ code and one to how a preview is looked at. Tony said "continue" on 14
 December, after the retro went up. That was read as his word to start on
 them and as his word for nothing else. The deploy of the page as decided
 waited for his own word, which came the same afternoon, and the merge of
-Step 3 still waits for it. The changes are made a task at a time, stopping
-after each.
+Step 3 still waits for it. The changes were made a task at a time, stopping
+after each: task 2 on his "Continue" of 19 December, and task 3 on his "ok
+continue" later that evening. All three are done.
 
 | Task | What | State |
 | --- | --- | --- |
 | 1 | GitHub runs the checks once for each push, and the build checks the data file | Done, below |
-| 2 | The browser suite in under ten minutes | Done, below: 5.8 minutes here, where it was 19.2, and 5.8 on GitHub, where it was 13 to 27 |
-| 3 | The views are handed a journey, so that a second drug can be shown | Not started |
+| 2 | The browser suite in under ten minutes | Done, below: 5.8 minutes here, where it was 19.2, and 5.8 and 7.8 on GitHub, where it was 13 to 27 |
+| 3 | The views are handed a journey, so that a second drug can be shown | Done, below: the page is the same, and a made-up second drug goes through the same views in the tests |
 
 The fifth change, timing every preview on a real graphics card and on a
 phone, is a habit and not code. Its ruler exists (`npm run frames`).
@@ -74,7 +75,8 @@ until that is merged.
   build's settings load the rules' code, that code reads the file, and the
   build ends naming the line. Task 3 changes how the app reads its data.
   If the file then reaches the check, the check says "could not be
-  checked" and stops the build, which a unit test holds.
+  checked" and stops the build, which a unit test holds. Since task 3 it
+  does reach the check: see below.
 - **Not covered.** What the pipeline checks against the crystal entry and
   its coordinates (`pipeline/enzyme_closeup.py`) is not run by the build.
   It needs the pinned downloads, and runs with the pipeline and its tests.
@@ -104,9 +106,10 @@ until that is merged.
 
 The 44 browser checks took 19.2 minutes here, in the Chrome that GitHub's
 runners use, and from 13.7 to 27.4 minutes on the runners. The retro's aim
-was ten. There are now 45, and they take 5.8 minutes here and 5.8 on the
-one runner that has run them. Two changes did it, one in the page and one
-in the checks, and the second of them found a fault in the page.
+was ten. There are now 45, and they take 5.8 minutes here, and took 5.8
+and 7.8 on the two runners that have run them. Two changes did it, one in
+the page and one in the checks, and the second of them found a fault in
+the page.
 
 ### Where the time went
 
@@ -263,11 +266,12 @@ in the checks, and the second of them found a fault in the page.
   at sixty frames a second where it did is expected, since a frame in
   which something moves is drawn as before, and is not measured.
   `npm run frames` at the next deploy will say.
-- **On GitHub** the 45 checks took 5.8 minutes as well, and the job with
-  its setup 6.4 (the run on `a3d939b`), where the job took from 13.7 to
-  27.4. That is one run on one runner. Runners used to differ by a factor
-  of two, so a slow one may take about thirteen minutes. The job's limit,
-  which guards against a hang, is down from 45 minutes to 25.
+- **On GitHub** the 45 checks took 5.8 minutes and then 7.8 (the runs on
+  `a3d939b` and `f46f242`), and the job with its setup 6.4 and 8.4, where
+  the job took from 13.7 to 27.4. That is two runs. Runners used to
+  differ by a factor of two, so a slow one may take about thirteen
+  minutes. The job's limit, which guards against a hang, is down from 45
+  minutes to 25.
 - **A reader whose browser draws in software** still gets the queue while
   something moves, as before. At rest they no longer do.
 - **A light still eases by frames**, a tenth of a second a frame at most.
@@ -279,6 +283,160 @@ in the checks, and the second of them found a fault in the page.
   needed. **Skipping the run for a push that changes only documents** was
   weighed and left: a rule that skips checks by path is one more thing
   that can be wrong, and the run is short now.
+
+## Task 3: the views are handed a journey
+
+The atlas holds one drug. Until now every view knew which: the scene, the
+fork's figure, the way down and the close-up each read codeine's file for
+themselves as they loaded, and a second drug would have meant changing
+each of them. Now the app's shell reads the file and hands the journey
+down, and a view shows what it is handed. The page a reader meets has not
+changed by one element.
+
+### What was wrong
+
+- **Five places read codeine by themselves.** `SceneView`, `ForkView`,
+  `WayDownView` and `PocketView` built their words from the file when the
+  module loaded, through functions whose argument defaulted to codeine
+  (`journeySteps()`, `forkBands()`, `wayDownOf()`, `closeupOf()`) or
+  through constants made from it (`WAY_DOWN`, `WAY_LEADS`, `CLOSEUP`). The
+  3D scene did the same for its steps, its accents and its line.
+- **Three phrases about codeine were written in the code**, not in the
+  data file, against the file's own rule: the three names of what travels
+  ("Codeine", "Morphine", "Codeine and its metabolites"), the sentence
+  that says the fork's bar to a reader who cannot see it, and the name of
+  the aside on CYP2D6.
+- **The build's check could not report a half-written file.** The build's
+  own settings pulled the data file in on the way to the check, so a file
+  that was not JSON stopped the build with "failed to load config" before
+  the check could name it. Task 1's report said so.
+
+### What changed
+
+- **One module holds the journey, and one module reads it.**
+  `src/journey/codeine.ts` is the only place the two files are imported
+  (`data/codeine.json` and the path drawn for it). `App.tsx` reads it and
+  hands `journey` and `path` to the scene, and `journey` to the close-up
+  at `/?pocket`. The scene hands the journey on to the fork, to the way
+  down and to the body model.
+- **No function falls back on codeine.** `journeySteps`, `accentsOf`,
+  `forkBands`, `heroChange`, `forkCitations`, `wayDownOf`, `closeupOf` and
+  `buildRouteLine` each take the journey, or its path, and have no
+  default. The constants made from codeine are gone. `GlassScene.create`
+  has to be given a journey and a path.
+- **The three phrases are in the data file, word for word.** `agents`
+  names what travels at each step; `fork.bar_label` holds the bar's
+  sentence with its source (the NCBI chapter on codeine, whose entry
+  already says it supports the liver and the shares); `variation.label`
+  names the aside. The file's rules hold them: a step whose agent has no
+  name, a bar's sentence with no words or no source, and an aside with no
+  name each fail the tests and stop the build.
+- **A view reads what it is handed once, when it is made.** A second
+  journey is a second view, not a change to one that is on screen. Each
+  view's comment says so.
+- **A half-written data file is now named by the build's check.** The
+  settings no longer reach the file, so the check reads it first. Cut off
+  at 20,000 bytes, the build stops with `[atlas:journey-check]
+  data/codeine.json breaks its own rules`, and the JSON error under it.
+
+### The page is the same
+
+- **32 states, element for element.** Before the change and after it, a
+  script walked the built page on a wide screen and on a phone: the
+  start, each of the nine steps, the four stops of the way down, the way
+  back, and the two test addresses (`/?pocket`, `/?descent`). It wrote
+  down the page's elements and words at each, less the canvas and what
+  the molecule viewer adds for itself. The two sets are the same file for
+  file. The three moved phrases are in them, as they were.
+- **The canvas is not in that comparison.** What is drawn on it is held
+  by the browser checks, which compare pictures and passed unchanged.
+- **The download grew by 0.7 kB.** The script every visit starts with is
+  97.57 kB where it was 96.83 (36.66 kB compressed, from 36.25). The data
+  file is in that script, and it now holds the three phrases and a note
+  on how to read each new entry. The way down's script grew by 0.09 kB
+  and the body model's by 0.04.
+
+### What a second drug needs now
+
+- Its data file in `data/`, listed in `JOURNEY_FILES`
+  (`tools/journeyCheck.ts`) so that the build checks it. A test fails
+  while a file in `data/` is not on that list.
+- Its path, from the pipeline, and a module beside `codeine.ts` that
+  reads the two.
+- A way for the shell to choose it. There is none yet: the address and
+  the list of drugs are Step 5's and Step 6's.
+
+### Checks
+
+- **303 Vitest** (286 before), type check and lint clean.
+- **A made-up second drug goes through the same views**
+  (`src/secondDrug.test.tsx`, four tests). The stand-in is codeine's
+  journey with every name changed: the drug, its metabolite, the enzyme,
+  the molecule in the crystal, the crystal's entry, and, in sentences, the
+  liver. Nothing in it is true of any drug and only tests read it. The
+  test walks codeine and the stand-in through fifteen states each (every
+  step, the way down's four stops, the way back, the close-up) and holds
+  that the stand-in's page is codeine's page with the same names changed,
+  and that none of codeine's names is left on it. A view that kept a word
+  of its own, or read codeine's file, would say the same thing of both.
+- **A journey of another shape.** The stand-in has codeine's nine steps
+  and its fork at step 5, so it cannot show a "9" or a "5" written into a
+  view. A third journey has eight steps, its fork at step 4, and other
+  titles for the fork and for the way down. The page counts and names it
+  by that journey.
+- **Who may read codeine** (`src/journey/codeine.test.ts`, five tests,
+  read from the source files). Only `App.tsx` and the stand-in import the
+  codeine module; only that module imports a file from `data/` or a path
+  file; only tests import the stand-in; and the build's list is the
+  `.json` files in `data/`.
+- **The rest**: the three phrases and their rules (two tests), the bar's
+  sentence and its source (two), the names of what travels (one), that
+  the shell hands the body model the journey and the path it holds (one),
+  and that the accents and the line come from what is handed (two).
+- **117 pytest**, with the changed data file.
+- **45 Playwright** in 5.8 minutes in Chrome 160 here. Not one of
+  the browser checks' files was changed.
+- **Deliberate faults against the unit tests: 43, all caught.**
+  Twenty-two put something of codeine's back into a view: a view reading
+  the file by itself, a phrase, the organ, a branch, a drawing, the
+  enzyme's names, the crystal's entry, the count of steps, a title, or a
+  child handed codeine whatever the parent was handed. Two had the 3D
+  scene and its line read codeine's file, and three wrote codeine's
+  organs, or the names of its paths, into the functions those two call.
+  Nine broke the other functions and the rules. Three changed the moved
+  phrases in the data file. One emptied the build's list. Two weakened
+  the stand-in, and one handed the body model a copy of the journey. All
+  43 were caught by a test, none by the type check alone.
+- **What the first round of tests could not see.** The four faults that
+  wrote a count or a title into a view pass against the stand-in, since
+  it shares codeine's shape. That was plain before they were run, and the
+  journey of another shape was written for them. All four are caught by
+  it.
+
+### Known limits
+
+- **The 3D scene with a second journey is not drawn by any check.** The
+  unit tests cannot draw, and the browser checks show codeine, the only
+  drug there is. What holds the scene is that it cannot import codeine,
+  that it is handed the journey the view was handed, and that its steps,
+  accents and line are made by functions tested with other journeys.
+- **Every journey must have what codeine has:** a fork, an aside on a
+  gene, a close-up and a way down. The types and the rules require them.
+  A drug with no crystal structure to go down to, or with no fork, needs
+  them made optional, and the views taught to do without. That is Step
+  5's, when the drugs are known.
+- **The way down's first stop is called `liver` in the file's layout.**
+  Its words come from the journey, but a drug met in another organ needs
+  the key renamed.
+- **The stand-in is codeine renamed.** It shows that the words come from
+  what a view is handed. It does not show that a journey through other
+  organs, with other figures, reads well or fits the phone's sheet.
+- **A drug cannot be changed on a page that is open.** Each view reads
+  its journey once. Switching without making the views again is later
+  work, if the design wants it.
+- **The pipeline's scripts still name codeine's file** (`route_path.py`,
+  `structures.py`, `enzyme_closeup.py`). Step 4 rebuilds the pipeline, so
+  they were left.
 
 # Step 3 report
 
