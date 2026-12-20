@@ -50,9 +50,9 @@
  */
 
 import { readFileSync } from 'node:fs';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
 import type { Journey } from '../src/journey/journey';
-import { MIN_TARGET_PX, PHONES, SIDEWAYS, TABLET, type Tint, box, collectErrors, creditWords, differing, frameHold, holdBack, painted, pageFits, twoFrames } from './helpers';
+import { MIN_TARGET_PX, PHONES, SIDEWAYS, TABLET, type Tint, box, collectErrors, creditWords, differing, frameHold, holdBack, painted, pageFits, test, twoFrames } from './helpers';
 
 const JOURNEY = JSON.parse(readFileSync(new URL('../data/codeine.json', import.meta.url), 'utf8')) as Journey;
 const WAY = JOURNEY.way_down;
@@ -792,11 +792,19 @@ test('keeps the way down and its words when the crystal’s scene cannot be fetc
   expect(logged.some((line) => line.includes('The enzyme close-up is unavailable')), 'the failure is logged').toBe(true);
 });
 
-/** What the body's camera said it was doing, and when by the page's own clock. */
+/** What the body's camera said it was doing, when by the page's own clock, and how many frames the page had been given by then. */
 interface ViewSeen {
   view: string;
   at: number;
+  frame: number;
 }
+/**
+ * The fewest frames the camera's travel shows, on any machine. Its 0.9 s are counted in frames drawn, and a frame
+ * adds a tenth of a second at most (GlassScene's stepTween), so there are nine of them at least however slowly they
+ * come. Time alone cannot tell a travel from a jump where frames are slow: two frames of software drawing are
+ * nearly a second apart.
+ */
+const TRAVEL_FRAMES = 9;
 /** What the body's camera has said since this was last asked: at home, moving, held by the way down, or turned by the reader. */
 const viewsSince = async (page: Page) => (await page.evaluate(() => (window as unknown as { __views: ViewSeen[] }).__views.splice(0))).map((seen) => ({ ...seen, at: Math.round(seen.at) }));
 
@@ -810,6 +818,11 @@ const viewsSince = async (page: Page) => (await page.evaluate(() => (window as u
  * frame after. This makes the same happen on any machine, so that "the
  * camera takes its time on the way back" is a check of something: counted
  * that way, the travel took a quarter of a second here, and 6 ms there.
+ *
+ * That was with the page given frames as fast as it asked. Given them in
+ * step with the drawing (the helpers' framesInStep), two frames of software
+ * drawing are most of a second apart, and a travel shown in two frames
+ * "takes its time" by the clock. So the check counts the frames as well.
  */
 const busyAtNextClick = (page: Page) =>
   page.evaluate(() => {
@@ -838,14 +851,20 @@ async function openAtTheFork(page: Page): Promise<{ errors: string[]; fetched: (
   // Note down what the body's camera says it is doing, each time that changes. It says so on its canvas's box, on the
   // frame it happens, so nothing here has to catch a moving picture.
   await page.addInitScript(() => {
-    const views: { view: string; at: number }[] = [];
+    const views: { view: string; at: number; frame: number }[] = [];
     let last: string | undefined;
+    let frames = 0;
     Object.assign(window, { __views: views });
+    const count = () => {
+      frames += 1;
+      requestAnimationFrame(count);
+    };
+    requestAnimationFrame(count);
     new MutationObserver(() => {
       const view = document.querySelector<HTMLElement>('.stage > .stage-canvas')?.dataset.view;
       if (!view || view === last) return;
       last = view;
-      views.push({ view, at: performance.now() });
+      views.push({ view, at: performance.now(), frame: frames });
     }).observe(document, { subtree: true, attributes: true, attributeFilter: ['data-view'] });
   });
   await page.goto('/');
@@ -912,6 +931,7 @@ test('goes down from the fork in the journey’s own stage, and comes back to th
   const down = await viewsSince(page);
   expect(down.map((seen) => seen.view), 'the camera travels in to the liver, and is then held there').toEqual(['moving', 'held']);
   expect(down[1].at - down[0].at, 'and takes its time over it, by the page’s clock').toBeGreaterThan(800);
+  expect(down[1].frame - down[0].frame, `and is shown on the way, frame after frame: ${JSON.stringify(down)}`).toBeGreaterThanOrEqual(TRAVEL_FRAMES);
   // The same canvas, where it was: the picture is the part of it beside the words, and the liver is held in that part at the bar's scale.
   expect(await box(model(page)), 'the journey’s canvas keeps its place and its size').toEqual(canvas);
   const frame = await box(picture(page));
@@ -985,6 +1005,7 @@ test('goes down from the fork in the journey’s own stage, and comes back to th
   const up = await viewsSince(page);
   expect(up.map((seen) => seen.view), 'from the liver the camera travels back out').toEqual(['moving', 'home']);
   expect(up[1].at - up[0].at, 'and takes its time').toBeGreaterThan(800);
+  expect(up[1].frame - up[0].frame, `and is shown on the way, though the page was busy as it set off: ${JSON.stringify(up)}`).toBeGreaterThanOrEqual(TRAVEL_FRAMES);
   // The journey's picture is the one it was: the same canvas, with the liver where the fork had it.
   expect(await box(model(page))).toEqual(canvas);
   const back = await steady(page, TEAL, 150);

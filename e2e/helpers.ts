@@ -1,6 +1,87 @@
-/** What the specs share: listening for errors, opening the app, the phones it is checked on, and a few measurements. */
+/** What the specs share: their `test`, listening for errors, opening the app, the phones it is checked on, and a few measurements. */
 
-import { expect, type Locator, type Page } from '@playwright/test';
+import { test as base, expect, type Locator, type Page } from '@playwright/test';
+
+/**
+ * Keeps a page's frames in step with the drawing. It runs in the page, before the page's own scripts.
+ *
+ * On a graphics card a browser gives a page its next frame when the card is ready for one. Where the drawing is done
+ * in software, as it is in these checks, the browser goes on giving the page frames while the software is still at
+ * work on earlier ones. A body in motion is then drawn as much as twelve seconds behind the page, and each picture
+ * taken, each press and each look at the layout waits for the drawing to catch up.
+ *
+ * So here the page is given a frame only once all it drew in the frame before has been drawn. What the page does in
+ * a frame is not changed and no frame it asked for is dropped: they come at the pace the drawing keeps, as they
+ * would from a card. That pace is slow, two or three frames a second with the body in motion, so a check that
+ * means "shown on the way" counts frames and does not trust the clock alone: two such frames are most of a second
+ * apart. The journey tells its time by the clock, so a dose takes about as long to travel as it did.
+ *
+ * `npm run frames` (frames.measure.ts) is not given this: it times a real card, as it is.
+ */
+function framesInStep(): void {
+  const ask = window.requestAnimationFrame.bind(window);
+  // Every WebGL 2 picture the page starts: the body's, and the molecule viewer's.
+  const pictures = new Set<WebGL2RenderingContext>();
+  const getContext = HTMLCanvasElement.prototype.getContext as (this: HTMLCanvasElement, ...asked: unknown[]) => unknown;
+  HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, ...asked: unknown[]) {
+    const context = getContext.apply(this, asked);
+    if (context instanceof WebGL2RenderingContext) pictures.add(context);
+    return context;
+  } as typeof HTMLCanvasElement.prototype.getContext;
+
+  // A marker in each picture's work, put after the last frame given. It is passed once that work is done.
+  const drawing: { gl: WebGL2RenderingContext; mark: WebGLSync }[] = [];
+  let waiting = new Map<number, FrameRequestCallback>();
+  let asked = 0;
+  let due = false;
+  const again = () => {
+    if (due) return;
+    due = true;
+    ask(turn);
+  };
+  const turn = (time: number) => {
+    due = false;
+    for (let at = drawing.length - 1; at >= 0; at -= 1) {
+      const { gl, mark } = drawing[at];
+      if (gl.clientWaitSync(mark, 0, 0) === gl.TIMEOUT_EXPIRED) continue; // still drawing
+      gl.deleteSync(mark);
+      drawing.splice(at, 1);
+    }
+    if (drawing.length > 0) return again();
+    const callbacks = [...waiting.values()];
+    waiting = new Map();
+    for (const callback of callbacks) {
+      try {
+        callback(time);
+      } catch (error) {
+        // As the browser does: the others still get their frame, and the error is the page's.
+        setTimeout(() => {
+          throw error;
+        });
+      }
+    }
+    for (const gl of pictures) {
+      const mark = gl.isContextLost() ? null : gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+      if (!mark) continue;
+      gl.flush();
+      drawing.push({ gl, mark });
+    }
+  };
+  window.requestAnimationFrame = (callback) => {
+    waiting.set((asked += 1), callback);
+    again();
+    return asked;
+  };
+  window.cancelAnimationFrame = (id) => void waiting.delete(id);
+}
+
+/** Playwright's `test`, with the frames of every page it opens kept in step with the drawing: see framesInStep(). */
+export const test = base.extend({
+  context: async ({ context }, use) => {
+    await context.addInitScript(framesInStep);
+    await use(context);
+  },
+});
 
 /** The errors the page throws or logs from now on. Each spec ends by expecting none. */
 export function collectErrors(page: Page): string[] {

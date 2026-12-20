@@ -23,10 +23,10 @@
  */
 
 import { readFileSync } from 'node:fs';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
 import type { EnzymeCloseup } from '../src/journey/journey';
 import { MARKS } from '../src/scene/timing';
-import { PHONES, SIDEWAYS, TABLET, box, collectErrors, creditWords, holdBack, lightShare, pageFits, touchScreen, twoFrames } from './helpers';
+import { PHONES, SIDEWAYS, TABLET, box, collectErrors, creditWords, holdBack, lightShare, pageFits, test, touchScreen, twoFrames } from './helpers';
 
 const CLOSEUP = (JSON.parse(readFileSync(new URL('../data/codeine.json', import.meta.url), 'utf8')) as { enzyme_closeup: EnzymeCloseup })
   .enzyme_closeup;

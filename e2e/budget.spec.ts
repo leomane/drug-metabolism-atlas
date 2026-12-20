@@ -16,9 +16,9 @@
  */
 
 import { readFileSync } from 'node:fs';
-import { expect, test } from '@playwright/test';
+import { expect } from '@playwright/test';
 import { MARKS } from '../src/scene/timing';
-import { collectErrors, openApp } from './helpers';
+import { collectErrors, openApp, test } from './helpers';
 
 /** The first-interaction budget from the plan, in bytes. */
 const BUDGET_BYTES = 5_000_000;
