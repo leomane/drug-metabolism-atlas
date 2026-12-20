@@ -2,9 +2,9 @@
  * The route line: the path the dose travels, drawn through the hero body,
  * and the dose itself moving along it.
  *
- * The points come from src/journey/codeine-path.json, which is built from
- * the body's own meshes, so the line is added as a child of the body and
- * moves with it.
+ * The points come from the journey's path file (codeine-path.json), which
+ * is built from the body's own meshes, so the line is added as a child of
+ * the body and moves with it.
  *
  * Each path is cut into runs. A solid run follows geometry that is really
  * there. A ghosted run is dashed, because it crosses a gap the model does
@@ -32,7 +32,7 @@ import {
   Vector3,
 } from 'three/webgpu';
 import { float, fract, step, uniform, uv } from 'three/tsl';
-import { CODEINE_PATH, type JourneyPath, type Run, runs } from '../journey/path';
+import { type JourneyPath, type Run, runs } from '../journey/path';
 import { AFTER_PARTS } from './bodyLook';
 
 /** A warm white: the dose itself, not one of the parts, so it takes none of their hues. */
@@ -184,7 +184,7 @@ function doseMarker(order: number): Group {
 }
 
 /** Build the route line for a journey's path. */
-export function buildRouteLine(journey: JourneyPath = CODEINE_PATH): RouteLine {
+export function buildRouteLine(journey: JourneyPath): RouteLine {
   const object = new Group();
   object.name = 'route';
   const meshes: Mesh[] = [];

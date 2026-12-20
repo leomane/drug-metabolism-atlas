@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { CODEINE, type Journey } from '../journey/journey';
-import { CLOSEUP, closeupOf } from './closeup';
+import { CODEINE } from '../journey/codeine';
+import type { Journey } from '../journey/journey';
+import { closeupOf } from './closeup';
+
+const CLOSEUP = closeupOf(CODEINE);
 
 const copy = (): Journey => structuredClone(CODEINE);
 

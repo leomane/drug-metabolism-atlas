@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'solid-js/web';
 import App from '../App';
-import { CODEINE } from '../journey/journey';
+import { CODEINE } from '../journey/codeine';
 import PocketView from './PocketView';
 import { type PocketScene, mountPocket } from './PocketScene';
 
@@ -26,7 +26,7 @@ afterEach(() => {
   window.history.replaceState({}, '', '/');
 });
 
-function show(view = () => <PocketView />): HTMLElement {
+function show(view = () => <PocketView journey={CODEINE} />): HTMLElement {
   const root = document.createElement('div');
   document.body.append(root);
   unmount = render(view, root);

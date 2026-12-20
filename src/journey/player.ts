@@ -20,7 +20,7 @@ import { type JourneyStep, TRAVEL_SECONDS } from './steps';
 
 /** Where the journey has got to, for the panel beside the canvas. */
 export interface JourneyState {
-  /** The route step on show, by its number in data/codeine.json. */
+  /** The route step on show, by its number in the journey's data file. */
   step: number;
   /** True while the journey moves on by itself. */
   playing: boolean;

@@ -1,10 +1,11 @@
 import { For, Show, createEffect, createMemo, createSignal, on, onCleanup, onMount, untrack } from 'solid-js';
-import { CLOSEUP } from '../closeup/closeup';
+import { closeupOf } from '../closeup/closeup';
 import { type Loaded, POCKET_NOTE, openPocket } from '../closeup/openPocket';
 import type { PocketScene } from '../closeup/PocketScene';
 import StructureCredit from '../closeup/StructureCredit';
 import AnatomyCredit from '../scene/AnatomyCredit';
 import { easeInOutCubic } from '../scene/cameraMath';
+import type { Journey } from '../journey/journey';
 import type { GlassScene } from '../scene/GlassScene';
 import Sources from '../scene/Sources';
 import { TOGGLE } from '../scene/sheetToggle';
@@ -12,10 +13,12 @@ import CellDrawing from './CellDrawing';
 import MembraneDrawing from './MembraneDrawing';
 import { passed, shotAt, travelSeconds } from './course';
 import { scaleBar } from './scale';
-import { ANGSTROM, FRAMING, LIVER_UNSEEN, WAY_DOWN, courseOf } from './waydown';
+import { ANGSTROM, FRAMING, LIVER_UNSEEN, courseOf, wayDownOf } from './waydown';
 
-/** What the journey gives the way down: its body model, and the way back. */
+/** What the journey gives the way down: itself, its body model, and the way back. */
 export interface WayDownProps {
+  /** The journey whose way down this is. It is read once, when the view is made. */
+  journey: Journey;
   /** The journey's body model, once it is in and showing the fork's step. */
   body: GlassScene | undefined;
   bodyState: Loaded;
@@ -31,10 +34,9 @@ export interface WayDownProps {
   onLeave: () => void;
 }
 
-const STOPS = WAY_DOWN.stops;
 const [LIVER, CELL, MEMBRANE, POCKET] = [0, 1, 2, 3];
 /** A place on the way kept on it: nothing before the first stop, nothing after the last. */
-const onWay = (position: number) => Math.min(STOPS.length - 1, Math.max(0, position));
+const onWay = (position: number) => Math.min(POCKET, Math.max(0, position));
 /** The scale bar is at most this long, in CSS pixels, and never more than this share of the picture's width. */
 const BAR = { longest: 120, share: 0.3 } as const;
 const REDUCED_NOTE = 'Your browser asks for reduced motion, so the picture changes in one cut at every stop.';
@@ -45,7 +47,6 @@ const KEYS_NOTE = 'With the picture in focus, the arrow keys turn the molecule, 
 /** One press of an arrow key turns the crystal by this much, and one press of + or − changes its distance by this factor. */
 const TURN = Math.PI / 18;
 const NEARER = 1 / 1.2;
-const LEAVE = `Back to the journey: step ${WAY_DOWN.fromStep}, ${WAY_DOWN.fromTitle}`;
 
 /**
  * The way down: from the liver, through one liver cell and the membrane of
@@ -53,7 +54,8 @@ const LEAVE = `Back to the journey: step ${WAY_DOWN.fromStep}, ${WAY_DOWN.fromTi
  * that is true of every picture on the way.
  *
  * The reader comes to it from the fork, by the button on the branch that
- * makes morphine, and it takes the journey's place on the journey's stage:
+ * matters (for codeine, the one that makes morphine), and it takes the
+ * journey's place on the journey's stage:
  * the same body model moves in on its liver, and the words beside it become
  * the stop's. The button above the picture, or Escape, goes back to the
  * fork.
@@ -71,7 +73,8 @@ const LEAVE = `Back to the journey: step ${WAY_DOWN.fromStep}, ${WAY_DOWN.fromTi
  * between them, and kept the crossfade (docs/REPORT.md, Task 5). Where the
  * browser asks for reduced motion the picture cuts.
  *
- * The words beside the picture are the stop's own, from data/codeine.json.
+ * The words beside the picture are the stop's own, from the journey's data
+ * file.
  * They change as soon as the picture sets off, with one exception: while
  * the crystal is on screen at all, the words are the pocket's, because that
  * picture may not be shown without the line that says which drug is in it.
@@ -87,6 +90,10 @@ const LEAVE = `Back to the journey: step ${WAY_DOWN.fromStep}, ${WAY_DOWN.fromTi
  * moment of a crossfade can be studied.
  */
 export default function WayDownView(props: WayDownProps) {
+  const journey = untrack(() => props.journey);
+  const way = wayDownOf(journey);
+  const closeup = closeupOf(journey);
+  const stops = way.stops;
   let frame!: HTMLDivElement;
   let pocketHost!: HTMLDivElement;
   let panel!: HTMLElement;
@@ -126,10 +133,10 @@ export default function WayDownView(props: WayDownProps) {
   /** The larger of the liver's width and height in the model, in metres. */
   const liver = createMemo(() => {
     if (!props.body) return LIVER_UNSEEN;
-    const { x, y } = props.body.partSize(WAY_DOWN.part);
+    const { x, y } = props.body.partSize(way.part);
     return Math.max(x, y);
   });
-  const course = createMemo(() => courseOf(WAY_DOWN, liver()));
+  const course = createMemo(() => courseOf(way, liver()));
   const shot = createMemo(() => shotAt(course(), at()));
   const travelling = () => at() !== goal();
   /** The picture that shows most, and whether it is there to be seen. */
@@ -137,7 +144,7 @@ export default function WayDownView(props: WayDownProps) {
   const there = () => (strongest() === LIVER ? props.bodyState : strongest() === POCKET ? pocketState() : 'ready');
   /** The stop whose words are up. */
   const telling = createMemo(() => (shot().shows[POCKET] > 0 ? POCKET : goal()));
-  const told = () => STOPS[telling()];
+  const told = () => stops[telling()];
   /** Whether the crystal is the reader's to turn: at rest on it, with the crystal there. */
   const turnable = () => at() === POCKET && pocketState() === 'ready';
 
@@ -173,8 +180,8 @@ export default function WayDownView(props: WayDownProps) {
 
   /** A stop in words, for a reader who cannot see it: where it is on the way, what its picture is, and what the bar under it stands for. */
   function said(stop: number): string {
-    const { title, kind, label, caption, toScale } = STOPS[stop];
-    const words = [`Stop ${stop + 1} of ${STOPS.length}`, title, kind, label, caption, toScale].filter(Boolean).map((part) => part!.replace(/\.$/, ''));
+    const { title, kind, label, caption, toScale } = stops[stop];
+    const words = [`Stop ${stop + 1} of ${stops.length}`, title, kind, label, caption, toScale].filter(Boolean).map((part) => part!.replace(/\.$/, ''));
     // The liver's bar is not known, or shown, until the model is there to measure.
     const measured = stop !== LIVER || props.body !== undefined;
     return `${words.join('. ')}.${measured ? ` The scale bar stands for ${barFor(course().rests[stop]).spoken}.` : ''}`;
@@ -245,7 +252,7 @@ export default function WayDownView(props: WayDownProps) {
 
   async function startPocket(): Promise<void> {
     // If the crystal arrives while the picture is part-way, its first picture is already at the course's width.
-    const mounted = await openPocket(pocketHost, () => unmounted, place);
+    const mounted = await openPocket(pocketHost, closeup.sceneUrl, () => unmounted, place);
     if (unmounted) return;
     if (!mounted) {
       setPocketState('unavailable');
@@ -267,7 +274,7 @@ export default function WayDownView(props: WayDownProps) {
     const { span: wide, shows } = shot();
     box();
     body.rest(shows[LIVER] === 0);
-    if (shows[LIVER] > 0) body.lookInto(WAY_DOWN.part, wide, { within: frame, ease: arriving, arrived: () => setLanded(true) });
+    if (shows[LIVER] > 0) body.lookInto(way.part, wide, { within: frame, ease: arriving, arrived: () => setLanded(true) });
   });
   createEffect(() => {
     const shows = laidOn(LIVER);
@@ -318,7 +325,7 @@ export default function WayDownView(props: WayDownProps) {
       motion.removeEventListener('change', onMotion);
       window.removeEventListener('keydown', onKeyDown);
     });
-    props.announce(`${WAY_DOWN.title}. ${said(goal())} Escape goes back to the journey.`);
+    props.announce(`${way.title}. ${said(goal())} Escape goes back to the journey.`);
     // The button that brought the reader here has left the page: the focus goes to the words that took its place.
     if (arriving) panel.focus();
   });
@@ -337,9 +344,9 @@ export default function WayDownView(props: WayDownProps) {
   });
 
   const picture = () => {
-    const stop = STOPS[strongest()];
-    if (strongest() === POCKET) return CLOSEUP.picture;
-    const names = strongest() === CELL ? WAY_DOWN.cell.names : strongest() === MEMBRANE ? WAY_DOWN.membrane.names : {};
+    const stop = stops[strongest()];
+    if (strongest() === POCKET) return closeup.picture;
+    const names = strongest() === CELL ? way.cell.names : strongest() === MEMBRANE ? way.membrane.names : {};
     const named = Object.values(names);
     return `${stop.kind}: ${stop.title}.${named.length > 0 ? ` Named in it: ${named.join(', ')}.` : ''}`;
   };
@@ -354,13 +361,18 @@ export default function WayDownView(props: WayDownProps) {
       data-span={span().toExponential(4)}
       data-liver={props.body ? liver().toFixed(4) : undefined}
     >
-      <button type="button" class="way-leave" aria-label={LEAVE} onClick={() => props.onLeave()}>
-        <span>{WAY_DOWN.fromTitle}</span>
+      <button
+        type="button"
+        class="way-leave"
+        aria-label={`Back to the journey: step ${way.fromStep}, ${way.fromTitle}`}
+        onClick={() => props.onLeave()}
+      >
+        <span>{way.fromTitle}</span>
       </button>
       <div class="stage-canvas pocket-canvas way-picture" ref={frame} role="img" aria-label={picture()}>
         <div class="way-layer" data-layer="cell" style={layer(CELL)}>
           <CellDrawing
-            cell={WAY_DOWN.cell}
+            cell={way.cell}
             span={cellSpan()}
             width={box().width}
             height={box().height}
@@ -370,13 +382,13 @@ export default function WayDownView(props: WayDownProps) {
         </div>
         <div class="way-layer" data-layer="membrane" style={layer(MEMBRANE)}>
           <MembraneDrawing
-            membrane={WAY_DOWN.membrane}
+            membrane={way.membrane}
             span={membraneSpan()}
             width={box().width}
             height={box().height}
             far={course().handovers[CELL].to}
             rest={course().rests[MEMBRANE]}
-            lettingGo={WAY_DOWN.membrane.enzyme * FRAMING.intoEnzyme.lettingGo}
+            lettingGo={way.membrane.enzyme * FRAMING.intoEnzyme.lettingGo}
             enzymeOnly={course().handovers[MEMBRANE].from}
           />
         </div>
@@ -402,9 +414,9 @@ export default function WayDownView(props: WayDownProps) {
           <span class="way-bar-length">{bar().label}</span>
         </p>
       </Show>
-      <aside class="journey" ref={panel} tabindex="-1" aria-label={WAY_DOWN.title} data-open={opened() ? '' : undefined}>
+      <aside class="journey" ref={panel} tabindex="-1" aria-label={way.title} data-open={opened() ? '' : undefined}>
         <ol class="journey-rail">
-          <For each={STOPS}>
+          <For each={stops}>
             {(stop, index) => (
               <li>
                 <button
@@ -421,7 +433,7 @@ export default function WayDownView(props: WayDownProps) {
         </ol>
         <div class="journey-body">
           <p class="journey-count">
-            Stop {telling() + 1} of {STOPS.length}
+            Stop {telling() + 1} of {stops.length}
             <span>{told().kind}</span>
           </p>
           <div class="journey-head">
@@ -443,7 +455,7 @@ export default function WayDownView(props: WayDownProps) {
           <button type="button" onClick={() => go(goal() - 1)} disabled={goal() === 0}>
             Back
           </button>
-          <button type="button" onClick={() => go(goal() + 1)} disabled={goal() === STOPS.length - 1}>
+          <button type="button" onClick={() => go(goal() + 1)} disabled={goal() === stops.length - 1}>
             Next
           </button>
         </div>
@@ -458,7 +470,7 @@ export default function WayDownView(props: WayDownProps) {
         <AnatomyCredit />
       </Show>
       <Show when={shot().shows[POCKET] > 0 && pocketState() === 'ready'}>
-        <StructureCredit />
+        <StructureCredit of={closeup.credit} />
       </Show>
     </div>
   );

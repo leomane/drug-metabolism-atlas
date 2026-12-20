@@ -1,6 +1,7 @@
-import { Show, createSignal, onCleanup, onMount } from 'solid-js';
+import { Show, createSignal, onCleanup, onMount, untrack } from 'solid-js';
+import type { Journey } from '../journey/journey';
 import Sources from '../scene/Sources';
-import { CLOSEUP } from './closeup';
+import { closeupOf } from './closeup';
 import { type Loaded, POCKET_NOTE, openPocket } from './openPocket';
 import type { PocketScene } from './PocketScene';
 import StructureCredit from './StructureCredit';
@@ -24,15 +25,19 @@ import StructureCredit from './StructureCredit';
  * crystal's picture is looked at, and checked, by itself. A reader comes to
  * the same picture from the fork, as the last stop of the way down
  * (src/waydown), which draws it on the journey's own stage.
+ *
+ * The close-up is the one in the journey the view is handed, read once when
+ * the view is made.
  */
-export default function PocketView() {
+export default function PocketView(props: { journey: Journey }) {
+  const closeup = closeupOf(untrack(() => props.journey));
   let host!: HTMLDivElement;
   let scene: PocketScene | undefined;
   let unmounted = false;
   const [status, setStatus] = createSignal<Loaded>('loading');
 
   onMount(() => {
-    void openPocket(host, () => unmounted).then((opened) => {
+    void openPocket(host, closeup.sceneUrl, () => unmounted).then((opened) => {
       if (unmounted) return;
       scene = opened;
       setStatus(opened ? 'ready' : 'unavailable');
@@ -45,7 +50,7 @@ export default function PocketView() {
 
   return (
     <div class="stage pocket" data-pocket={status()}>
-      <div class="stage-canvas pocket-canvas" ref={host} role="img" aria-label={CLOSEUP.picture} />
+      <div class="stage-canvas pocket-canvas" ref={host} role="img" aria-label={closeup.picture} />
       <Show when={status() !== 'ready'}>
         <p class="stage-note" role="status">
           {POCKET_NOTE[status() as keyof typeof POCKET_NOTE]}
@@ -55,17 +60,17 @@ export default function PocketView() {
         <div class="journey-body">
           <p class="journey-count">
             Close-up
-            <span>{CLOSEUP.entry}</span>
+            <span>{closeup.entry}</span>
           </p>
           <div class="journey-head">
-            <h2>{CLOSEUP.title}</h2>
+            <h2>{closeup.title}</h2>
           </div>
-          <p class="pocket-label">{CLOSEUP.label}</p>
-          <p class="journey-caption">{CLOSEUP.caption}</p>
-          <Sources of={CLOSEUP.sources} />
+          <p class="pocket-label">{closeup.label}</p>
+          <p class="journey-caption">{closeup.caption}</p>
+          <Sources of={closeup.sources} />
         </div>
       </aside>
-      <StructureCredit />
+      <StructureCredit of={closeup.credit} />
     </div>
   );
 }

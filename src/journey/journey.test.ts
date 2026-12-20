@@ -1,7 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { CODEINE, shareRange, type Journey } from './journey';
+import { CODEINE } from './codeine';
+import { shareRange, type Journey } from './journey';
 import { validateJourney } from './validate';
 
 const repoRoot = resolve(__dirname, '../..');
@@ -84,6 +85,39 @@ describe('codeine journey data', () => {
     const problems = validateJourney(journey, partIds);
     expect(problems).toContain('sex_differences.findings[0]: "no_such_step" is not a route step');
     expect(problems).toContain('sex_differences.findings[1]: no limit given');
+  });
+
+  it('names what travels in the file, and flags a step whose agent has no name', () => {
+    expect(CODEINE.agents).toEqual({
+      codeine: 'Codeine',
+      morphine: 'Morphine',
+      codeine_and_metabolites: 'Codeine and its metabolites',
+    });
+    const journey = copy();
+    journey.route[5].agent = 'something_else';
+    expect(validateJourney(journey, partIds)).toEqual(['route[5] (outflow): "something_else" has no name in agents']);
+    const unnamed = copy();
+    unnamed.agents.morphine = '';
+    expect(validateJourney(unnamed, partIds).filter((problem) => problem.includes('agents'))).toHaveLength(
+      CODEINE.route.filter((step) => step.agent === 'morphine').length,
+    );
+  });
+
+  it('holds the bar’s sentence and the aside’s name in the file, each with words, and the sentence with a source', () => {
+    expect(CODEINE.fork.bar_label).toBe('What one oral dose of codeine becomes in the liver');
+    expect(CODEINE.variation.label).toBe('CYP2D6 and how much morphine a person makes');
+    const silent = copy();
+    silent.fork.bar_label = '';
+    expect(validateJourney(silent, partIds)).toEqual(['fork.bar_label: needs its words and a source for them']);
+    const unsourced = copy();
+    unsourced.fork.bar_label_src = [];
+    expect(validateJourney(unsourced, partIds)).toEqual([
+      'fork.bar_label_src: empty source list',
+      'fork.bar_label: needs its words and a source for them',
+    ]);
+    const nameless = copy();
+    nameless.variation.label = '';
+    expect(validateJourney(nameless, partIds)).toEqual(['variation: needs a label, the name of the aside for a reader who cannot see it']);
   });
 
   it('flags a line under the fork that has lost its source', () => {

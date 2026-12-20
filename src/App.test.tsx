@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'solid-js/web';
 import App from './App';
-import { CODEINE } from './journey/journey';
+import { CODEINE, CODEINE_PATH } from './journey/codeine';
 import type { GlassSceneOptions, JourneyState, PartSummary } from './scene/GlassScene';
 
 // jsdom has no GPU, so the three.js scene is replaced with a stub whose
@@ -49,7 +49,7 @@ async function mount() {
   const { GlassScene } = await import('./scene/GlassScene');
   let options!: GlassSceneOptions;
   vi.mocked(GlassScene.create).mockImplementationOnce(async (_host, given) => {
-    options = given ?? {};
+    options = given;
     return { backend: 'webgl2', bodyLoaded: Promise.resolve(PARTS), ...SCENE } as never;
   });
   const root = show();
@@ -104,6 +104,12 @@ describe('app shell', () => {
     unmount?.();
     unmount = undefined;
     expect(dispose).toHaveBeenCalledTimes(1);
+  });
+
+  it('hands the body model the one journey the atlas holds, and the path drawn for it', async () => {
+    const { options } = await mount();
+    expect(options.journey).toBe(CODEINE);
+    expect(options.path).toBe(CODEINE_PATH);
   });
 
   it('lists the organs, then the vessels, once the body is in', async () => {

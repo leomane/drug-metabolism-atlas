@@ -1,11 +1,12 @@
 /**
  * The path the dose travels through the hero body.
  *
- * pipeline/route_path.py builds codeine-path.json from the BodyParts3D
- * meshes themselves: every point is the centre of real geometry, in the
- * hero body's own coordinates, so the path can hang off the body and move
- * with it. This module types that file and cuts each path into the runs the
- * scene draws.
+ * pipeline/route_path.py builds a journey's path file (codeine-path.json)
+ * from the BodyParts3D meshes themselves: every point is the centre of real
+ * geometry, in the hero body's own coordinates, so the path can hang off the
+ * body and move with it. This module types such a file and cuts each path
+ * into the runs the scene draws. It reads no file itself: codeine.ts holds
+ * the one there is.
  *
  * Two runs are not the same thing. A solid run follows geometry that is
  * really there. A ghosted run crosses a gap the body does not have — the
@@ -14,10 +15,8 @@
  * confident line through nothing.
  */
 
-import pathFile from './codeine-path.json';
-
 export interface PathLeg {
-  /** The route step this stretch of the path belongs to, from data/codeine.json. */
+  /** The route step this stretch of the path belongs to, from the journey's data file. */
   step: number;
   id: string;
   /** The first and last point of the stretch, as indices into `points`. */
@@ -63,8 +62,6 @@ export interface JourneyPath {
   one_side_only: string;
   not_travelled: string[];
 }
-
-export const CODEINE_PATH: JourneyPath = pathFile;
 
 /** One stretch of a path, drawn as one piece. */
 export interface Run {

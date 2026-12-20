@@ -7,7 +7,7 @@ import { Vec3 } from 'molstar/lib/commonjs/mol-math/linear-algebra/3d/vec3';
 import { Vec4 } from 'molstar/lib/commonjs/mol-math/linear-algebra/3d/vec4';
 import molstar from 'molstar/package.json';
 import { describe, expect, it } from 'vitest';
-import { CODEINE } from '../journey/journey';
+import { CODEINE } from '../journey/codeine';
 import { type Triple, distanceForSpan, furtherBack, spanAtDistance, turned } from './pocketCamera';
 
 /**

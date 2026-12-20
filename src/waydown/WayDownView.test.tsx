@@ -2,11 +2,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'solid-js/web';
 import App from '../App';
 import { mountPocket } from '../closeup/PocketScene';
-import { CODEINE } from '../journey/journey';
+import { CODEINE } from '../journey/codeine';
 import { GlassScene, type GlassSceneOptions, type PartSummary } from '../scene/GlassScene';
 import { shotAt, travelSeconds } from './course';
 import { cellShape, membraneShape } from './drawings';
-import { FRAMING, SUNK, WAY_DOWN, courseOf } from './waydown';
+import { FRAMING, SUNK, courseOf, wayDownOf } from './waydown';
+
+const WAY_DOWN = wayDownOf(CODEINE);
 
 // The way down is part of the journey's own view, so every test here mounts the whole app: at ?descent, which opens
 // it inside, or on the journey, from whose fork the reader goes down. jsdom has no GPU: both pictures that need one
@@ -46,7 +48,7 @@ const pocket = {
   dispose: vi.fn(),
 };
 /** What the app gave the body model when it last asked for one: how the model tells the app where the journey is. */
-let given: GlassSceneOptions = {};
+let given: Partial<GlassSceneOptions> = {};
 const FORK = CODEINE.route.find((step) => step.fork)!;
 
 /** The browser's wish for reduced motion, which a test can set and change. */

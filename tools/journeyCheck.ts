@@ -14,7 +14,10 @@ import type { Plugin } from 'vite';
 import type { Journey } from '../src/journey/journey';
 import { validateJourney } from '../src/journey/validate';
 
-/** Every journey file the app shows. */
+/**
+ * Every journey file the app shows. A second drug's file is listed here, and read by a module of its own beside
+ * src/journey/codeine.ts. src/journey/codeine.test.ts fails while a file in data/ is not in this list.
+ */
 export const JOURNEY_FILES: readonly string[] = ['data/codeine.json'];
 /** The body's parts, which are the only organs a journey may name. */
 const PARTS_FILE = 'pipeline/anatomy_parts.json';

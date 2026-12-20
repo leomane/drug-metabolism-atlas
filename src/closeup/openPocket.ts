@@ -5,7 +5,6 @@
  * stay readable if it cannot start.
  */
 
-import { CLOSEUP } from './closeup';
 import type { PocketScene } from './PocketScene';
 
 /** A picture that has to load: the body model and the crystal structure. The drawings are part of the page. */
@@ -18,17 +17,23 @@ export const POCKET_NOTE = {
 } as const;
 
 /**
- * Fetch the molecule viewer and have it draw the close-up's scene into
- * `host`. Resolves with the scene once its first picture is drawn (`first`
- * is mountPocket()'s: a view to give it before that picture). Resolves with
- * nothing if it could not be drawn, and the console says why, or if the
- * caller has `gone()` by the time it is there, and it is then given back.
+ * Fetch the molecule viewer and have it draw a close-up's scene, the file at
+ * `sceneUrl`, into `host`. Resolves with the scene once its first picture is
+ * drawn (`first` is mountPocket()'s: a view to give it before that picture).
+ * Resolves with nothing if it could not be drawn, and the console says why,
+ * or if the caller has `gone()` by the time it is there, and it is then
+ * given back.
  */
-export async function openPocket(host: HTMLElement, gone: () => boolean, first?: (scene: PocketScene) => void): Promise<PocketScene | undefined> {
+export async function openPocket(
+  host: HTMLElement,
+  sceneUrl: string,
+  gone: () => boolean,
+  first?: (scene: PocketScene) => void,
+): Promise<PocketScene | undefined> {
   try {
     const { mountPocket } = await import('./PocketScene');
     if (gone()) return undefined;
-    const scene = await mountPocket(host, CLOSEUP.sceneUrl, first);
+    const scene = await mountPocket(host, sceneUrl, first);
     if (!gone()) return scene;
     scene.dispose();
   } catch (error) {

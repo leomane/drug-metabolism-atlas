@@ -1,10 +1,10 @@
 /**
  * The enzyme close-up as the page shows it: its words, its sources and the
- * address of its scene, all from data/codeine.json. No Mol* here, so the app
+ * address of its scene, all from the journey's data file. No Mol* here, so the app
  * can say what the close-up is before, or without, loading the viewer.
  */
 
-import { CODEINE, type Citation, type Journey, citationsOf } from '../journey/journey';
+import { type Citation, type Journey, citationsOf } from '../journey/journey';
 
 export interface Closeup {
   title: string;
@@ -22,7 +22,7 @@ export interface Closeup {
   credit: { entry: string; entryUrl: string; licenceUrl: string; changesUrl: string };
 }
 
-export function closeupOf(journey: Journey = CODEINE): Closeup {
+export function closeupOf(journey: Journey): Closeup {
   const closeup = journey.enzyme_closeup;
   const molecules = closeup.ligands.length === 1 ? 'one molecule' : `${closeup.ligands.length} molecules`;
   return {
@@ -41,5 +41,3 @@ export function closeupOf(journey: Journey = CODEINE): Closeup {
     },
   };
 }
-
-export const CLOSEUP = closeupOf();

@@ -1,15 +1,15 @@
 /**
  * The way down as the page shows it: what each stop says, and how big the
- * things in its pictures are, all from data/codeine.json. Nothing here draws,
- * so the page can say where the reader is before any picture has loaded, or
- * without one.
+ * things in its pictures are, all from the journey's data file. Nothing here
+ * draws, so the page can say where the reader is before any picture has
+ * loaded, or without one.
  *
  * Sizes are in metres from here on, whatever unit the data file gives them
  * in, so that one scale runs through all four pictures.
  */
 
 import { closeupOf } from '../closeup/closeup';
-import { CODEINE, type Citation, type Journey, citationsOf } from '../journey/journey';
+import { type Citation, type Journey, citationsOf } from '../journey/journey';
 import { type Course, course } from './course';
 
 export type StopId = 'liver' | 'cell' | 'membrane' | 'pocket';
@@ -51,7 +51,7 @@ export const MICRO = 1e-6;
 export const NANO = 1e-9;
 export const ANGSTROM = 1e-10;
 
-export function wayDownOf(journey: Journey = CODEINE): WayDown {
+export function wayDownOf(journey: Journey): WayDown {
   const { way_down: way, enzyme_closeup: closeup } = journey;
   const [liver, cell, membrane, pocket] = way.stops;
   const drawing = (stop: typeof cell | typeof membrane): Stop => ({
@@ -84,10 +84,10 @@ export function wayDownOf(journey: Journey = CODEINE): WayDown {
   };
 }
 
-export const WAY_DOWN = wayDownOf();
-
 /** Where the way down leads, stop by stop, as each of the fork's two buttons says it. */
-export const WAY_LEADS = WAY_DOWN.stops.map((stop) => stop.title).join(' › ');
+export function wayLeads(way: WayDown): string {
+  return way.stops.map((stop) => stop.title).join(' › ');
+}
 
 /**
  * How the views are framed. None of this is a claim about the body: these

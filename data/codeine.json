@@ -7,7 +7,9 @@
     "basis": "Retired in schema 0.2. A claim with no source is not in this file; src/journey/journey.test.ts fails if a `basis` field comes back.",
     "share_pct": "Approximate percentage of an oral codeine dose. [low, high] when the source gives a range, a single number when it gives one, null when unknown.",
     "parts": "Hero-body node ids from pipeline/anatomy_parts.json that light up during a route step, in travel order.",
+    "agents": "What the moving dose stands for during a route step, as the panel names it. Every step's `agent` is a key of `agents`.",
     "applies_to": "Whose dose the fork's shares describe. Shown under the bar, so that general figures are not read as one person's.",
+    "bar_label": "The fork's bar in words, for a reader who cannot see it. The app adds each branch and its share.",
     "rule": "If a value is not in this file with a source, the app does not show it.",
     "to_scale": "What in a drawing is drawn to its real size, in the drawing's own words. Shown with the drawing, so that a sketch is not read as a measurement."
   },
@@ -172,6 +174,11 @@
       "role": "site_of_clearance"
     }
   ],
+  "agents": {
+    "codeine": "Codeine",
+    "morphine": "Morphine",
+    "codeine_and_metabolites": "Codeine and its metabolites"
+  },
   "site_of_action": {
     "organ": "brain",
     "agent": "morphine",
@@ -205,6 +212,10 @@
   "fork": {
     "organ": "liver",
     "parent": "codeine",
+    "bar_label": "What one oral dose of codeine becomes in the liver",
+    "bar_label_src": [
+      "ncbi_codeine"
+    ],
     "note": "The three sourced branches do not sum to 100%. The rest is drawn as a hatched band with no number on it, rather than inventing a figure.",
     "applies_to": "Approximate figures for people in general, not one person's dose.",
     "applies_to_src": [
@@ -959,6 +970,7 @@
   "clearance_note": "Metabolism changes the molecule; excretion removes it from the body. Both are clearance.",
   "variation": {
     "gene": "CYP2D6",
+    "label": "CYP2D6 and how much morphine a person makes",
     "headline": "How much morphine a person makes from codeine depends on which CYP2D6 variants they carry.",
     "typical": "Normal metabolisers are the commonest group, 43 to 67% of people by this source's count. The two below are the extremes, and how common each one is differs widely between populations.",
     "phenotypes": [

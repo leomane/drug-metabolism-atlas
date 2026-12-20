@@ -4,6 +4,7 @@
  * It starts the renderer (WebGPU on a hardware adapter, WebGL 2 otherwise),
  * loads the hero body, draws the dose's route through it (routeLine.ts),
  * opens on the torso and plays the journey (the clock is JourneyPlayer's).
+ * The journey and its path are handed in when the scene is made.
  * The view holds still while the dose travels and starts to turn slowly once
  * a played journey is over. Drag turns the view, the wheel or a pinch zooms,
  * and a right-drag pans. Hovering an organ or vessel lights it; clicking
@@ -49,6 +50,8 @@ import {
 } from 'three/webgpu';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { type Glass, HUES, drawOrder, glassMaterial, partLook } from './bodyLook';
+import type { Journey } from '../journey/journey';
+import type { JourneyPath } from '../journey/path';
 import { JourneyPlayer, type JourneyState } from '../journey/player';
 import { accentsOf, journeySteps } from '../journey/steps';
 import {
@@ -91,6 +94,10 @@ export interface FrameStats extends FrameWindow {
 }
 
 export interface GlassSceneOptions {
+  /** The journey the scene plays: its steps, and the parts that wear the accents of where the drug acts and is cleared. */
+  journey: Journey;
+  /** The path drawn for that journey through the body: the line, and where the dose travels at each step. */
+  path: JourneyPath;
   /** Skip WebGPU and use the WebGL 2 backend (for testing the fallback). */
   forceWebGL?: boolean;
   /** Called if the GPU device or context is lost after start-up. */
@@ -259,7 +266,7 @@ export class GlassScene {
   private readonly state: number[] = [];
 
   /** Builds the scene and waits for the GPU backend. Rejects if neither WebGPU nor WebGL 2 is available. */
-  static async create(host: HTMLElement, options: GlassSceneOptions = {}): Promise<GlassScene> {
+  static async create(host: HTMLElement, options: GlassSceneOptions): Promise<GlassScene> {
     const forceWebGL = options.forceWebGL || !(await hasHardwareWebGPU());
     const renderer = new WebGPURenderer({ antialias: true, alpha: true, forceWebGL });
     try {
@@ -291,7 +298,7 @@ export class GlassScene {
 
     this.motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
     this.player = new JourneyPlayer(
-      journeySteps(),
+      journeySteps(options.journey, options.path),
       () => this.reducedMotion,
       (state) => {
         this.applyJourney();
@@ -343,7 +350,7 @@ export class GlassScene {
   }
 
   /**
-   * Show a route step by hand, by its number in data/codeine.json. The dose
+   * Show a route step by hand, by its number in the journey's data file. The dose
    * travels that step's stretch once and rests; a playing journey stops.
    */
   goToStep(step: number): void {
@@ -538,7 +545,7 @@ export class GlassScene {
     centreOnOrigin(body.root, body.bounds);
     body.bounds.getSize(this.bodySize);
     this.torso.makeEmpty();
-    const accents = accentsOf();
+    const accents = accentsOf(this.options.journey);
     for (const { id, label, kind, object } of body.parts) {
       const glass = glassMaterial(id, kind, accents[id]);
       const part: Part = { id, label, kind, object, glass, front: false, bounds: new Box3() };
@@ -557,7 +564,7 @@ export class GlassScene {
       if (kind === 'organ') this.torso.union(part.bounds);
     }
     this.torso.expandByVector(new Vector3(0, TORSO_PAD, 0));
-    this.route = buildRouteLine();
+    this.route = buildRouteLine(this.options.path);
     body.root.add(this.route.object); // the path is in the body's own coordinates
     this.scene.add(body.root);
     this.player.restart();

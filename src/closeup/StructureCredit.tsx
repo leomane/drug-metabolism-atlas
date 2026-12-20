@@ -1,19 +1,19 @@
-import { CLOSEUP } from './closeup';
+import type { Closeup } from './closeup';
 
-/** The credit for the crystal structure and the viewer that draws it, shown wherever the structure is. */
-export default function StructureCredit() {
+/** The credit for a crystal structure and the viewer that draws it, shown wherever the structure is. */
+export default function StructureCredit(props: { of: Closeup['credit'] }) {
   return (
     <p class="stage-credit">
       Structure:{' '}
-      <a href={CLOSEUP.credit.entryUrl} target="_blank" rel="noopener">
-        {CLOSEUP.credit.entry}
+      <a href={props.of.entryUrl} target="_blank" rel="noopener">
+        {props.of.entry}
       </a>
       ,{' '}
-      <a href={CLOSEUP.credit.licenceUrl} target="_blank" rel="noopener">
+      <a href={props.of.licenceUrl} target="_blank" rel="noopener">
         CC0 1.0
       </a>{' '}
       ·{' '}
-      <a href={CLOSEUP.credit.changesUrl} target="_blank" rel="noopener">
+      <a href={props.of.changesUrl} target="_blank" rel="noopener">
         cut down
       </a>{' '}
       ·{' '}

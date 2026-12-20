@@ -1,7 +1,8 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { CODEINE, type ForkBranch, type Journey } from './journey';
-import { forkBands, forkCitations, heroChange, shareWords, structureUrl } from './fork';
+import { CODEINE } from './codeine';
+import type { ForkBranch, Journey } from './journey';
+import { barLabel, forkBands, forkCitations, heroChange, shareWords, structureUrl } from './fork';
 
 /** A copy of the journey with its fork branches swapped, for the error cases. */
 function withBranches(branches: ForkBranch[]): Journey {
@@ -9,7 +10,7 @@ function withBranches(branches: ForkBranch[]): Journey {
 }
 
 describe('the fork, drawn to scale', () => {
-  const bands = forkBands();
+  const bands = forkBands(CODEINE);
 
   it('keeps every branch in the file, in file order', () => {
     expect(bands.map((band) => band.id)).toEqual(CODEINE.fork.branches.map((branch) => branch.id));
@@ -94,7 +95,7 @@ describe('the words and sources on the fork', () => {
   });
 
   it('cites every source the fork leans on, once each', () => {
-    const sources = forkCitations();
+    const sources = forkCitations(CODEINE);
     expect(sources.length).toBeGreaterThan(0);
     const urls = sources.map((source) => source.url);
     expect(new Set(urls).size).toBe(sources.length);
@@ -109,6 +110,23 @@ describe('the words and sources on the fork', () => {
     for (const key of leanedOn) expect(urls, key).toContain(CODEINE.sources[key].url);
   });
 
+  it('says the bar in one sentence: the file’s words for it, then each band and its share', () => {
+    expect(barLabel(CODEINE)).toBe(
+      'What one oral dose of codeine becomes in the liver, drawn to scale: Morphine, 5 to 10%; Codeine-6-glucuronide, about 60%; Norcodeine, 5 to 10%; The rest of the dose, no figure in the sources.',
+    );
+    const other = { ...CODEINE, fork: { ...CODEINE.fork, bar_label: 'What a dose of something else becomes' } };
+    expect(barLabel(other)).toMatch(/^What a dose of something else becomes, drawn to scale: Morphine, 5 to 10%; /);
+  });
+
+  it('cites the source of the bar’s sentence with the rest', () => {
+    const elsewhere = {
+      ...CODEINE,
+      fork: { ...CODEINE.fork, bar_label_src: ['pdb_3tbg'] },
+    };
+    expect(forkCitations(CODEINE).map((source) => source.url)).not.toContain(CODEINE.sources.pdb_3tbg.url);
+    expect(forkCitations(elsewhere).map((source) => source.url)).toContain(CODEINE.sources.pdb_3tbg.url);
+  });
+
   it('refuses a source key the file does not define', () => {
     const branches = CODEINE.fork.branches.map((branch) =>
       branch.id === 'morphine' ? { ...branch, share_src: 'nowhere' } : branch,
@@ -118,7 +136,7 @@ describe('the words and sources on the fork', () => {
 
   it('says out loud that the sourced shares do not reach 100%', () => {
     expect(CODEINE.fork.note).toMatch(/do not sum to 100/);
-    const claimed = forkBands()
+    const claimed = forkBands(CODEINE)
       .filter((band) => band.display !== 'grey_unaccounted')
       .reduce((sum, band) => sum + (band.to - band.from), 0);
     expect(claimed).toBeLessThan(100);
@@ -126,12 +144,12 @@ describe('the words and sources on the fork', () => {
 });
 
 describe('the before and after of the fork', () => {
-  const change = heroChange();
+  const change = heroChange(CODEINE);
 
   it('turns the drug into the branch that matters', () => {
     expect(change.before.id).toBe(CODEINE.drug.id);
     expect(change.after.id).toBe('morphine');
-    expect(forkBands().find((band) => band.display === 'highlight')?.id).toBe(change.after.id);
+    expect(forkBands(CODEINE).find((band) => band.display === 'highlight')?.id).toBe(change.after.id);
     expect(change.reaction.enzyme).toBe('CYP2D6');
   });
 

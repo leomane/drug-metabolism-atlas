@@ -1,6 +1,9 @@
 /**
- * The codeine journey: the hand-written data in data/codeine.json (CC BY
- * 4.0), typed for the app.
+ * A drug's journey: the shape of a hand-written data file such as
+ * data/codeine.json (CC BY 4.0), typed for the app.
+ *
+ * Nothing here reads a file. The one journey the atlas holds so far is in
+ * codeine.ts, and every view is handed the journey it shows.
  *
  * The rule from the file itself holds here too: the app shows a claim only
  * if it carries a source. journey.test.ts runs validateJourney() over the
@@ -8,8 +11,6 @@
  * the hero body does not have fails CI. The build runs it as well
  * (tools/journeyCheck.ts), so such a file cannot be deployed either.
  */
-
-import codeine from '../../data/codeine.json';
 
 /** A key into `sources`. */
 export type SourceKey = string;
@@ -27,14 +28,12 @@ export interface Source {
   supports: string;
 }
 
-/** Which molecule the moving dose stands for during a step. */
-export type Agent = 'codeine' | 'morphine' | 'codeine_and_metabolites';
-
 export interface RouteStep {
   step: number;
   id: string;
   title: string;
-  agent: Agent;
+  /** What the moving dose stands for during the step: a key of the journey's `agents`. */
+  agent: string;
   /** Hero-body node ids (pipeline/anatomy_parts.json) lit during the step, in travel order. */
   parts: string[];
   caption: string;
@@ -103,9 +102,11 @@ export interface SexDifferences {
   model_note: string;
 }
 
-/** The CYP2D6 phenotype aside shown beside the fork. */
+/** The aside shown beside the fork: how a person's variants of one gene move the fork's shares. */
 export interface Variation {
   gene: string;
+  /** What the aside is about, in a few words: its name for a reader who cannot see where it stands. */
+  label: string;
   headline: string;
   /** Which phenotype is the commonest, so the two extremes below don't read as the norm. */
   typical: string;
@@ -230,6 +231,8 @@ export interface Journey {
   drug: { id: string; name: string; class: string; role: string; role_src: SourceKey[] };
   thesis: { headline: string; src: SourceKey | SourceKey[] };
   route: RouteStep[];
+  /** What the moving dose stands for, as the panel names it: each route step's `agent` is a key here. */
+  agents: Record<string, string>;
   site_of_action: {
     organ: string;
     agent: string;
@@ -246,6 +249,9 @@ export interface Journey {
   fork: {
     organ: string;
     parent: string;
+    /** The bar in words, for a reader who cannot see it. The view adds each branch and its share. */
+    bar_label: string;
+    bar_label_src: SourceKey[];
     note: string;
     /** Whose dose the shares describe: a bar drawn once looks like a rule, and this is not one. */
     applies_to: string;
@@ -261,10 +267,6 @@ export interface Journey {
   sex_differences?: SexDifferences;
   sources: Record<SourceKey, Source>;
 }
-
-// JSON imports are typed loosely (a [low, high] pair reads as number[]), so the
-// file is asserted to the shape above. validateJourney() checks it in the tests.
-export const CODEINE: Journey = codeine as unknown as Journey;
 
 /** The source a key names. A key with no source is a claim with nothing behind it, so this throws. */
 export function sourceOf(journey: Journey, key: SourceKey, citedBy: string): Source {

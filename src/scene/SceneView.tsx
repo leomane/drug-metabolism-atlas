@@ -1,17 +1,16 @@
-import { type Component, createEffect, createMemo, createSignal, For, on, onCleanup, onMount, Show } from 'solid-js';
+import { type Component, createEffect, createMemo, createSignal, For, on, onCleanup, onMount, Show, untrack } from 'solid-js';
 import { Dynamic } from 'solid-js/web';
 import type { Backend, FrameStats, GlassScene, JourneyState, PartSummary } from './GlassScene';
-import { AGENT_LABEL, PACE_NOTE, journeySteps } from '../journey/steps';
+import type { Journey } from '../journey/journey';
+import type { JourneyPath } from '../journey/path';
+import { PACE_NOTE, journeySteps } from '../journey/steps';
 import type { WayDownProps } from '../waydown/WayDownView';
-import { WAY_DOWN, WAY_LEADS } from '../waydown/waydown';
+import { wayDownOf, wayLeads } from '../waydown/waydown';
 import AnatomyCredit from './AnatomyCredit';
 import ForkView from './ForkView';
 import Sources from './Sources';
 import { TOGGLE } from './sheetToggle';
 
-const STEPS = journeySteps();
-/** The step where the dose splits. The way down to the enzyme leaves from it, and comes back to it. */
-const FORK = STEPS.find((candidate) => candidate.fork)!;
 /** What the way down reads in the address, and what is taken out of it when the reader goes back to the journey. */
 const WAY_DOWN_WORDS = ['descent', 'at'];
 /**
@@ -97,8 +96,9 @@ function statsLines(stats: FrameStats): string[] {
  * this component keeps one state for the sheet and one for the list, and
  * the arrangement that needs neither ignores it.
  *
- * At the fork, the branch that makes morphine has a way down to the enzyme
- * that makes it (src/waydown). It takes the journey's place on this stage:
+ * At the fork, the branch that matters (for codeine, the one that makes
+ * morphine) has a way down to the enzyme that makes it (src/waydown). It
+ * takes the journey's place on this stage:
  * the organ list and the step's panel leave, the body model stays and moves
  * in on its liver, and the way down's own words and pictures stand where the
  * journey's were. Leaving it puts everything back as it was at the fork. The
@@ -113,8 +113,19 @@ function statsLines(stats: FrameStats): string[] {
  *
  * Add ?stats to the URL for an overlay with frame rate, draw calls and
  * triangles (in any build, so it works on a deployed preview too).
+ *
+ * The view is handed the journey it shows and the path drawn for it through
+ * the body, and passes them on to the scene, the fork and the way down. No
+ * word about a drug is this file's own. Both are read once, when the view
+ * is made: another journey is another view.
  */
-export default function SceneView() {
+export default function SceneView(props: { journey: Journey; path: JourneyPath }) {
+  const journeyShown = untrack(() => props.journey);
+  const path = untrack(() => props.path);
+  const steps = journeySteps(journeyShown, path);
+  /** The step where the dose splits. The way down to the enzyme leaves from it, and comes back to it. */
+  const forkStep = steps.find((candidate) => candidate.fork)!;
+  const way = wayDownOf(journeyShown);
   let stage!: HTMLDivElement;
   let host!: HTMLDivElement;
   let listToggle!: HTMLButtonElement;
@@ -156,7 +167,7 @@ export default function SceneView() {
 
   const labelOf = (id: string | null) => parts().find((part) => part.id === id)?.label;
   const selectedLabel = createMemo(() => labelOf(selected()));
-  const step = createMemo(() => STEPS.find((candidate) => candidate.step === journey()?.step));
+  const step = createMemo(() => steps.find((candidate) => candidate.step === journey()?.step));
   /** Which kind of extra matter the step on show has, if any. */
   const extra = (): keyof typeof TOGGLE | null => (step()?.fork ? 'fork' : step()?.partNote || step()?.agentNote ? 'notes' : null);
   const open = () => opened() ?? (extra() === 'fork' && journey()?.arrived === true);
@@ -168,6 +179,8 @@ export default function SceneView() {
       const { GlassScene } = await import('./GlassScene');
       if (unmounted) return;
       const created = await GlassScene.create(host, {
+        journey: journeyShown,
+        path,
         forceWebGL,
         onBodyProgress: (share) => setBody((state) => (typeof state === 'number' ? share : state)),
         onHover: setHovered,
@@ -180,10 +193,10 @@ export default function SceneView() {
             if (!wasPlaying) setAnnouncement('The journey is playing.');
             return;
           }
-          const current = STEPS.find((candidate) => candidate.step === state.step);
+          const current = steps.find((candidate) => candidate.step === state.step);
           if (!current) return;
           const end = state.ended ? ' End of the journey.' : '';
-          setAnnouncement(`Step ${state.step} of ${STEPS.length}. ${current.title}. ${current.caption}${end}`);
+          setAnnouncement(`Step ${state.step} of ${steps.length}. ${current.title}. ${current.caption}${end}`);
         },
         onSelect: (id) => {
           setSelected(id);
@@ -215,7 +228,7 @@ export default function SceneView() {
           setParts(list);
           setBody('ready');
           // A reader who is on the way down already, by the address, starts from the fork as one who pressed its button does.
-          if (inside()) created.goToStep(FORK.step);
+          if (inside()) created.goToStep(forkStep.step);
           setLive(created);
         },
         (error: unknown) => {
@@ -232,8 +245,8 @@ export default function SceneView() {
 
   function moveStep(by: number): void {
     const current = journey()?.step;
-    const index = STEPS.findIndex((candidate) => candidate.step === current);
-    const next = STEPS[Math.min(STEPS.length - 1, Math.max(0, index + by))];
+    const index = steps.findIndex((candidate) => candidate.step === current);
+    const next = steps[Math.min(steps.length - 1, Math.max(0, index + by))];
     if (next) scene?.goToStep(next.step);
   }
 
@@ -278,7 +291,7 @@ export default function SceneView() {
       for (const word of WAY_DOWN_WORDS) address.searchParams.delete(word);
       window.history.replaceState(window.history.state, '', address);
     }
-    setAnnouncement(`Back on the journey. Step ${FORK.step} of ${STEPS.length}. ${FORK.title}. ${FORK.caption}`);
+    setAnnouncement(`Back on the journey. Step ${forkStep.step} of ${steps.length}. ${forkStep.title}. ${forkStep.caption}`);
     // The focus goes back to the button that led down, or, where the figure it is in has been put away, to the button that opens the figure.
     for (const back of WAYS_IN[cameBy]) {
       const button = stage.querySelector<HTMLElement>(back);
@@ -378,6 +391,7 @@ export default function SceneView() {
         {(view) => (
           <Dynamic
             component={view()}
+            journey={journeyShown}
             body={live()}
             bodyState={status() === 'unavailable' || body() === 'failed' ? 'unavailable' : live() ? 'ready' : 'loading'}
             bodyLoaded={typeof body() === 'number' ? (body() as number) : 1}
@@ -449,13 +463,13 @@ export default function SceneView() {
         {(current) => (
           <aside class="journey" aria-label="The journey, step by step" data-open={open() ? '' : undefined}>
             <ol class="journey-rail" style={{ '--spent': spent() }}>
-              <For each={STEPS}>
+              <For each={steps}>
                 {(entry, index) => (
                   <li>
                     <button
                       type="button"
                       data-step={entry.step}
-                      data-passed={index() < STEPS.indexOf(current()) ? '' : undefined}
+                      data-passed={index() < steps.indexOf(current()) ? '' : undefined}
                       aria-current={entry.step === current().step ? 'step' : undefined}
                       aria-label={`Step ${entry.step}: ${entry.title}`}
                       onClick={() => scene?.goToStep(entry.step)}
@@ -466,8 +480,8 @@ export default function SceneView() {
             </ol>
             <div class="journey-body">
               <p class="journey-count">
-                Step {current().step} of {STEPS.length}
-                <span data-accent={current().accent}>{AGENT_LABEL[current().agent]}</span>
+                Step {current().step} of {steps.length}
+                <span data-accent={current().accent}>{current().agent}</span>
               </p>
               <div class="journey-head">
                 <h2 data-accent={current().accent}>{current().title}</h2>
@@ -490,19 +504,19 @@ export default function SceneView() {
                 <Show when={current().partNote}>{(note) => <p class="journey-note">{note()}</p>}</Show>
                 <Show when={current().agentNote}>{(note) => <p class="journey-note">{note()}</p>}</Show>
                 <Show when={current().fork}>
-                  <ForkView onWayDown={() => enter('figure')} />
+                  <ForkView journey={journeyShown} onWayDown={() => enter('figure')} />
                 </Show>
               </div>
               <Sources of={current().sources} />
             </div>
             <Show when={current().fork}>
               {/* The way down again, where it cannot scroll out of reach: the figure's own button is far down a long figure. The stops the figure's button spells out are this one's description. */}
-              <button type="button" class="journey-way" title={WAY_LEADS} onClick={() => enter('beside')}>
-                {WAY_DOWN.title}
+              <button type="button" class="journey-way" title={wayLeads(way)} onClick={() => enter('beside')}>
+                {way.title}
               </button>
             </Show>
             <div class="journey-controls">
-              <button type="button" onClick={() => moveStep(-1)} disabled={current().step === STEPS[0].step}>
+              <button type="button" onClick={() => moveStep(-1)} disabled={current().step === steps[0].step}>
                 Back
               </button>
               <Show when={!journey()?.reducedMotion}>
@@ -513,7 +527,7 @@ export default function SceneView() {
               <button
                 type="button"
                 onClick={() => moveStep(1)}
-                disabled={current().step === STEPS[STEPS.length - 1].step}
+                disabled={current().step === steps[steps.length - 1].step}
               >
                 Next
               </button>

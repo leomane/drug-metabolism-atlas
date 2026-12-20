@@ -57,6 +57,8 @@ export function validateJourney(journey: Journey, partIds: readonly string[]): s
     if (ids.has(step.id)) problems.push(`${at}: duplicate id`);
     ids.add(step.id);
     if (!step.title || !step.caption) problems.push(`${at}: no title or caption`);
+    // What travels is named in the file, like every other word the panel shows.
+    if (!journey.agents?.[step.agent]) problems.push(`${at}: "${step.agent}" has no name in agents`);
     if (!Array.isArray(step.src) || step.src.length === 0) problems.push(`${at}: no source`);
     for (const part of step.parts) {
       if (!partIds.includes(part)) problems.push(`${at}: "${part}" is not a hero-body part`);
@@ -83,6 +85,7 @@ export function validateJourney(journey: Journey, partIds: readonly string[]): s
     problems.push('site_of_clearance: two sites share a label');
   }
   if (journey.variation.phenotypes.length < 2) problems.push('variation: needs at least two phenotypes');
+  if (!journey.variation.label) problems.push('variation: needs a label, the name of the aside for a reader who cannot see it');
 
   // Optional: a drug with nothing sourced to say about sex gets no entry at all.
   const sex = journey.sex_differences;
@@ -101,8 +104,9 @@ export function validateJourney(journey: Journey, partIds: readonly string[]): s
     }
   }
 
-  // The fork's two lines of prose are claims like any other: each needs its words and its source.
-  for (const line of ['applies_to', 'after'] as const) {
+  // The fork's lines of prose are claims like any other: each needs its words and its source.
+  // The bar's own sentence is one of them, though it is heard and not seen.
+  for (const line of ['bar_label', 'applies_to', 'after'] as const) {
     if (!fork[line] || !fork[`${line}_src`]?.length) problems.push(`fork.${line}: needs its words and a source for them`);
   }
 

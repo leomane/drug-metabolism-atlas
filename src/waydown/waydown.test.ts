@@ -1,8 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { CLOSEUP } from '../closeup/closeup';
-import { CODEINE, type Journey } from '../journey/journey';
+import { closeupOf } from '../closeup/closeup';
+import { CODEINE } from '../journey/codeine';
+import type { Journey } from '../journey/journey';
 import { cellShape } from './drawings';
-import { FRAMING, LIVER_UNSEEN, SUNK, WAY_DOWN, courseOf, stackHeight, wayDownOf } from './waydown';
+import { FRAMING, LIVER_UNSEEN, SUNK, courseOf, stackHeight, wayDownOf, wayLeads } from './waydown';
+
+const WAY_DOWN = wayDownOf(CODEINE);
+const CLOSEUP = closeupOf(CODEINE);
 
 const copy = (): Journey => structuredClone(CODEINE);
 const way = CODEINE.way_down;
@@ -13,6 +17,7 @@ describe('the way down, as the page words it', () => {
   it('has the four stops in order, each in the data file’s own words', () => {
     expect(WAY_DOWN.stops.map((stop) => stop.id)).toEqual(['liver', 'cell', 'membrane', 'pocket']);
     expect(WAY_DOWN.title).toBe('The way down');
+    expect(wayLeads(WAY_DOWN)).toBe('The liver › One liver cell › The membrane › Inside CYP2D6');
     expect(WAY_DOWN.stops.map((stop) => stop.title)).toEqual(['The liver', 'One liver cell', 'The membrane', 'Inside CYP2D6']);
     expect(WAY_DOWN.stops.map((stop) => stop.kind)).toEqual(['Body model', 'Drawing', 'Drawing', 'Crystal structure']);
     expect(WAY_DOWN.stops.slice(0, 3).map((stop) => stop.caption)).toEqual([liver.caption, cell.caption, membrane.caption]);

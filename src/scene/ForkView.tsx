@@ -1,17 +1,7 @@
-import { createSignal, For, Show } from 'solid-js';
-import { CODEINE } from '../journey/journey';
-import { HATCH_NOTE, forkBands, heroChange, structureUrl } from '../journey/fork';
-import { WAY_DOWN, WAY_LEADS } from '../waydown/waydown';
-
-const BANDS = forkBands();
-const VARIATION = CODEINE.variation;
-const { note: NOTE, applies_to: APPLIES_TO, after: AFTER } = CODEINE.fork;
-const CHANGE = heroChange();
-
-/** The bar in one sentence, for anyone who cannot see it. */
-const BAR_LABEL = `What one oral dose of codeine becomes in the liver, drawn to scale: ${BANDS.map(
-  (band) => `${band.product}, ${band.share}`,
-).join('; ')}.`;
+import { createSignal, For, Show, untrack } from 'solid-js';
+import type { Journey } from '../journey/journey';
+import { HATCH_NOTE, barLabel, forkBands, heroChange, structureUrl } from '../journey/fork';
+import { wayDownOf, wayLeads } from '../waydown/waydown';
 
 /**
  * The fork: the bar that carries the whole argument.
@@ -21,27 +11,38 @@ const BAR_LABEL = `What one oral dose of codeine becomes in the liver, drawn to 
  * the reader see that morphine's sliver sits beside a band six times its
  * width. Three rules hold the drawing to its sources:
  *
- * - Widths come from data/codeine.json and nothing here computes a share.
+ * - Widths come from the journey's data file and nothing here computes a
+ *   share.
  * - A range is drawn to its larger figure, with the tail above the smaller
  *   one hatched, so "5 to 10%" never passes for 10%.
  * - The dose the sources do not account for gets a band with no number on
  *   it, because the alternative is to invent one.
  *
- * Below the bar, the same dose is drawn as a molecule: codeine and morphine
- * in one orientation, with the one group that changes marked in both. The
+ * Below the bar, the same dose is drawn as a molecule: the drug and what the
+ * branch that matters makes of it (codeine and morphine), in one
+ * orientation, with the one group that changes marked in both. The
  * drawings are made at build time and checked against ChEBI's own InChIKey,
  * so a mistyped structure stops the build rather than reaching the page.
  *
- * The CYP2D6 aside sits under the bar, as the data file asks: a person's
- * genotype moves the morphine band, but it is not a branch of its own. The
- * sources for all of it are cited once, by the panel around this view.
+ * The aside about the gene (CYP2D6, for codeine) sits under the bar, as the
+ * data file asks: a person's genotype moves the band that matters, but it is
+ * not a branch of its own. The sources for all of it are cited once, by the
+ * panel around this view.
  *
- * The branch that makes morphine also carries the way down to the enzyme
- * that makes it (src/waydown), where the page around this view can take the
- * reader there: a button that names the way and its stops, in the data
- * file's words.
+ * The branch that matters also carries the way down to the enzyme that makes
+ * it (src/waydown), where the page around this view can take the reader
+ * there: a button that names the way and its stops, in the data file's
+ * words.
+ *
+ * Every word and every width is the journey's that the view is handed. It is
+ * read once, when the view is made: another journey is another view.
  */
-export default function ForkView(props: { onWayDown?: () => void }) {
+export default function ForkView(props: { journey: Journey; onWayDown?: () => void }) {
+  const journey = untrack(() => props.journey);
+  const bands = forkBands(journey);
+  const change = heroChange(journey);
+  const way = wayDownOf(journey);
+  const { variation } = journey;
   /** The band whose row in the key is under the pointer; the others step back, in the bar and in the key. */
   const [lit, setLit] = createSignal<string | null>(null);
   const dim = (id: string) => (lit() !== null && lit() !== id ? '' : undefined);
@@ -49,8 +50,8 @@ export default function ForkView(props: { onWayDown?: () => void }) {
   return (
     <div class="fork">
       <figure class="fork-figure">
-        <div class="fork-bar" role="img" aria-label={BAR_LABEL}>
-          <For each={BANDS}>
+        <div class="fork-bar" role="img" aria-label={barLabel(journey)}>
+          <For each={bands}>
             {(band) => (
               <div
                 class="fork-band"
@@ -71,10 +72,10 @@ export default function ForkView(props: { onWayDown?: () => void }) {
           </For>
         </div>
         <p class="fork-legend">
-          {APPLIES_TO} {HATCH_NOTE}
+          {journey.fork.applies_to} {HATCH_NOTE}
         </p>
         <div class="fork-change">
-          <For each={[CHANGE.before, CHANGE.after]}>
+          <For each={[change.before, change.after]}>
             {(molecule, at) => (
               <>
                 <Show when={at() > 0}>
@@ -100,11 +101,11 @@ export default function ForkView(props: { onWayDown?: () => void }) {
           </For>
         </div>
         <p class="fork-reaction">
-          {CHANGE.reaction.enzyme} · {CHANGE.reaction.name}
+          {change.reaction.enzyme} · {change.reaction.name}
         </p>
-        <p class="fork-change-words">{CHANGE.reaction.change_in_words}</p>
+        <p class="fork-change-words">{change.reaction.change_in_words}</p>
         <ul class="fork-keys">
-          <For each={BANDS}>
+          <For each={bands}>
             {(band) => (
               <li
                 data-display={band.display}
@@ -124,11 +125,11 @@ export default function ForkView(props: { onWayDown?: () => void }) {
                   )}
                 </Show>
                 <span class="fork-why">{band.why}</span>
-                <Show when={band.id === WAY_DOWN.fromBranch && props.onWayDown}>
+                <Show when={band.id === way.fromBranch && props.onWayDown}>
                   {(go) => (
                     <button type="button" class="fork-way" onClick={() => go()()}>
-                      <span class="fork-way-title">{WAY_DOWN.title}</span>
-                      <span class="fork-way-stops">{WAY_LEADS}</span>
+                      <span class="fork-way-title">{way.title}</span>
+                      <span class="fork-way-stops">{wayLeads(way)}</span>
                     </button>
                   )}
                 </Show>
@@ -136,15 +137,15 @@ export default function ForkView(props: { onWayDown?: () => void }) {
             )}
           </For>
         </ul>
-        <p class="fork-after">{AFTER}</p>
-        <figcaption class="journey-note">{NOTE}</figcaption>
+        <p class="fork-after">{journey.fork.after}</p>
+        <figcaption class="journey-note">{journey.fork.note}</figcaption>
       </figure>
-      <aside class="fork-variation" aria-label={`${VARIATION.gene} and how much morphine a person makes`}>
-        <h3>{VARIATION.gene}</h3>
-        <p>{VARIATION.headline}</p>
-        <p class="fork-typical">{VARIATION.typical}</p>
+      <aside class="fork-variation" aria-label={variation.label}>
+        <h3>{variation.gene}</h3>
+        <p>{variation.headline}</p>
+        <p class="fork-typical">{variation.typical}</p>
         <dl>
-          <For each={VARIATION.phenotypes}>
+          <For each={variation.phenotypes}>
             {(phenotype) => (
               <>
                 <dt>{phenotype.name}</dt>

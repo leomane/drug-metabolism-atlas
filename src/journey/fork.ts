@@ -1,9 +1,10 @@
 /**
- * The fork: what the liver turns a dose of codeine into, and in what share.
+ * The fork: what the body turns a dose into, and in what share. For codeine
+ * it is the liver, and morphine is the small branch.
  *
- * The point of the whole piece is that the branch that does the work is the
- * small one, so the shares have to be drawn to scale and the arithmetic has
- * to be honest. Three rules follow from data/codeine.json:
+ * The point of the whole piece is that the branch that does the work can be
+ * the small one, so the shares have to be drawn to scale and the arithmetic
+ * has to be honest. Three rules follow from the journey's data file:
  *
  * - A share that a source gives as a range is drawn to its larger figure,
  *   with the part between the two marked as uncertain rather than hidden.
@@ -15,7 +16,6 @@
  */
 
 import {
-  CODEINE,
   type Citation,
   type ForkBranch,
   type Journey,
@@ -69,7 +69,7 @@ export function shareWords(branch: ForkBranch): string {
  * 100. A sourced branch takes the width of its largest figure; the branch
  * with no figure takes whatever the others leave.
  */
-export function forkBands(journey: Journey = CODEINE): ForkBand[] {
+export function forkBands(journey: Journey): ForkBand[] {
   const branches = journey.fork.branches;
   const sourced = branches.filter((branch) => branch.share_pct !== null);
   const unassigned = branches.filter((branch) => branch.share_pct === null);
@@ -118,7 +118,7 @@ export interface Change {
  * time by pipeline/structures.py, which checks each structure against ChEBI's
  * own InChIKey first; this only says which two to show.
  */
-export function heroChange(journey: Journey = CODEINE): Change {
+export function heroChange(journey: Journey): Change {
   const heroes = journey.reactions.filter((reaction) => reaction.is_hero_reaction);
   if (heroes.length !== 1) throw new Error(`the drug has ${heroes.length} hero reactions, and needs one`);
   const [reaction] = heroes;
@@ -131,17 +131,28 @@ export function heroChange(journey: Journey = CODEINE): Change {
 }
 
 /**
- * Every source the fork leans on, in the order it is first cited: the two
- * structures, the shares, the enzymes, the reasons, and the CYP2D6 aside
- * beside them. One list, because the panel shows one row of links.
+ * The bar in one sentence, for anyone who cannot see it: the file's own
+ * words for what the bar is, then each band and its share.
  */
-export function forkCitations(journey: Journey = CODEINE): Citation[] {
+export function barLabel(journey: Journey): string {
+  const bands = forkBands(journey).map((band) => `${band.product}, ${band.share}`);
+  return `${journey.fork.bar_label}, drawn to scale: ${bands.join('; ')}.`;
+}
+
+/**
+ * Every source the fork leans on, in the order it is first cited: the two
+ * structures, the bar and its shares, the enzymes, the reasons, and the
+ * aside about the gene beside them. One list, because the panel shows one
+ * row of links.
+ */
+export function forkCitations(journey: Journey): Citation[] {
   const change = heroChange(journey);
   const keys = [
     change.before.src,
     change.after.src,
     change.reaction.src,
     journey.fork.applies_to_src,
+    journey.fork.bar_label_src,
     journey.fork.branches.map((branch) => [branch.share_src, branch.enzyme_src, branch.why_src]),
     journey.fork.after_src,
     journey.variation.src,
