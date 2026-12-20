@@ -42,11 +42,15 @@ const LIST_GROUPS = [
 /** The hover label sits this far right of and below the pointer, in CSS pixels. */
 const TIP_OFFSET = 14;
 
-/** The stats overlay's lines: frame rate and times, render counts, and when the body first drew. */
+/**
+ * The stats overlay's lines: frame rate and times, how many of the last half
+ * second's frames the body was drawn in (none while nothing in the picture
+ * changes), render counts, and when the body first drew.
+ */
 function statsLines(stats: FrameStats): string[] {
   const first = stats.firstBodyFrameMs === null ? 'waiting' : `${(stats.firstBodyFrameMs / 1000).toFixed(2)} s`;
   return [
-    `${Math.round(stats.fps)} fps  ${stats.frameMs.toFixed(1)} ms (worst ${stats.worstMs.toFixed(1)})`,
+    `${Math.round(stats.fps)} fps  ${stats.frameMs.toFixed(1)} ms (worst ${stats.worstMs.toFixed(1)})  ${stats.drawn} drawn`,
     `${stats.drawCalls} draw calls  ${Math.round(stats.triangles / 1000)}k triangles`,
     `first body frame ${first}`,
   ];

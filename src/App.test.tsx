@@ -239,12 +239,15 @@ describe('app shell', () => {
     try {
       const { root, options } = await mount();
       expect(root.querySelector('.stage-stats')).toBeNull();
-      options.onStats?.({ fps: 59.6, frameMs: 16.78, worstMs: 21.04, drawCalls: 19, triangles: 560_424, firstBodyFrameMs: 1423 });
+      options.onStats?.({ fps: 59.6, frameMs: 16.78, worstMs: 21.04, drawn: 30, drawCalls: 19, triangles: 560_424, firstBodyFrameMs: 1423 });
       await vi.waitFor(() =>
         expect(root.querySelector('.stage-stats')?.textContent).toBe(
-          '60 fps  16.8 ms (worst 21.0)\n19 draw calls  560k triangles\nfirst body frame 1.42 s',
+          '60 fps  16.8 ms (worst 21.0)  30 drawn\n19 draw calls  560k triangles\nfirst body frame 1.42 s',
         ),
       );
+      // A body at rest is not drawn again, and the overlay says so.
+      options.onStats?.({ fps: 60, frameMs: 16.67, worstMs: 16.9, drawn: 0, drawCalls: 19, triangles: 560_424, firstBodyFrameMs: 1423 });
+      await vi.waitFor(() => expect(root.querySelector('.stage-stats')?.textContent).toContain('60 fps  16.7 ms (worst 16.9)  0 drawn\n'));
       expect(root.querySelector('.parts [data-part="liver"]')?.textContent).toBe('Liver');
     } finally {
       window.history.replaceState(null, '', '/');

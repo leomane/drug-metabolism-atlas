@@ -144,6 +144,7 @@ describe('how far along the path the dose is', () => {
   it('keeps the dose out of sight until it has somewhere to be, then puts it on the path', () => {
     const line = buildRouteLine();
     const dose = line.object.children.find((child) => child.name === 'dose')!;
+    expect(line.dose, 'the dose the scene reads is the one that is drawn').toBe(dose);
     expect(dose.visible).toBe(false);
     line.showDose('trunk', 0.5);
     expect(dose.visible).toBe(true);

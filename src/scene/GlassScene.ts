@@ -18,14 +18,18 @@
  * drawing while another picture has the screen. Letting go returns the view
  * to the journey's.
  *
+ * The loop runs on every frame the browser offers, but it draws a frame only
+ * when the picture would not be the one already on the canvas: picture.ts
+ * says why, and pictureState() lists what the picture is drawn from.
+ *
  * The canvas's box says where the camera is, for a stylesheet or a check to
  * read (data-view): at the home view, moving to another, held by the way
  * down, or free, which is wherever the reader or a selection has left it.
  *
  * Each part's glass look and draw order come from bodyLook.ts; the camera
  * arithmetic is in cameraMath.ts. With onStats set, it reports frame rate,
- * draw calls and triangles twice a second, and it always sets the User
- * Timing marks in timing.ts.
+ * frames drawn, draw calls and triangles twice a second, and it always sets
+ * the User Timing marks in timing.ts.
  */
 
 import {
@@ -60,6 +64,7 @@ import {
   viewWithin,
 } from './cameraMath';
 import { type PartKind, loadHeroBody } from './heroBody';
+import { Picture } from './picture';
 import { type RouteLine, buildRouteLine } from './routeLine';
 import { FrameMeter, type FrameWindow, MARKS } from './timing';
 
@@ -78,6 +83,7 @@ export interface PartSummary {
 
 /** What the stats overlay shows. */
 export interface FrameStats extends FrameWindow {
+  /** Of the frame last drawn. */
   drawCalls: number;
   triangles: number;
   /** When the first frame with the body in it was drawn, in ms after navigation start; null until then. */
@@ -247,6 +253,10 @@ export class GlassScene {
   private bodyInScene = false;
   private firstBodyFrameMs: number | null = null;
   private readonly meter = new FrameMeter();
+  /** What is on the canvas, so that a frame that would change nothing is not drawn: see picture.ts. */
+  private readonly picture = new Picture();
+  /** The list pictureState() fills, kept so that a frame makes no new one. */
+  private readonly state: number[] = [];
 
   /** Builds the scene and waits for the GPU backend. Rejects if neither WebGPU nor WebGL 2 is available. */
   static async create(host: HTMLElement, options: GlassSceneOptions = {}): Promise<GlassScene> {
@@ -486,6 +496,15 @@ export class GlassScene {
       },
       { signal },
     );
+    // A page that comes back into view is drawn once whether or not anything changed. It is one frame, and it means
+    // the picture does not rest on every browser keeping a hidden page's canvas as it was.
+    document.addEventListener(
+      'visibilitychange',
+      () => {
+        if (!document.hidden) this.picture.spoil();
+      },
+      { signal },
+    );
     const release = (event: PointerEvent) => {
       this.pressed.delete(event.pointerId);
       const start = this.pressStart;
@@ -568,6 +587,7 @@ export class GlassScene {
       this.placeCamera(this.torso.getCenter(new Vector3()), { ...orbit, radius: this.homeRadius() });
     }
     this.renderer.setSize(width, height, false); // false: leave the CSS size to the stage
+    this.picture.spoil(); // a canvas that is given a size is cleared
   }
 
   private homeRadius(): number {
@@ -743,6 +763,10 @@ export class GlassScene {
 
   /** The organ or vessel under a point on the canvas, if any. */
   private partAt(coords: Vector2): Part | undefined {
+    // The camera as it is now, which may not be as it was last drawn. A drag moves it on the pointer's own event,
+    // and until a frame is drawn its matrix has the new place and the old direction: a finger that rolls a little
+    // and lifts before the next frame would find nothing under it.
+    this.camera.updateMatrixWorld();
     this.raycaster.setFromCamera(coords, this.camera);
     const [hit] = this.raycaster.intersectObjects(this.pickable, true);
     return hit ? this.partOfMesh.get(hit.object) : undefined;
@@ -808,19 +832,45 @@ export class GlassScene {
     this.reportStepTime();
     this.updateHover(time);
     this.updateLooks(dt);
-    this.renderer.render(this.scene, this.camera);
+    const drawn = this.picture.needsDrawing(this.pictureState());
+    if (drawn) this.renderer.render(this.scene, this.camera);
     this.sayView();
-    this.measure(time);
+    this.measure(time, drawn);
   }
 
-  private measure(time: number): void {
-    if (this.bodyInScene && this.firstBodyFrameMs === null) {
+  /**
+   * The numbers the picture is drawn from: where the camera is, which way it
+   * looks and how it projects (its shape and any slide across the canvas);
+   * each part's light, fade, accent and place in the draw order; how far the
+   * dose has gone along each path, and where the dose is.
+   *
+   * Whatever else comes to change the picture has to be listed here too. A
+   * change that is not listed is not drawn until something listed moves.
+   */
+  private pictureState(): readonly number[] {
+    const { state } = this;
+    const { position, quaternion, projectionMatrix } = this.camera;
+    state.length = 0;
+    state.push(position.x, position.y, position.z, quaternion.x, quaternion.y, quaternion.z, quaternion.w, ...projectionMatrix.elements);
+    for (const { glass, front } of this.parts.values()) {
+      state.push(glass.highlight.value, glass.fade.value, glass.mark.value, front ? 1 : 0);
+    }
+    if (this.route) {
+      for (const path of this.route.paths.values()) state.push(path.progress.value);
+      const { dose } = this.route;
+      state.push(dose.visible ? 1 : 0, dose.position.x, dose.position.y, dose.position.z);
+    }
+    return state;
+  }
+
+  private measure(time: number, drawn: boolean): void {
+    if (drawn && this.bodyInScene && this.firstBodyFrameMs === null) {
       this.firstBodyFrameMs = performance.mark(MARKS.firstBodyFrame).startTime;
     }
     const { onStats } = this.options;
-    const frames = onStats && this.meter.tick(time);
+    const frames = onStats && this.meter.tick(time, drawn);
     if (!frames) return;
-    const { drawCalls, triangles } = this.renderer.info.render; // this frame's counts
+    const { drawCalls, triangles } = this.renderer.info.render;
     onStats({ ...frames, drawCalls, triangles, firstBodyFrameMs: this.firstBodyFrameMs });
   }
 }

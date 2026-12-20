@@ -82,6 +82,8 @@ export interface RouteLine {
   /** Every tube drawn, in path order, for tests. */
   meshes: Mesh[];
   paths: Map<string, DrawnPath>;
+  /** The moving dose, for a reader of where it is: showDose() moves it. */
+  dose: Object3D;
   /** Where a fraction of a path's length falls, in the body's coordinates. Written into `target` if one is given. */
   pointAt(pathId: string, fraction: number, target?: Vector3): Vector3;
   /** Put the dose at a fraction of a path. It is hidden until the first call. */
@@ -227,6 +229,7 @@ export function buildRouteLine(journey: JourneyPath = CODEINE_PATH): RouteLine {
     object,
     meshes,
     paths,
+    dose,
     pointAt,
     showDose(pathId, fraction) {
       pointAt(pathId, fraction, dose.position);
