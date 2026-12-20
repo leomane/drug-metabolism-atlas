@@ -27,9 +27,10 @@
  */
 
 import { readFileSync } from 'node:fs';
-import { expect, test, type Locator, type Page } from '@playwright/test';
+import { expect, type Locator, type Page } from '@playwright/test';
 import type { RouteStep } from '../src/journey/journey';
-import { collectErrors, openApp } from './helpers';
+import { MARKS } from '../src/scene/timing';
+import { MIN_TARGET_PX, PHONES, type Point, SIDEWAYS, box, collectErrors, creditWords, differing, frameHold, openApp, pageFits, test, touchScreen, twoFrames } from './helpers';
 
 const ROUTE = (
   JSON.parse(readFileSync(new URL('../data/codeine.json', import.meta.url), 'utf8')) as { route: RouteStep[] }
@@ -45,8 +46,6 @@ function readingSeconds(step: RouteStep): number {
   const words = [step.title, step.caption, step.part_note, step.agent_note].filter(Boolean).join(' ').split(/\s+/).length;
   return words / WORDS_PER_SECOND;
 }
-/** The smallest pointer target WCAG 2.2 accepts, in CSS pixels (2.5.8). */
-const MIN_TARGET_PX = 24;
 /** --coral, --teal and --ink in src/index.css, as a browser reports them. */
 const CORAL = 'rgb(255, 122, 107)';
 const TEAL = 'rgb(45, 212, 191)';
@@ -123,14 +122,6 @@ const cueIsFull = (page: Page) => expect.poll(async () => (await cue(page)).fill
 
 const onStep = (current: Locator, step: number, options?: { timeout: number }) =>
   expect(current).toHaveAttribute('data-step', String(step), options);
-
-const box = async (locator: Locator) => (await locator.boundingBox())!;
-/** Whether the page fits the screen both ways, so that nothing scrolls but the step's own words. */
-const pageFits = (page: Page) =>
-  page.evaluate(() => {
-    const root = document.documentElement;
-    return root.scrollWidth <= root.clientWidth && root.scrollHeight <= root.clientHeight;
-  });
 
 /** How many frames the page has drawn since it opened, as openJourney's script counts them. */
 const framesDrawn = (page: Page) => page.evaluate(() => (window as unknown as { __frames: { drawn: number } }).__frames.drawn);
@@ -352,31 +343,8 @@ test('moves nothing by itself under reduced motion', async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
-/**
- * A phone held upright, as its browser shows the page: the address bar and the toolbar take the rest.
- * `model` is the least share of the screen's height the model keeps. The narrowest phone gives up a
- * little of it, because its captions wrap onto more lines and the sheet is a line taller for them.
- */
-const PHONES = [
-  { name: 'an iPhone', width: 390, height: 664, model: 0.5 },
-  { name: 'a small Android phone', width: 360, height: 640, model: 0.5 },
-  { name: 'the narrowest phone', width: 320, height: 568, model: 0.45 },
-];
 const [IPHONE, , NARROWEST] = PHONES;
-/** A phone on its side: too short to stack the model and the step, so they stand side by side. */
-const SIDEWAYS = [
-  { name: 'a phone', width: 844, height: 390 },
-  { name: 'a small phone', width: 568, height: 320 },
-];
 const NOTED = ROUTE.find((step) => !step.fork && (step.part_note || step.agent_note))!;
-/** Where the credit's words are drawn: the text itself, which may be narrower than its box or run out of it. */
-const creditWords = (page: Page) =>
-  page.evaluate(() => {
-    const words = document.createRange();
-    words.selectNodeContents(document.querySelector('.stage-credit')!);
-    const { left, top, right, bottom } = words.getBoundingClientRect();
-    return { left, top, right, bottom, height: bottom - top };
-  });
 
 for (const phone of PHONES) {
   test(`on ${phone.name}, keeps the model clear of the sheet at every step`, async ({ page }) => {
@@ -497,7 +465,10 @@ test('on a phone, puts the notes and the figure one tap away, and gives the scre
   await toggle.click();
   await expect(page.locator('.fork-bar')).toBeHidden();
   await expect(toggle).toHaveText('Figure');
-  expect((await box(sheet)).height).toBeCloseTo(closed.height, 0);
+  // The fork's words are the longest of any step, so its closed sheet is a line taller than the others, and no more.
+  // (That they are then read whole is held in descent.spec.ts, on three phones.)
+  const taller = (await box(sheet)).height - closed.height;
+  expect(taller >= 0 && taller <= 16, `the sheet is closed again, at most a line taller than on another step: ${taller} px`).toBe(true);
   await expect.poll(async () => (await colours(page)).cool, { ...SLOW, message: 'the liver, lit, above the sheet' }).toBeGreaterThan(150);
 
   expect(errors).toEqual([]);
@@ -707,14 +678,11 @@ test.describe('with a finger', () => {
       Object.assign(window, { __presses: presses });
       addEventListener('pointerdown', (event) => presses.push(event.pointerType), true);
     });
+    const hold = await frameHold(page);
     const errors = await openJourney(page);
     const { current, next } = panel(page);
     const stage = page.locator('.stage');
-    const cdp = await page.context().newCDPSession(page);
-    type Point = [x: number, y: number];
-    /** Put fingers down, move them, or (with no points) lift them. */
-    const fingers = (type: 'touchStart' | 'touchMove' | 'touchEnd', points: Point[]) =>
-      cdp.send('Input.dispatchTouchEvent', { type, touchPoints: points.map(([x, y], id) => ({ x, y, id })) });
+    const fingers = await touchScreen(page);
 
     // The page behaves as an app under a finger: a second tap does not zoom it, a pull at its edge
     // does not drag it or reload it, and on the model every gesture belongs to the scene.
@@ -730,11 +698,17 @@ test.describe('with a finger', () => {
     /** More than a mouse may move and still click (5 px), less than a finger may and still tap (10 px). */
     const WOBBLE = 8;
 
-    // A finger rolls as it lifts: a press that ends 8 px from where it began is still a tap.
+    // A finger rolls as it lifts: a press that ends 8 px from where it began is still a tap. It is a tap on what
+    // is under it even when the roll and the lift come between two frames, as they do on a slow phone. The roll
+    // has turned the camera a little by then, and the frame that would draw it turned has not come. So the body
+    // is drawn as it first stands, and the page's frames are held back until the finger has lifted.
+    await page.waitForFunction((name) => performance.getEntriesByName(name).length > 0, MARKS.firstBodyFrame, SLOW);
+    await hold(true);
     await fingers('touchStart', [liver]);
     await fingers('touchMove', [[liver[0] + WOBBLE, liver[1]]]);
     await fingers('touchEnd', []);
-    await expect(stage).toHaveAttribute('data-selected', 'liver');
+    await expect(stage, 'a tap between two frames finds the liver under it').toHaveAttribute('data-selected', 'liver');
+    await hold(false);
     await page.keyboard.press('Escape');
     await expect(stage).not.toHaveAttribute('data-selected');
     await afterFrames(page, 2);
@@ -815,7 +789,8 @@ async function colours(page: Page): Promise<Colours> {
   return page.evaluate(async (base64) => {
     const blob = await (await fetch(`data:image/png;base64,${base64}`)).blob();
     const bitmap = await createImageBitmap(blob);
-    const context = new OffscreenCanvas(bitmap.width, bitmap.height).getContext('2d')!;
+    // A canvas kept in memory: see painted() in the helpers.
+    const context = new OffscreenCanvas(bitmap.width, bitmap.height).getContext('2d', { willReadFrequently: true })!;
     context.drawImage(bitmap, 0, 0);
     const { data, width, height } = context.getImageData(0, 0, bitmap.width, bitmap.height);
     const count = { coralAtHead: 0, cool: 0, line: 0 };
@@ -906,6 +881,134 @@ test('lights the organ each step is about, and grows the line as the dose travel
   await expect
     .poll(async () => (await colours(page)).line, { ...SLOW, message: `the line once the dose has travelled step 4 (${drawn})` })
     .toBeGreaterThan(rest.line + 60);
+
+  expect(errors).toEqual([]);
+});
+
+test('draws the body when its picture changes and not while it rests, and again when its box changes size', async ({ page }) => {
+  // Without motion nothing moves by itself, so a body that is still being drawn has no excuse.
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  // With ?stats the page says twice a second in how many of the last half second's frames the body was drawn.
+  // Each new saying is noted in the page, since one that lasts half a second is easily missed from here.
+  await page.addInitScript(() => {
+    const drawn: number[] = [];
+    Object.assign(window, { __drawn: drawn });
+    let last = '';
+    new MutationObserver(() => {
+      const said = document.querySelector('.stage-stats')?.textContent ?? '';
+      if (said === last) return;
+      last = said;
+      const frames = /(\d+) drawn/.exec(said);
+      if (frames) drawn.push(Number(frames[1]));
+    }).observe(document, { subtree: true, childList: true, characterData: true });
+  });
+  const errors = collectErrors(page);
+  await page.goto('/?stats');
+  await expect(page.locator('.stage')).toHaveAttribute('data-body', 'ready', SLOW);
+  const { current, rail } = panel(page);
+  const stats = page.locator('.stage-stats');
+  const said = () => page.evaluate(() => (window as unknown as { __drawn: number[] }).__drawn.splice(0));
+  /** Frames have been drawn since the sayings were last read, and now none are: the overlay's last word is that the body rests. */
+  const drawnAndAtRest = async (after: string) => {
+    await page.waitForFunction(() => (window as unknown as { __drawn: number[] }).__drawn.some((frames) => frames > 0), undefined, SLOW);
+    await expect(stats, `${after}, the body comes to rest`).toContainText(' 0 drawn', SLOW);
+    await said();
+  };
+  /** Nothing is being drawn, and nothing that was is still to be reported: the overlay reports twice in the wait. */
+  const atRest = async () => {
+    await page.waitForTimeout(1_200);
+    await expect(stats, 'the body is at rest').toContainText(' 0 drawn', SLOW);
+    await said();
+  };
+  /** The liver in the fork's teal, in the body's picture as it is now. */
+  const litLiver = async (least: number): Promise<number> => {
+    let seen = 0;
+    await expect.poll(async () => (seen = (await colours(page)).cool), { ...SLOW, message: 'the lit liver is in the picture' }).toBeGreaterThan(least);
+    return seen;
+  };
+
+  // The body arrives and is drawn. Then nothing changes, and nothing is drawn.
+  await drawnAndAtRest('once it has arrived');
+  await page.waitForTimeout(2_000);
+  expect((await said()).filter((frames) => frames > 0), 'for two seconds at rest, no frame of the body is drawn').toEqual([]);
+
+  // A step changes the lights and the line: that is drawn, it shows, and the body rests again.
+  await rail(FORK.step).click();
+  await onStep(current, FORK.step);
+  const whole = await litLiver(150);
+  await drawnAndAtRest('after a step');
+
+  // A light changes and nothing else does: the brain's entry in the organ list is pointed at, which lights the
+  // brain. The camera, the line and the dose stay where they are. That is drawn too, and undone when the pointer leaves.
+  const model = page.locator('.stage > .stage-canvas');
+  const head = async () => {
+    const canvas = await box(model);
+    return page.screenshot({ clip: { x: canvas.x + canvas.width * 0.3, y: canvas.y, width: canvas.width * 0.4, height: canvas.height / 3 } });
+  };
+  const unlit = await head();
+  await page.locator('.parts [data-part="brain"]').hover();
+  await expect.poll(async () => differing(page, unlit, await head()), { ...SLOW, message: 'pixels of the head that change when the brain is lit' }).toBeGreaterThan(300);
+  await drawnAndAtRest('with the brain lit');
+  await rail(FORK.step).hover();
+  await expect.poll(async () => differing(page, unlit, await head()), { ...SLOW, message: 'pixels of the head that differ once the light is off again' }).toBe(0);
+  await drawnAndAtRest('with the light off again');
+
+  // The page comes back into view, as the browser tells it when a tab is shown again. Nothing has changed, and it
+  // is drawn once all the same: see the note where GlassScene listens for it.
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+  await drawnAndAtRest('back in view');
+
+  // The body's box takes another shape. The camera fits it again, so there is a new picture to draw.
+  const fit = async (width: number) => {
+    await page.addStyleTag({ content: `.stage > .stage-canvas { inset: 0 auto auto 0; width: ${width}px; height: ${width / 2}px; }` });
+    await expect.poll(async () => (await box(model)).width).toBe(width);
+  };
+  await fit(800);
+  const wide = await litLiver(150);
+  await drawnAndAtRest('in a box of another shape');
+  // Then it is made smaller and keeps its shape. Nothing the picture is drawn from has changed: the camera, the
+  // lights and the line are where they were. But a canvas that is given a new size is cleared, so the body is
+  // drawn again all the same, and stands in the smaller box with its liver lit.
+  await fit(600);
+  const small = await litLiver(60);
+  await drawnAndAtRest('in a smaller box of the same shape');
+  const told = JSON.stringify({ whole, wide, small });
+  expect(small, `the liver is smaller in the smaller box: ${told}`).toBeLessThan(wide * 0.75);
+  expect(small, `and is all there: ${told}`).toBeGreaterThan(wide * 0.4);
+
+  // The dose moves and nothing else does. With motion allowed, step 4 carries the dose to the liver, and is then
+  // shown a second time: every light is where it was and the camera stays, while the dose goes back to the start
+  // of that stretch and travels it once more. The picture ends as it began, so what is asked is whether frames
+  // were drawn on the way.
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await rail(4).click();
+  await onStep(current, 4);
+  await drawnAndAtRest('after the dose has travelled to the liver');
+  await expect(page.locator('.stage')).toHaveAttribute('data-dose', 'arrived');
+  await rail(4).click();
+  await drawnAndAtRest('after the dose has travelled the same stretch again');
+  await expect(page.locator('.stage')).toHaveAttribute('data-dose', 'arrived');
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+
+  // The camera moves and nothing else does: a drag turns the body. It starts on the canvas beside the body, where
+  // no part is under the pointer to light up, and without motion the turn does not glide on after it.
+  const canvas = await box(model);
+  const body = () => page.screenshot({ clip: canvas });
+  const beside: Point = [Math.round(canvas.x + canvas.width * 0.8), Math.round(canvas.y + canvas.height / 2)];
+  expect(await page.evaluate(([x, y]) => document.elementFromPoint(x, y)?.tagName, beside), 'nothing lies over the canvas where the drag starts').toBe('CANVAS');
+  await page.mouse.move(...beside);
+  await twoFrames(page);
+  await expect(page.locator('.stage-tip'), 'and no part is under the pointer there').toHaveCount(0);
+  await expect(model).toHaveAttribute('data-view', 'home');
+  await atRest();
+  const unturned = await body();
+  await page.mouse.down();
+  await page.mouse.move(beside[0] + 60, beside[1], { steps: 3 });
+  await expect(model, 'the drag has reached the body, which is now as the reader turned it').toHaveAttribute('data-view', 'free', SLOW);
+  // (19,655 of them where this was written, in a box of 600 by 300.)
+  await expect.poll(async () => differing(page, unturned, await body()), { ...SLOW, message: 'pixels of the body that change when it is turned' }).toBeGreaterThan(5_000);
+  await drawnAndAtRest('turned by a drag');
+  await page.mouse.up();
 
   expect(errors).toEqual([]);
 });

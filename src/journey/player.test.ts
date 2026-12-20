@@ -1,8 +1,9 @@
 import { describe, expect, it, vi } from 'vitest';
 import { JourneyPlayer, MAX_GAP_SECONDS, type JourneyState } from './player';
+import { CODEINE, CODEINE_PATH } from './codeine';
 import { TRAVEL_SECONDS, journeySteps } from './steps';
 
-const STEPS = journeySteps();
+const STEPS = journeySteps(CODEINE, CODEINE_PATH);
 const FORK = STEPS.find((step) => step.holds)!;
 const LAST = STEPS[STEPS.length - 1];
 

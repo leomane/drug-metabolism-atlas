@@ -5,8 +5,8 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { HERO_BODY_URL, parseHeroBody } from '../scene/heroBody';
 import { AFTER_PARTS } from '../scene/bodyLook';
 import { buildRouteLine, curveOf } from '../scene/routeLine';
-import { CODEINE_PATH, drawFrom, legFor, type RoutePath, runs } from './path';
-import { CODEINE } from './journey';
+import { CODEINE, CODEINE_PATH } from './codeine';
+import { drawFrom, legFor, type RoutePath, runs } from './path';
 
 const repoRoot = resolve(__dirname, '../..');
 
@@ -171,7 +171,7 @@ describe('the codeine path against the body it is drawn through', () => {
 
 describe('the route line', () => {
   it('draws one tube per run, after every part, and no stretch of the body twice', () => {
-    const line = buildRouteLine();
+    const line = buildRouteLine(CODEINE_PATH);
     const drawn = CODEINE_PATH.paths.flatMap((path) =>
       runs(path)
         .filter((run) => !run.shared)

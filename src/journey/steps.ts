@@ -9,9 +9,9 @@
  * rather than pretending the clock means anything. See PACE_NOTE.
  */
 
-import { CODEINE, type Agent, type Citation, type Journey, type RouteStep, citationOf, sourceOf } from './journey';
+import { type Citation, type Journey, type RouteStep, citationOf, sourceOf } from './journey';
 import { forkCitations } from './fork';
-import { CODEINE_PATH, type JourneyPath, legFor } from './path';
+import { type JourneyPath, legFor } from './path';
 import type { AccentName } from '../scene/accents';
 
 /** How long the dose takes to travel one step's stretch of path, in seconds. */
@@ -43,7 +43,8 @@ export interface JourneyStep {
   id: string;
   title: string;
   caption: string;
-  agent: Agent;
+  /** What the moving dose stands for during the step, as the panel names it. */
+  agent: string;
   /** Hero-body part ids this step lights. */
   parts: string[];
   /** The accent the step's own words wear, when it is where the drug acts or is cleared. */
@@ -69,7 +70,7 @@ export interface JourneyStep {
 }
 
 /** Which parts wear an accent, and which: coral where the drug acts, teal where it is cleared. */
-export function accentsOf(journey: Journey = CODEINE): Record<string, AccentName> {
+export function accentsOf(journey: Journey): Record<string, AccentName> {
   const accents: Record<string, AccentName> = { [journey.site_of_action.organ]: ROLE_ACCENT.site_of_action };
   for (const site of journey.site_of_clearance) accents[site.organ] = ROLE_ACCENT.site_of_clearance;
   return accents;
@@ -83,12 +84,14 @@ function readingSeconds(step: RouteStep): number {
   return Math.max(TRAVEL_SECONDS, SETTLE_SECONDS + words / WORDS_PER_SECOND);
 }
 
-/** The steps in travel order, each tied to its stretch of path. */
-export function journeySteps(journey: Journey = CODEINE, path: JourneyPath = CODEINE_PATH): JourneyStep[] {
+/** The steps of a journey in travel order, each tied to its stretch of the path drawn for it. */
+export function journeySteps(journey: Journey, path: JourneyPath): JourneyStep[] {
   return journey.route.map((step) => {
     const travelled = path.paths.find((candidate) => legFor(candidate, step.step)?.id === step.id);
     const leg = travelled && legFor(travelled, step.step);
     if (!leg) throw new Error(`step ${step.step} (${step.id}) has no stretch of path`);
+    const agent = journey.agents[step.agent];
+    if (!agent) throw new Error(`step ${step.step} (${step.id}) carries "${step.agent}", which the journey's agents do not name`);
     const sources = step.src.map((key) => citationOf(sourceOf(journey, key, `step ${step.step}`)));
     if (step.fork) {
       for (const cited of forkCitations(journey)) {
@@ -101,7 +104,7 @@ export function journeySteps(journey: Journey = CODEINE, path: JourneyPath = COD
       id: step.id,
       title: step.title,
       caption: step.caption,
-      agent: step.agent,
+      agent,
       parts: step.parts,
       ...(step.role ? { accent: ROLE_ACCENT[step.role] } : {}),
       ...(step.fork ? { fork: step.fork } : {}),
@@ -116,10 +119,3 @@ export function journeySteps(journey: Journey = CODEINE, path: JourneyPath = COD
     };
   });
 }
-
-/** What the moving dose stands for during a step, in words. */
-export const AGENT_LABEL: Record<Agent, string> = {
-  codeine: 'Codeine',
-  morphine: 'Morphine',
-  codeine_and_metabolites: 'Codeine and its metabolites',
-};

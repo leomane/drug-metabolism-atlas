@@ -8,15 +8,17 @@
  * - when the first frame with the body is drawn (reported; CI draws in
  *   software, so it only fails on a hang);
  * - the title still paints before three.js arrives: the script the page
- *   loads up front stays small, and the 3D bundle comes after it.
+ *   loads up front stays small, and the 3D bundle comes after it;
+ * - the way down from the fork, and the enzyme close-up's viewer and files,
+ *   are not part of a first visit.
  *
  * Results are printed and attached to the test as budget.json.
  */
 
 import { readFileSync } from 'node:fs';
-import { expect, test } from '@playwright/test';
+import { expect } from '@playwright/test';
 import { MARKS } from '../src/scene/timing';
-import { collectErrors, openApp } from './helpers';
+import { collectErrors, openApp, test } from './helpers';
 
 /** The first-interaction budget from the plan, in bytes. */
 const BUDGET_BYTES = 5_000_000;
@@ -84,6 +86,10 @@ test('a first visit fits the budget and loads every organ and vessel', async ({ 
   const eagerBytes = files.find((file) => eager && file.url.endsWith(eager))?.bytes ?? 0;
   expect(eagerBytes, `${eager} is the script the page loads up front`).toBeGreaterThan(0);
   expect(eagerBytes, 'three.js has got into the first script').toBeLessThan(EAGER_SCRIPT_BYTES);
+  // The way down from the fork is fetched when the journey reaches the fork. The enzyme close-up's viewer (Mol*, three
+  // times the size of the rest) and its files are fetched when the reader goes down. Neither is part of a first visit.
+  const early = files.map((file) => new URL(file.url).pathname).filter((path) => /WayDownView|PocketScene|\/structures\/.*\.(cif|mvsj)$/.test(path));
+  expect(early, 'the way down and the close-up are not loaded on a first visit').toEqual([]);
   const expected = groups.filter((group) => group.kind !== 'shell').map((group) => group.id);
   expect(listed.sort()).toEqual(expected.sort());
   expect(timing.firstBodyFrameMs, 'first frame with the body').not.toBeNull();

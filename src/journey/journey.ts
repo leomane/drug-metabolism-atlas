@@ -1,14 +1,16 @@
 /**
- * The codeine journey: the hand-written data in data/codeine.json (CC BY
- * 4.0), typed for the app.
+ * A drug's journey: the shape of a hand-written data file such as
+ * data/codeine.json (CC BY 4.0), typed for the app.
+ *
+ * Nothing here reads a file. The one journey the atlas holds so far is in
+ * codeine.ts, and every view is handed the journey it shows.
  *
  * The rule from the file itself holds here too: the app shows a claim only
  * if it carries a source. journey.test.ts runs validateJourney() over the
  * file, so a claim without a source, an unknown source key or a body part
- * the hero body does not have fails CI.
+ * the hero body does not have fails CI. The build runs it as well
+ * (tools/journeyCheck.ts), so such a file cannot be deployed either.
  */
-
-import codeine from '../../data/codeine.json';
 
 /** A key into `sources`. */
 export type SourceKey = string;
@@ -26,14 +28,12 @@ export interface Source {
   supports: string;
 }
 
-/** Which molecule the moving dose stands for during a step. */
-export type Agent = 'codeine' | 'morphine' | 'codeine_and_metabolites';
-
 export interface RouteStep {
   step: number;
   id: string;
   title: string;
-  agent: Agent;
+  /** What the moving dose stands for during the step: a key of the journey's `agents`. */
+  agent: string;
   /** Hero-body node ids (pipeline/anatomy_parts.json) lit during the step, in travel order. */
   parts: string[];
   caption: string;
@@ -102,9 +102,11 @@ export interface SexDifferences {
   model_note: string;
 }
 
-/** The CYP2D6 phenotype aside shown beside the fork. */
+/** The aside shown beside the fork: how a person's variants of one gene move the fork's shares. */
 export interface Variation {
   gene: string;
+  /** What the aside is about, in a few words: its name for a reader who cannot see where it stands. */
+  label: string;
   headline: string;
   /** Which phenotype is the commonest, so the two extremes below don't read as the norm. */
   typical: string;
@@ -139,10 +141,98 @@ export interface Reaction {
   is_hero_reaction?: boolean;
 }
 
+/**
+ * The enzyme close-up: a crystal structure of the enzyme at the fork, shown
+ * in Mol*. No crystal has caught the journey's own drug in the pocket, so the
+ * structure holds a different one, and `honesty_label` says so on screen.
+ * pipeline/enzyme_closeup.py holds every figure here to the crystal entry.
+ */
+export interface EnzymeCloseup {
+  enzyme: string;
+  title: string;
+  pdb_id: string;
+  pdb_doi: string;
+  resolution_angstrom: number;
+  /** The drug in the crystal, by name. */
+  ligand: string;
+  ligand_is_the_drug_in_this_journey: boolean;
+  /** What must be said wherever the picture is shown: which drug this is, and that it is not the journey's. */
+  honesty_label: string;
+  honesty_label_required_in_ui: boolean;
+  honesty_label_src: SourceKey[];
+  caption: string;
+  caption_src: SourceKey[];
+  /** The atoms the app loads: one chain of the entry, cut by the pipeline. */
+  structure: { url: string; chain: string };
+  /**
+   * The MolViewSpec scene the pipeline writes: what is drawn, in which colour, seen from where.
+   * `span_angstrom` is how much its opening view takes in across the shorter side of the picture.
+   */
+  scene: { url: string; heme_label: string; span_angstrom: number };
+  /** Each copy of the drug bound to the chain, with the name it wears in the picture. */
+  ligands: { id: string; label: string; paired_with: string }[];
+}
+
+/** What every stop but the last says beside its picture. */
+interface StopWords {
+  title: string;
+  /** What kind of picture the stop is, in a word or two: a model, a drawing, a crystal structure. */
+  picture_label: string;
+  caption: string;
+  caption_src: SourceKey[];
+}
+
+/** What a drawing adds: the line that says what in it is drawn to its real size. Shown with the drawing. */
+interface DrawingWords extends StopWords {
+  picture: 'drawing';
+  to_scale: string;
+  to_scale_src: SourceKey[];
+  labels_src: SourceKey[];
+}
+
+/**
+ * The way down: four stops from the organ at the fork to the pocket of the
+ * enzyme that makes the branch that matters. The first is the body model and
+ * the last is the enzyme close-up. The two between them are drawings, and
+ * every size they are drawn to is in the file with its source.
+ */
+export interface WayDown {
+  title: string;
+  /** The route step it leaves from, and the fork branch whose enzyme it ends in. */
+  from_step: string;
+  from_branch: string;
+  stops: [
+    StopWords & { id: 'liver'; picture: 'body_model'; /** The hero-body part the stop looks at. */ part: string },
+    DrawingWords & {
+      id: 'cell';
+      /** How wide the cell is, as the source gives it, and the width the drawing uses, in micrometres. */
+      width_um: [number, number];
+      width_src: SourceKey;
+      drawn_width_um: number;
+      labels: { nucleus: string; reticulum: string };
+    },
+    DrawingWords & {
+      id: 'membrane';
+      /** The membrane's thickness, phosphate to phosphate, in nanometres. */
+      bilayer_nm: number;
+      bilayer_src: SourceKey;
+      /** The largest distance between two atoms of the crystallised enzyme. pipeline/enzyme_closeup.py measures it. */
+      enzyme_widest_nm: number;
+      enzyme_widest_angstrom: number;
+      enzyme_widest_src: SourceKey;
+      labels: { enzyme: string; cytosol: string; lumen: string };
+    },
+    /** The enzyme close-up, whose title, label and caption are `enzyme_closeup`'s own. */
+    { id: 'pocket'; picture: 'crystal_structure'; picture_label: string; title_from: 'enzyme_closeup' },
+  ];
+}
+
 export interface Journey {
   drug: { id: string; name: string; class: string; role: string; role_src: SourceKey[] };
   thesis: { headline: string; src: SourceKey | SourceKey[] };
   route: RouteStep[];
+  /** What the moving dose stands for, as the panel names it: each route step's `agent` is a key here. */
+  agents: Record<string, string>;
   site_of_action: {
     organ: string;
     agent: string;
@@ -159,6 +249,9 @@ export interface Journey {
   fork: {
     organ: string;
     parent: string;
+    /** The bar in words, for a reader who cannot see it. The view adds each branch and its share. */
+    bar_label: string;
+    bar_label_src: SourceKey[];
     note: string;
     /** Whose dose the shares describe: a bar drawn once looks like a rule, and this is not one. */
     applies_to: string;
@@ -169,13 +262,11 @@ export interface Journey {
     branches: ForkBranch[];
   };
   variation: Variation;
+  enzyme_closeup: EnzymeCloseup;
+  way_down: WayDown;
   sex_differences?: SexDifferences;
   sources: Record<SourceKey, Source>;
 }
-
-// JSON imports are typed loosely (a [low, high] pair reads as number[]), so the
-// file is asserted to the shape above. validateJourney() checks it in the tests.
-export const CODEINE: Journey = codeine as unknown as Journey;
 
 /** The source a key names. A key with no source is a claim with nothing behind it, so this throws. */
 export function sourceOf(journey: Journey, key: SourceKey, citedBy: string): Source {
@@ -193,6 +284,16 @@ export interface Citation {
 /** A source ready to put on screen, under its short name, else its publisher, else its title. */
 export function citationOf(source: Source): Citation {
   return { title: source.short ?? source.publisher ?? source.title, url: source.url };
+}
+
+/** The sources a run of keys names, ready to put on screen: each source once, however many of the keys lead to it. */
+export function citationsOf(journey: Journey, keys: readonly SourceKey[], citedBy: string): Citation[] {
+  const cited: Citation[] = [];
+  for (const key of keys) {
+    const citation = citationOf(sourceOf(journey, key, citedBy));
+    if (!cited.some((seen) => seen.url === citation.url)) cited.push(citation);
+  }
+  return cited;
 }
 
 /** The [low, high] bounds of a share, or null when it has none. */

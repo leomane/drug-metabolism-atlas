@@ -15,10 +15,12 @@
     "test:watch": "vitest",
     "test:py": "uv run --directory pipeline pytest",
     "e2e": "playwright test",
+    "frames": "playwright test -c playwright.frames.config.ts",
     "lint": "eslint .",
     "typecheck": "tsc -b"
   },
   "dependencies": {
+    "molstar": "5.14.0",
     "solid-js": "^1.9.20",
     "three": "^0.186.1"
   },

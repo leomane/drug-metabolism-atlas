@@ -2,9 +2,9 @@
  * The route line: the path the dose travels, drawn through the hero body,
  * and the dose itself moving along it.
  *
- * The points come from src/journey/codeine-path.json, which is built from
- * the body's own meshes, so the line is added as a child of the body and
- * moves with it.
+ * The points come from the journey's path file (codeine-path.json), which
+ * is built from the body's own meshes, so the line is added as a child of
+ * the body and moves with it.
  *
  * Each path is cut into runs. A solid run follows geometry that is really
  * there. A ghosted run is dashed, because it crosses a gap the model does
@@ -32,7 +32,7 @@ import {
   Vector3,
 } from 'three/webgpu';
 import { float, fract, step, uniform, uv } from 'three/tsl';
-import { CODEINE_PATH, type JourneyPath, type Run, runs } from '../journey/path';
+import { type JourneyPath, type Run, runs } from '../journey/path';
 import { AFTER_PARTS } from './bodyLook';
 
 /** A warm white: the dose itself, not one of the parts, so it takes none of their hues. */
@@ -82,6 +82,8 @@ export interface RouteLine {
   /** Every tube drawn, in path order, for tests. */
   meshes: Mesh[];
   paths: Map<string, DrawnPath>;
+  /** The moving dose, for a reader of where it is: showDose() moves it. */
+  dose: Object3D;
   /** Where a fraction of a path's length falls, in the body's coordinates. Written into `target` if one is given. */
   pointAt(pathId: string, fraction: number, target?: Vector3): Vector3;
   /** Put the dose at a fraction of a path. It is hidden until the first call. */
@@ -182,7 +184,7 @@ function doseMarker(order: number): Group {
 }
 
 /** Build the route line for a journey's path. */
-export function buildRouteLine(journey: JourneyPath = CODEINE_PATH): RouteLine {
+export function buildRouteLine(journey: JourneyPath): RouteLine {
   const object = new Group();
   object.name = 'route';
   const meshes: Mesh[] = [];
@@ -227,6 +229,7 @@ export function buildRouteLine(journey: JourneyPath = CODEINE_PATH): RouteLine {
     object,
     meshes,
     paths,
+    dose,
     pointAt,
     showDose(pathId, fraction) {
       pointAt(pathId, fraction, dose.position);

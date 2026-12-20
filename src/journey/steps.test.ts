@@ -1,13 +1,13 @@
 import { Vector3 } from 'three/webgpu';
 import { describe, expect, it } from 'vitest';
 import { buildRouteLine, measure } from '../scene/routeLine';
-import { CODEINE } from './journey';
-import { CODEINE_PATH, runs } from './path';
+import { CODEINE, CODEINE_PATH } from './codeine';
+import { runs } from './path';
 import { forkCitations } from './fork';
-import { AGENT_LABEL, PACE_NOTE, TRAVEL_SECONDS, accentsOf, journeySteps } from './steps';
+import { PACE_NOTE, TRAVEL_SECONDS, accentsOf, journeySteps } from './steps';
 
 describe('the journey as a sequence to play', () => {
-  const steps = journeySteps();
+  const steps = journeySteps(CODEINE, CODEINE_PATH);
 
   it('plays every route step, in order, with its own stretch of path', () => {
     expect(steps.map((step) => step.step)).toEqual(CODEINE.route.map((step) => step.step));
@@ -27,7 +27,7 @@ describe('the journey as a sequence to play', () => {
       }
       // One link per source, however many of the step's claims lean on it.
       expect(new Set(step.sources.map((source) => source.url)).size, step.id).toBe(step.sources.length);
-      expect(AGENT_LABEL[step.agent], step.id).toMatch(/\S/);
+      expect(step.agent, step.id).toMatch(/\S/);
     }
   });
 
@@ -35,7 +35,7 @@ describe('the journey as a sequence to play', () => {
     const fork = steps.find((step) => step.fork)!;
     const own = CODEINE.route.find((step) => step.fork)!.src.map((key) => CODEINE.sources[key].url);
     expect(fork.sources.slice(0, own.length).map((source) => source.url)).toEqual(own);
-    for (const cited of forkCitations()) expect(fork.sources.map((source) => source.url)).toContain(cited.url);
+    for (const cited of forkCitations(CODEINE)) expect(fork.sources.map((source) => source.url)).toContain(cited.url);
     expect(fork.sources.length).toBeGreaterThan(own.length);
   });
 
@@ -48,16 +48,25 @@ describe('the journey as a sequence to play', () => {
 
   it('refuses a step whose source is not in the file', () => {
     const broken = { ...CODEINE, route: CODEINE.route.map((step) => ({ ...step, src: ['nope'] })) };
-    expect(() => journeySteps(broken)).toThrow('is not in the sources');
+    expect(() => journeySteps(broken, CODEINE_PATH)).toThrow('is not in the sources');
+  });
+
+  it('names what travels at each step in the file’s own words, and refuses a step whose agent has no name', () => {
+    expect(steps.map((step) => step.agent)).toEqual(CODEINE.route.map((step) => CODEINE.agents[step.agent]));
+    expect(new Set(steps.map((step) => step.agent))).toEqual(new Set(['Codeine', 'Morphine', 'Codeine and its metabolites']));
+    const renamed = { ...CODEINE, agents: { ...CODEINE.agents, morphine: 'The active metabolite' } };
+    expect(journeySteps(renamed, CODEINE_PATH).find((step) => step.id === 'action')?.agent).toBe('The active metabolite');
+    const unnamed = { ...CODEINE, agents: { codeine: 'Codeine' } };
+    expect(() => journeySteps(unnamed, CODEINE_PATH)).toThrow('step 6 (outflow) carries "morphine", which the journey\'s agents do not name');
   });
 
   it('refuses a step the path does not cover', () => {
     const extra = { ...CODEINE, route: [...CODEINE.route, { ...CODEINE.route[0], step: 99, id: 'invented' }] };
-    expect(() => journeySteps(extra)).toThrow('step 99 (invented) has no stretch of path');
+    expect(() => journeySteps(extra, CODEINE_PATH)).toThrow('step 99 (invented) has no stretch of path');
   });
 
   it('spends coral where the drug acts and teal where the body clears it', () => {
-    const accents = accentsOf();
+    const accents = accentsOf(CODEINE);
     expect(accents.brain).toBe('coral');
     expect(accents.liver).toBe('teal');
     expect(accents.kidney).toBe('teal');
@@ -66,6 +75,17 @@ describe('the journey as a sequence to play', () => {
     expect(steps.find((step) => step.id === 'action')?.accent).toBe('coral');
     expect(steps.find((step) => step.id === 'excretion')?.accent).toBe('teal');
     expect(steps.find((step) => step.id === 'stomach')?.accent).toBeUndefined();
+  });
+
+  it('takes its accents from the journey it is handed, not from codeine', () => {
+    const elsewhere = {
+      ...CODEINE,
+      site_of_action: { ...CODEINE.site_of_action, organ: 'heart' },
+      site_of_clearance: [{ ...CODEINE.site_of_clearance[0], organ: 'stomach' }],
+    };
+    expect(accentsOf(elsewhere)).toEqual({ heart: 'coral', stomach: 'teal' });
+    // And codeine's own are untouched by the asking.
+    expect(accentsOf(CODEINE)).toEqual({ brain: 'coral', liver: 'teal', kidney: 'teal' });
   });
 
   it('says what leaves the liver is a mixture, and that the line is one lap of many', () => {
@@ -117,7 +137,7 @@ describe('how far along the path the dose is', () => {
   });
 
   it('puts the dose on the path, from one end to the other', () => {
-    const line = buildRouteLine();
+    const line = buildRouteLine(CODEINE_PATH);
     for (const path of CODEINE_PATH.paths) {
       const start = line.pointAt(path.id, 0);
       const end = line.pointAt(path.id, 1);
@@ -130,8 +150,8 @@ describe('how far along the path the dose is', () => {
   });
 
   it("lands the dose near each step's own parts when that step ends", () => {
-    const line = buildRouteLine();
-    for (const step of journeySteps()) {
+    const line = buildRouteLine(CODEINE_PATH);
+    for (const step of journeySteps(CODEINE, CODEINE_PATH)) {
       const path = line.paths.get(step.pathId);
       const at = line.pointAt(step.pathId, path!.fractions[step.last]);
       const wanted = new Vector3().fromArray(
@@ -141,9 +161,25 @@ describe('how far along the path the dose is', () => {
     }
   });
 
+  it('draws the paths it is handed and no others', () => {
+    const whole = buildRouteLine(CODEINE_PATH);
+    expect([...whole.paths.keys()]).toEqual(CODEINE_PATH.paths.map((path) => path.id));
+    expect(whole.paths.size, 'codeine has more than one path, or this test shows nothing').toBeGreaterThan(1);
+    // One path of codeine's, under a name no path of codeine's has.
+    const [first] = CODEINE_PATH.paths;
+    const one = buildRouteLine({ ...CODEINE_PATH, paths: [{ ...first, id: 'elsewhere' }] });
+    expect([...one.paths.keys()]).toEqual(['elsewhere']);
+    expect(one.meshes.length).toBeGreaterThan(0);
+    expect(new Set(one.meshes.map((mesh) => mesh.name))).toEqual(new Set(['route:elsewhere']));
+    expect(one.meshes.length).toBeLessThan(whole.meshes.length);
+    expect(one.pointAt('elsewhere', 0).distanceTo(new Vector3().fromArray(first.points[0]))).toBeLessThan(0.001);
+    expect(() => one.pointAt(first.id, 0)).toThrow(`no path "${first.id}"`);
+  });
+
   it('keeps the dose out of sight until it has somewhere to be, then puts it on the path', () => {
-    const line = buildRouteLine();
+    const line = buildRouteLine(CODEINE_PATH);
     const dose = line.object.children.find((child) => child.name === 'dose')!;
+    expect(line.dose, 'the dose the scene reads is the one that is drawn').toBe(dose);
     expect(dose.visible).toBe(false);
     line.showDose('trunk', 0.5);
     expect(dose.visible).toBe(true);

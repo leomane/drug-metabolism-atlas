@@ -1,8 +1,10 @@
 import { defineConfig } from 'vite';
 import solid from 'vite-plugin-solid';
+import journeyCheck from './tools/journeyCheck';
 
 export default defineConfig({
-  plugins: [solid()],
+  // The journey files are held to their own rules before anything is built from them.
+  plugins: [journeyCheck(), solid()],
   resolve: {
     // three.js add-ons (GLTFLoader) import 'three'; point them at the WebGPU
     // build the app uses, so the bundle holds one copy of three.js.

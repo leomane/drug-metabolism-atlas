@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'solid-js/web';
 import App from './App';
-import { CODEINE } from './journey/journey';
+import { CODEINE, CODEINE_PATH } from './journey/codeine';
 import type { GlassSceneOptions, JourneyState, PartSummary } from './scene/GlassScene';
 
 // jsdom has no GPU, so the three.js scene is replaced with a stub whose
@@ -49,7 +49,7 @@ async function mount() {
   const { GlassScene } = await import('./scene/GlassScene');
   let options!: GlassSceneOptions;
   vi.mocked(GlassScene.create).mockImplementationOnce(async (_host, given) => {
-    options = given ?? {};
+    options = given;
     return { backend: 'webgl2', bodyLoaded: Promise.resolve(PARTS), ...SCENE } as never;
   });
   const root = show();
@@ -104,6 +104,12 @@ describe('app shell', () => {
     unmount?.();
     unmount = undefined;
     expect(dispose).toHaveBeenCalledTimes(1);
+  });
+
+  it('hands the body model the one journey the atlas holds, and the path drawn for it', async () => {
+    const { options } = await mount();
+    expect(options.journey).toBe(CODEINE);
+    expect(options.path).toBe(CODEINE_PATH);
   });
 
   it('lists the organs, then the vessels, once the body is in', async () => {
@@ -239,12 +245,15 @@ describe('app shell', () => {
     try {
       const { root, options } = await mount();
       expect(root.querySelector('.stage-stats')).toBeNull();
-      options.onStats?.({ fps: 59.6, frameMs: 16.78, worstMs: 21.04, drawCalls: 19, triangles: 560_424, firstBodyFrameMs: 1423 });
+      options.onStats?.({ fps: 59.6, frameMs: 16.78, worstMs: 21.04, drawn: 30, drawCalls: 19, triangles: 560_424, firstBodyFrameMs: 1423 });
       await vi.waitFor(() =>
         expect(root.querySelector('.stage-stats')?.textContent).toBe(
-          '60 fps  16.8 ms (worst 21.0)\n19 draw calls  560k triangles\nfirst body frame 1.42 s',
+          '60 fps  16.8 ms (worst 21.0)  30 drawn\n19 draw calls  560k triangles\nfirst body frame 1.42 s',
         ),
       );
+      // A body at rest is not drawn again, and the overlay says so.
+      options.onStats?.({ fps: 60, frameMs: 16.67, worstMs: 16.9, drawn: 0, drawCalls: 19, triangles: 560_424, firstBodyFrameMs: 1423 });
+      await vi.waitFor(() => expect(root.querySelector('.stage-stats')?.textContent).toContain('60 fps  16.7 ms (worst 16.9)  0 drawn\n'));
       expect(root.querySelector('.parts [data-part="liver"]')?.textContent).toBe('Liver');
     } finally {
       window.history.replaceState(null, '', '/');
