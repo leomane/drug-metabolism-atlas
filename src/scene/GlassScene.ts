@@ -49,7 +49,7 @@ import {
   WebGPURenderer,
 } from 'three/webgpu';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { type Glass, HUES, drawOrder, glassMaterial, glowShows, partLook } from './bodyLook';
+import { type Glass, HUES, drawOrder, glassMaterial, glowMesh, glowShows, partLook } from './bodyLook';
 import type { Journey } from '../journey/journey';
 import type { JourneyPath } from '../journey/path';
 import { JourneyPlayer, type JourneyState } from '../journey/player';
@@ -261,6 +261,8 @@ export class GlassScene {
   private disposed = false;
   private bodyInScene = false;
   private firstBodyFrameMs: number | null = null;
+  /** What the frame last drawn took, for the stats overlay. */
+  private lastDrawn = { drawCalls: 0, triangles: 0 };
   private readonly meter = new FrameMeter();
   /** What is on the canvas, so that a frame that would change nothing is not drawn: see picture.ts. */
   private readonly picture = new Picture();
@@ -562,13 +564,7 @@ export class GlassScene {
         }
       });
       if (glass.glow) {
-        for (const mesh of meshes) {
-          const glow = new Mesh(mesh.geometry, glass.glow);
-          glow.visible = false; // until the part is lit
-          glow.raycast = () => {}; // a pointer picks the part, never the glow round it
-          mesh.add(glow);
-          part.glows.push(glow);
-        }
+        for (const mesh of meshes) part.glows.push(glowMesh(mesh, glass.glow));
       }
       drawInOrder(part);
       this.parts.set(id, part);
@@ -889,10 +885,14 @@ export class GlassScene {
       this.firstBodyFrameMs = performance.mark(MARKS.firstBodyFrame).startTime;
     }
     const { onStats } = this.options;
-    const frames = onStats && this.meter.tick(time, drawn);
-    if (!frames) return;
-    const { drawCalls, triangles } = this.renderer.info.render;
-    onStats({ ...frames, drawCalls, triangles, firstBodyFrameMs: this.firstBodyFrameMs });
+    if (!onStats) return;
+    if (drawn) {
+      // The renderer starts its counts again with every frame, drawn or not, so they are kept from the frame that was.
+      const { drawCalls, triangles } = this.renderer.info.render;
+      this.lastDrawn = { drawCalls, triangles };
+    }
+    const frames = this.meter.tick(time, drawn);
+    if (frames) onStats({ ...frames, ...this.lastDrawn, firstBodyFrameMs: this.firstBodyFrameMs });
   }
 }
 

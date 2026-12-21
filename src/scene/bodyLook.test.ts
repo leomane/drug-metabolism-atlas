@@ -1,9 +1,9 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { BackSide, Color, NormalBlending, SRGBColorSpace } from 'three/webgpu';
+import { BackSide, BoxGeometry, Color, Mesh, NormalBlending, Raycaster, SRGBColorSpace, Vector3 } from 'three/webgpu';
 import { describe, expect, it } from 'vitest';
 import { ACCENTS } from './accents';
-import { AFTER_PARTS, DRAW_ORDER, FADED, GLOW, HIGHLIGHT, HUES, JOURNEY_FADE, LIFT, type View, drawOrder, glassMaterial, glowShows, partLook } from './bodyLook';
+import { AFTER_PARTS, DRAW_ORDER, FADED, GLOW, HIGHLIGHT, HUES, JOURNEY_FADE, LIFT, type View, drawOrder, glassMaterial, glowMesh, glowShows, partLook } from './bodyLook';
 
 const groups = (
   JSON.parse(readFileSync(resolve(__dirname, '../../pipeline/anatomy_parts.json'), 'utf8')) as {
@@ -115,6 +115,28 @@ describe('body look', () => {
     // On the way out it is drawn until it is too faint to see, and not for ever after.
     expect(glowShows(0.01)).toBe(true);
     expect(glowShows(0.001)).toBe(false);
+  });
+
+  it('hangs the glow on the mesh it repeats, unseen until the part is lit, where a pointer never finds it', () => {
+    const { material, glow } = glassMaterial('liver', 'organ');
+    const liver = new Mesh(new BoxGeometry(1, 1, 1), material);
+    const worn = glowMesh(liver, glow!);
+    expect(worn.geometry).toBe(liver.geometry);
+    expect(worn.material).toBe(glow);
+    expect(worn.parent).toBe(liver);
+    expect(worn.visible).toBe(false);
+    // A pointer's ray goes through the part and out of the far side, where the glow shows its back. Only the part is found,
+    // lit or not: a glow that could be picked would hide whatever lies behind its rim.
+    const pointer = new Raycaster(new Vector3(0, 0, 5), new Vector3(0, 0, -1));
+    for (const lit of [false, true]) {
+      worn.visible = lit;
+      const found = pointer.intersectObject(liver, true);
+      expect(found.length).toBeGreaterThan(0);
+      expect(found.every((hit) => hit.object === liver)).toBe(true);
+    }
+    liver.geometry.dispose();
+    material.dispose();
+    glow!.dispose();
   });
 
   it('starts each part at rest, with its own highlight and fade', () => {

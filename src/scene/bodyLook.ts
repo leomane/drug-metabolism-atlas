@@ -23,7 +23,7 @@
  * It reads the same three uniforms, so it comes and goes with the light.
  */
 
-import { BackSide, MeshBasicNodeMaterial, MeshPhysicalNodeMaterial, type Node } from 'three/webgpu';
+import { BackSide, Mesh, MeshBasicNodeMaterial, MeshPhysicalNodeMaterial, type Node } from 'three/webgpu';
 import { color, float, mix, modelScale, normalLocal, normalView, positionLocal, positionViewDirection, uniform } from 'three/tsl';
 import { ACCENTS, type AccentName } from './accents';
 import type { PartKind } from './heroBody';
@@ -205,6 +205,21 @@ function glowMaterial(id: string, kind: Exclude<PartKind, 'shell'>, shown: Node<
   material.colorNode = shown;
   material.opacityNode = lit.mul(GLOW.strength).mul(band);
   return material;
+}
+
+/**
+ * A mesh to wear a part's glow: the geometry of one of the part's meshes
+ * again, hung on that mesh so that it goes where the mesh goes. It is not
+ * drawn until the part is lit (see glowShows), and a pointer never finds
+ * it: what is picked is the part itself, or whatever lies behind the glow's
+ * rim.
+ */
+export function glowMesh(of: Mesh, glow: MeshBasicNodeMaterial): Mesh {
+  const mesh = new Mesh(of.geometry, glow);
+  mesh.visible = false;
+  mesh.raycast = () => {};
+  of.add(mesh);
+  return mesh;
 }
 
 /** Whether a part's glow is worth drawing at this highlight: not at rest, when it would be drawn for nothing. */

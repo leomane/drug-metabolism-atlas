@@ -34,7 +34,7 @@ import { readFileSync } from 'node:fs';
 import { expect, type Locator, type Page } from '@playwright/test';
 import type { RouteStep } from '../src/journey/journey';
 import { MARKS } from '../src/scene/timing';
-import { MIN_TARGET_PX, PHONES, type Point, SIDEWAYS, type Tint, box, collectErrors, creditWords, differing, frameHold, openApp, pageFits, painted, test, touchScreen, twoFrames } from './helpers';
+import { MIN_TARGET_PX, PHONES, type Point, SIDEWAYS, TABLET, type Tint, box, collectErrors, creditWords, differing, frameHold, openApp, pageFits, painted, test, touchScreen, twoFrames } from './helpers';
 
 const { route: ROUTE, thesis: THESIS } = JSON.parse(readFileSync(new URL('../data/codeine.json', import.meta.url), 'utf8')) as {
   route: RouteStep[];
@@ -371,6 +371,23 @@ test('heads the journey with its point: on the first screen, and at every step w
   await rail(1).click();
   await onStep(current, 1);
   await expect(thesis).toBeVisible();
+
+  // A tablet upright has the height and the width, so the sentence stays there too.
+  await page.setViewportSize({ width: TABLET.width, height: TABLET.height });
+  await rail(ACTION.step).click();
+  await onStep(current, ACTION.step);
+  await expect(thesis).toBeVisible();
+  expect(await scrolls(), 'the longest step is read without scrolling on a tablet').toBe(false);
+  // A tall phone has the height and not the width. Its sheet is a few lines high however tall the screen is, so
+  // there the sentence is the first screen's, as on any phone.
+  await page.setViewportSize({ width: 430, height: 932 });
+  await expect(thesis).toBeHidden();
+  await rail(1).click();
+  await onStep(current, 1);
+  await expect(thesis).toBeVisible();
+  await rail(2).click();
+  await onStep(current, 2);
+  await expect(thesis).toBeHidden();
 
   expect(errors).toEqual([]);
 });
@@ -1102,12 +1119,20 @@ test('draws the body when its picture changes and not while it rests, and again 
     return page.screenshot({ clip: { x: canvas.x + canvas.width * 0.3, y: canvas.y, width: canvas.width * 0.4, height: canvas.height / 3 } });
   };
   const unlit = await head();
+  // The overlay also says how many draws the frame last drawn took. The glow round a lit part is a draw for each
+  // of the part's meshes, made only while the part is lit: the brain's light adds its glow to the frame, and the
+  // frame is rid of it when the light goes. A glow left on round every part would cost every frame, unseen.
+  const draws = async (): Promise<number> => Number(/(\d+) draw calls/.exec((await stats.textContent()) ?? '')?.[1]);
+  const drawsUnlit = await draws();
+  expect(drawsUnlit, 'the overlay says how many draws the frame took').toBeGreaterThan(0);
   await page.locator('.parts [data-part="brain"]').hover();
   await expect.poll(async () => differing(page, unlit, await head()), { ...SLOW, message: 'pixels of the head that change when the brain is lit' }).toBeGreaterThan(300);
   await drawnAndAtRest('with the brain lit');
+  expect(await draws(), 'the lit brain’s glow is drawn with it').toBeGreaterThan(drawsUnlit);
   await rail(FORK.step).hover();
   await expect.poll(async () => differing(page, unlit, await head()), { ...SLOW, message: 'pixels of the head that differ once the light is off again' }).toBe(0);
   await drawnAndAtRest('with the light off again');
+  expect(await draws(), 'and no longer drawn once its light has gone').toBe(drawsUnlit);
 
   // The page comes back into view, as the browser tells it when a tab is shown again. Nothing has changed, and it
   // is drawn once all the same: see the note where GlassScene listens for it.
