@@ -49,6 +49,11 @@ export function validateJourney(journey: Journey, partIds: readonly string[]): s
   }
   checkFields(journey, '', sources, problems);
 
+  // The journey's point heads its panel from the first screen, so it needs its words and what they lean on.
+  if (!journey.thesis?.headline || !Array.isArray(journey.thesis.src) || journey.thesis.src.length === 0) {
+    problems.push('thesis: needs its sentence and a source for it');
+  }
+
   // The route: numbered in order, unique ids, a caption and a source on every step, only real body parts.
   const ids = new Set<string>();
   route.forEach((step, index) => {

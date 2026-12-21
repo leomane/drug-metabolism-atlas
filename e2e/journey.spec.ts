@@ -8,6 +8,10 @@
  *   from the end;
  * - every step can be reached by button, by the rail and from the keyboard,
  *   and says what data/codeine.json says, with its sources linked;
+ * - the journey's point, the one sentence the data file gives it, stands
+ *   over the first step's words on every screen, long enough to be read; in
+ *   a window with the height it stays there, and where it does not stay it
+ *   costs no later step a line and the model nothing;
  * - the fork is drawn to scale, with both molecules, and its controls stay
  *   in reach however long the figure is;
  * - under reduced motion nothing moves by itself;
@@ -30,26 +34,33 @@ import { readFileSync } from 'node:fs';
 import { expect, type Locator, type Page } from '@playwright/test';
 import type { RouteStep } from '../src/journey/journey';
 import { MARKS } from '../src/scene/timing';
-import { MIN_TARGET_PX, PHONES, type Point, SIDEWAYS, box, collectErrors, creditWords, differing, frameHold, openApp, pageFits, test, touchScreen, twoFrames } from './helpers';
+import { MIN_TARGET_PX, PHONES, type Point, SIDEWAYS, type Tint, box, collectErrors, creditWords, differing, frameHold, openApp, pageFits, painted, test, touchScreen, twoFrames } from './helpers';
 
-const ROUTE = (
-  JSON.parse(readFileSync(new URL('../data/codeine.json', import.meta.url), 'utf8')) as { route: RouteStep[] }
-).route;
+const { route: ROUTE, thesis: THESIS } = JSON.parse(readFileSync(new URL('../data/codeine.json', import.meta.url), 'utf8')) as {
+  route: RouteStep[];
+  thesis: { headline: string; src: string[] };
+};
 const FORK = ROUTE.find((step) => step.fork)!;
 const LAST = ROUTE[ROUTE.length - 1];
 const ACTION = ROUTE.find((step) => step.role === 'site_of_action')!;
 
 /** The pace the journey promises a reader: 200 words a minute. */
 const WORDS_PER_SECOND = 200 / 60;
-/** How long a step's words take to read at that pace, in seconds. */
+/** How long a step's words take to read at that pace, in seconds. The journey's point stands over the first step, and is read in its time. */
 function readingSeconds(step: RouteStep): number {
-  const words = [step.title, step.caption, step.part_note, step.agent_note].filter(Boolean).join(' ').split(/\s+/).length;
+  const over = step === ROUTE[0] ? THESIS.headline : undefined;
+  const words = [over, step.title, step.caption, step.part_note, step.agent_note].filter(Boolean).join(' ').split(/\s+/).length;
   return words / WORDS_PER_SECOND;
 }
 /** --coral, --teal and --ink in src/index.css, as a browser reports them. */
 const CORAL = 'rgb(255, 122, 107)';
 const TEAL = 'rgb(45, 212, 191)';
 const INK = 'rgb(232, 236, 241)';
+/**
+ * What the first step lights: the warm near-white line the dose draws behind it, and the pale gold of the gullet
+ * it runs down. Brighter than any part the step is not about, which is drawn at a third of its strength.
+ */
+const FIRST_LIT: Tint = { hue: [25, 65], saturation: 0.08, value: 0.6 };
 /** Software rendering is slow: how long to wait for something the journey does by itself. */
 const SLOW = { timeout: 45_000 };
 /** The least time the dose takes over a step's stretch of path, in seconds (TRAVEL_SECONDS in src/journey/steps.ts is 3.2). */
@@ -102,6 +113,10 @@ function panel(page: Page) {
     title: page.locator('.journey h2'),
     caption: page.locator('.journey-caption'),
     body: page.locator('.journey-body'),
+    /** The journey's point, over the step's words. */
+    thesis: page.locator('.journey-thesis'),
+    /** The step's own sources. The journey's point, over them, has a row of its own. */
+    sources: page.locator('.journey-body .journey-sources a'),
     controls,
     play: page.locator('.journey-play'),
     back: controls.getByRole('button', { name: 'Back' }),
@@ -192,7 +207,7 @@ test('plays by itself at a pace that can be read, stops at the fork, and plays a
 
 test('steps by button, rail and keyboard, and says what the data file says', async ({ page }) => {
   const errors = await openJourney(page);
-  const { current, rail, title, caption, controls, play, back, next, spoken } = panel(page);
+  const { current, rail, title, caption, sources, controls, play, back, next, spoken } = panel(page);
 
   // A step by hand stops the journey playing, and with no timer running its bar is full.
   await next.click();
@@ -238,9 +253,7 @@ test('steps by button, rail and keyboard, and says what the data file says', asy
     for (const note of [step.part_note, step.agent_note]) {
       if (note) await expect(page.locator('.journey-note', { hasText: note })).toHaveCount(1);
     }
-    const links = await page
-      .locator('.journey-sources a')
-      .evaluateAll((anchors) => anchors.map((a) => ({ text: a.textContent ?? '', href: a.getAttribute('href') ?? '' })));
+    const links = await sources.evaluateAll((anchors) => anchors.map((a) => ({ text: a.textContent ?? '', href: a.getAttribute('href') ?? '' })));
     expect(links.length, `step ${step.step} cites something`).toBeGreaterThan(0);
     for (const link of links) {
       expect(link.href, `step ${step.step}`).toMatch(/^https:\/\//);
@@ -272,6 +285,92 @@ test('steps by button, rail and keyboard, and says what the data file says', asy
   await expect(page.locator('.parts-toggle')).toBeHidden();
   const [list, hint] = [await box(page.locator('.parts')), await box(page.locator('.stage-hint'))];
   expect(list.y + list.height, 'the organ list ends above the hint').toBeLessThanOrEqual(hint.y);
+
+  expect(errors).toEqual([]);
+});
+
+test('heads the journey with its point: on the first screen, and at every step where the window has the height', async ({ page }) => {
+  // Without motion nothing plays, so the first screen stays up while it is read here.
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const errors = await openJourney(page);
+  const { current, rail, body, thesis, sources, controls } = panel(page);
+  const bars = page.locator('.journey-rail');
+  const scrolls = () => body.evaluate((element) => element.scrollHeight > element.clientHeight);
+  const top = async (part: Locator) => Math.round((await box(part)).y);
+
+  // The first screen, in the window the other checks use: 720 px high, too short for the sentence and the longest step together.
+  await onStep(current, 1);
+  await expect(thesis).toBeVisible();
+  await expect(thesis.locator('p').first()).toHaveText(THESIS.headline);
+  // It is set in the title's face, larger than a caption, so that it is not read as the first step's own words.
+  const [sentence, words] = [thesis.locator('p').first(), page.locator('.journey-caption')];
+  await expect(sentence).toHaveCSS('font-family', /Space Grotesk/);
+  await expect(words).toHaveCSS('font-family', /Space Mono/);
+  const size = (part: Locator) => part.evaluate((element) => parseFloat(getComputedStyle(element).fontSize));
+  expect(await size(sentence)).toBeGreaterThan(await size(words));
+  // What it leans on is linked under it by name, each in a tab of its own, and the step keeps its own row of sources.
+  const cited = await thesis
+    .locator('a')
+    .evaluateAll((anchors) => anchors.map((a) => ({ text: (a.textContent ?? '').trim(), href: a.getAttribute('href') ?? '', inTab: (a as HTMLAnchorElement).target === '_blank' })));
+  expect(cited).toHaveLength(THESIS.src.length);
+  for (const link of cited) {
+    expect(link.href).toMatch(/^https:\/\//);
+    expect(link.text).not.toBe('');
+    expect(link.inTab).toBe(true);
+  }
+  expect(new Set(cited.map((link) => link.text)).size).toBe(cited.length);
+  for (const link of await thesis.locator('a').all()) await expect(link).toBeInViewport({ ratio: 1 });
+  expect(await sources.count(), 'the first step cites its own sources').toBeGreaterThan(0);
+  // It stands under the rail and over the step's words, and the first step is read whole under it.
+  const first = { rail: await box(bars), thesis: await box(thesis), words: await box(body), controls: await top(controls) };
+  expect(first.thesis.y).toBeGreaterThanOrEqual(first.rail.y + first.rail.height);
+  expect(first.thesis.y + first.thesis.height).toBeLessThanOrEqual(first.words.y);
+  expect(await scrolls(), 'the first step is read without scrolling').toBe(false);
+
+  // The next step takes the sentence's lines: it is gone, the rail and the buttons are where they were, and the
+  // longest step has the room it had before there was a sentence.
+  await rail(2).click();
+  await onStep(current, 2);
+  await expect(thesis).toBeHidden();
+  expect(await top(bars), 'the rail has not moved').toBe(Math.round(first.rail.y));
+  expect(await top(controls), 'the buttons have not moved').toBe(first.controls);
+  await rail(ACTION.step).click();
+  await onStep(current, ACTION.step);
+  await expect(thesis).toBeHidden();
+  expect(await scrolls(), 'the longest step is read without scrolling').toBe(false);
+  // Back on the first screen it is there again.
+  await rail(1).click();
+  await onStep(current, 1);
+  await expect(thesis).toBeVisible();
+
+  // A window with the height, at the least height that counts: the sentence stays, in one place, and no step's
+  // words are pushed out of view by it. The fork's figure scrolls under it, as it scrolls anywhere.
+  await page.setViewportSize({ width: 1280, height: 800 });
+  const stays = new Set<string>();
+  const controlsAt = new Set<number>();
+  for (const step of ROUTE) {
+    await rail(step.step).click();
+    await onStep(current, step.step);
+    await expect(thesis, `step ${step.step}`).toBeVisible();
+    await expect(controls).toBeInViewport({ ratio: 1 });
+    if (step.fork) {
+      expect(await scrolls()).toBe(true);
+      await expect(page.locator('.fork-bar')).toBeInViewport();
+      continue;
+    }
+    expect(await scrolls(), `step ${step.step} is read without scrolling`).toBe(false);
+    const at = await box(thesis);
+    stays.add(`${Math.round(at.y)} ${Math.round(at.height)}`);
+    controlsAt.add(await top(controls));
+  }
+  expect([...stays], 'the sentence is in one place on every step').toHaveLength(1);
+  expect([...controlsAt], 'and so are the buttons').toHaveLength(1);
+  // One pixel shorter, and it is the first screen's again.
+  await page.setViewportSize({ width: 1280, height: 799 });
+  await expect(thesis).toBeHidden();
+  await rail(1).click();
+  await onStep(current, 1);
+  await expect(thesis).toBeVisible();
 
   expect(errors).toEqual([]);
 });
@@ -311,7 +410,7 @@ test('draws the fork to scale, with both molecules, and keeps the controls in re
   expect(await body.evaluate((element) => element.scrollHeight > element.clientHeight)).toBe(true);
   await body.evaluate((element) => element.scrollTo(0, element.scrollHeight));
   await expect(page.locator('.fork-variation')).toBeInViewport();
-  await expect(page.locator('.journey-sources a').last()).toBeInViewport();
+  await expect(page.locator('.journey-body .journey-sources a').last()).toBeInViewport();
   await expect(controls).toBeInViewport({ ratio: 1 });
   expect(await box(controls)).toEqual(before);
 
@@ -365,9 +464,15 @@ for (const phone of PHONES) {
 
     // Every step but the fork: the sheet starts where the model's own area ends, at one height,
     // so the organ a step lights is never behind its caption and the buttons never move.
+    // The first screen is the one exception, and a bounded one. The journey's point stands over the
+    // first step's words there, and the sheet rises over the foot of the model's area by as much as
+    // the two need, 3rem at most. The model's area keeps its size, so nothing in the picture moves
+    // when the next step takes the sentence's place.
     const controlsAt = new Set<number>();
     const sheetTops = new Set<number>();
+    const modelHeights = new Set<number>();
     for (const step of ROUTE.filter((entry) => !entry.fork)) {
+      const opening = step === ROUTE[0];
       await rail(step.step).click();
       await onStep(current, step.step);
       // One look at the page per step: each question asked of the browser costs a frame here.
@@ -384,18 +489,41 @@ for (const phone of PHONES) {
           canvasHeight: canvas.height,
           sheet: { top: sheet.top, left: sheet.left, right: sheet.right },
           controlsY: Math.round(rect('.journey-controls').top),
-          // How far the caption and the sources run past the foot of the words' own box.
-          cut: Math.max(rect('.journey-caption').bottom, rect('.journey-sources').bottom) - words.bottom,
+          // How far the caption and the step's sources run past the foot of the words' own box.
+          cut: Math.max(rect('.journey-caption').bottom, rect('.journey-body .journey-sources').bottom) - words.bottom,
           notes: Array.from(document.querySelectorAll<HTMLElement>('.journey-note'), (note) => note.offsetHeight),
           toggles: document.querySelectorAll('.journey-toggle').length,
+          // The journey's point: its words, where they are drawn (nowhere, when it is not shown), and the rail over it.
+          thesis: { words: document.querySelector('.journey-thesis p')!.textContent, top: rect('.journey-thesis').top, bottom: rect('.journey-thesis').bottom },
+          railBottom: rect('.journey-rail').bottom,
+          wordsTop: words.top,
+          rem: parseFloat(getComputedStyle(document.documentElement).fontSize),
         };
       });
-      expect(seen.canvasBottom, `step ${step.step}: the model's area ends above the sheet`).toBeLessThanOrEqual(seen.sheet.top + 1);
+      if (opening) {
+        expect(seen.thesis.words).toBe(THESIS.headline);
+        expect(seen.thesis.top, 'the sentence stands under the rail').toBeGreaterThanOrEqual(seen.railBottom);
+        expect(seen.thesis.bottom, 'and over the first step').toBeLessThanOrEqual(seen.wordsTop);
+        expect(seen.thesis.bottom - seen.thesis.top, 'in a few lines').toBeGreaterThan(30);
+        const rise = seen.canvasBottom - seen.sheet.top;
+        expect(rise, `the first screen's sheet rises ${rise} px over the foot of the model's area`).toBeGreaterThan(0);
+        expect(rise).toBeLessThanOrEqual(3 * seen.rem + 1);
+        // What the first step lights, and the line the dose has drawn by its end, are clear of the sheet all the same.
+        await expect(page.locator('.stage')).toHaveAttribute('data-dose', 'arrived', SLOW);
+        const lit = await painted(page, page.locator('.stage-canvas'), FIRST_LIT);
+        expect(lit.count, 'the dose has drawn its line down to the stomach').toBeGreaterThan(60);
+        const canvasTop = seen.canvasBottom - seen.canvasHeight;
+        expect(canvasTop + lit.bottom, `what is lit ends at ${Math.round(canvasTop + lit.bottom)}, above the sheet at ${Math.round(seen.sheet.top)}`).toBeLessThan(seen.sheet.top);
+      } else {
+        expect(seen.thesis.bottom - seen.thesis.top, `step ${step.step}: the sentence has given its lines back`).toBe(0);
+        expect(seen.canvasBottom, `step ${step.step}: the model's area ends above the sheet`).toBeLessThanOrEqual(seen.sheet.top + 1);
+        sheetTops.add(Math.round(seen.sheet.top));
+      }
       expect(seen.canvasHeight, `step ${step.step}: the model keeps its share of the screen`).toBeGreaterThanOrEqual(phone.height * phone.model);
+      modelHeights.add(Math.round(seen.canvasHeight));
       expect(seen.sheet.left).toBeGreaterThanOrEqual(0);
       expect(seen.sheet.right).toBeLessThanOrEqual(phone.width);
       controlsAt.add(seen.controlsY);
-      sheetTops.add(Math.round(seen.sheet.top));
       // However narrow the sheet, the count is not broken in two; the name beside it gives way.
       expect(seen.countLines, `step ${step.step}: its number is on one line`).toBe(1);
       // The caption and its sources are read without scrolling; the notes are there, and wait to be asked for.
@@ -404,8 +532,9 @@ for (const phone of PHONES) {
       expect(seen.notes, `step ${step.step}: its notes, not shown`).toEqual(Array(noted).fill(0));
       expect(seen.toggles).toBe(noted > 0 ? 1 : 0);
     }
-    expect([...controlsAt], 'Back and Next sit at one height on every step').toHaveLength(1);
-    expect([...sheetTops], 'the sheet is the same size on every step, long caption or short').toHaveLength(1);
+    expect([...controlsAt], 'Back and Next sit at one height on every step, the first screen included').toHaveLength(1);
+    expect([...sheetTops], 'the sheet is the same size on every step after the first screen, long caption or short').toHaveLength(1);
+    expect([...modelHeights], "the model's area is one size on every step, the first screen included").toHaveLength(1);
     await expect(controls).toBeInViewport({ ratio: 1 });
 
     expect(errors).toEqual([]);
@@ -415,7 +544,7 @@ for (const phone of PHONES) {
 test('on a phone, puts the notes and the figure one tap away, and gives the screen back', async ({ page }) => {
   await page.setViewportSize(IPHONE);
   const errors = await openJourney(page);
-  const { current, rail, body, controls, back, next } = panel(page);
+  const { current, rail, body, thesis, controls, back, next } = panel(page);
   const sheet = page.locator('.journey');
   const toggle = page.locator('.journey-toggle');
   const notes = page.locator('.journey-note');
@@ -427,14 +556,20 @@ test('on a phone, puts the notes and the figure one tap away, and gives the scre
   await expect(toggle).toHaveText('Notes');
   await expect(toggle).toHaveAttribute('aria-expanded', 'false');
   expect((await box(toggle)).height).toBeGreaterThanOrEqual(MIN_TARGET_PX);
+  // Closed, the sheet has no line to spare for the journey's point; opened, it has the stage's height, and the
+  // sentence heads it, over the step and its notes.
+  await expect(thesis).toBeHidden();
   await toggle.click();
   await expect(toggle).toHaveAttribute('aria-expanded', 'true');
   await expect(notes.first()).toBeInViewport();
+  await expect(thesis).toBeInViewport({ ratio: 1 });
+  expect((await box(thesis)).y + (await box(thesis)).height, 'the sentence is over the step').toBeLessThanOrEqual((await box(body)).y);
   const opened = await box(sheet);
   expect(opened.y).toBeLessThan(closed.y); // it grows upward,
   expect(Math.round(opened.y + opened.height)).toBe(Math.round(closed.y + closed.height)); // from where it stood
   await toggle.click();
   await expect(notes.first()).toBeHidden();
+  await expect(thesis).toBeHidden();
   await toggle.click();
   await next.click();
   await onStep(current, NOTED.step + 1);
@@ -452,7 +587,9 @@ test('on a phone, puts the notes and the figure one tap away, and gives the scre
   }, String(FORK.step));
   expect(waited, "the figure opened once, by itself").toHaveLength(1);
   expect(waited[0], `the figure waited ${waited[0].toFixed(1)} s for the dose`).toBeGreaterThanOrEqual(TRAVEL_AT_LEAST);
-  // Open, the bar has its key in view, the rest scrolls, and the buttons can be reached and hit.
+  // Open, the journey's point heads the figure that shows it. The bar has its key in view, the rest scrolls,
+  // and the buttons can be reached and hit.
+  await expect(thesis).toBeInViewport({ ratio: 1 });
   await expect(page.locator('.fork-bar')).toBeInViewport();
   expect(await body.evaluate((element) => element.scrollHeight > element.clientHeight)).toBe(true);
   await expect(controls).toBeInViewport({ ratio: 1 });
@@ -464,6 +601,7 @@ test('on a phone, puts the notes and the figure one tap away, and gives the scre
   // (about 250 teal pixels at this size, and none on a step that lights no organ of clearance).
   await toggle.click();
   await expect(page.locator('.fork-bar')).toBeHidden();
+  await expect(thesis).toBeHidden();
   await expect(toggle).toHaveText('Figure');
   // The fork's words are the longest of any step, so its closed sheet is a line taller than the others, and no more.
   // (That they are then read whole is held in descent.spec.ts, on three phones.)
@@ -607,9 +745,20 @@ for (const phone of SIDEWAYS) {
           notes: Array.from(document.querySelectorAll<HTMLElement>('.journey-note'), (note) => note.offsetHeight > 0),
           toggleHeight: document.querySelector<HTMLElement>('.journey-toggle')?.offsetHeight ?? 0,
           figure: document.querySelector('.fork-bar')?.getBoundingClientRect().toJSON() as DOMRect | undefined,
+          thesis: edges(rect('.journey-thesis')),
         };
       });
       const [left, top, right, bottom] = seen.sheet;
+      // The journey's point is on the first screen, inside the sheet, and gives its lines back to every step after.
+      const [pointLeft, pointTop, pointRight, pointBottom] = seen.thesis;
+      if (step === ROUTE[0]) {
+        expect(pointBottom - pointTop, 'the sentence, on the first screen').toBeGreaterThan(30);
+        expect(pointLeft).toBeGreaterThanOrEqual(left);
+        expect(pointRight).toBeLessThanOrEqual(right);
+        expect(pointTop).toBeGreaterThanOrEqual(top);
+      } else {
+        expect(pointBottom - pointTop, `step ${step.step}: the sentence is put away`).toBe(0);
+      }
       expect(seen.canvas.right, `step ${step.step}: the model's area ends where the sheet begins`).toBeLessThanOrEqual(left + 1);
       expect(seen.canvas.area, `step ${step.step}: the model keeps its share of the screen`).toBeGreaterThanOrEqual(phone.width * phone.height * 0.45);
       expect(top).toBeGreaterThanOrEqual(masthead.y + masthead.height);
@@ -637,7 +786,7 @@ for (const phone of SIDEWAYS) {
     await rail(FORK.step).click();
     await onStep(current, FORK.step);
     await body.evaluate((element) => element.scrollTo(0, element.scrollHeight));
-    await expect(page.locator('.journey-sources a').last()).toBeInViewport();
+    await expect(page.locator('.journey-body .journey-sources a').last()).toBeInViewport();
     await expect(controls).toBeInViewport({ ratio: 1 });
     expect(await pageFits(page)).toBe(true);
 

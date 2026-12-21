@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { CODEINE } from './codeine';
-import { shareRange, type Journey } from './journey';
+import { shareRange, thesisOf, type Journey } from './journey';
 import { validateJourney } from './validate';
 
 const repoRoot = resolve(__dirname, '../..');
@@ -44,6 +44,43 @@ describe('codeine journey data', () => {
     expect(morphine && shareRange(morphine.share_pct)).toEqual([5, 10]);
     const rest = CODEINE.fork.branches.find((branch) => branch.display === 'grey_unaccounted');
     expect(rest?.share_pct).toBeNull();
+  });
+
+  it('holds the journey’s point in the file: one sentence, as hedged as its sources, with what it leans on', () => {
+    // Both sources give the share as approximate, so the sentence does: "about", and the fork's own range.
+    expect(CODEINE.thesis.headline).toBe('Only about 5 to 10% of a codeine dose becomes morphine, and the pain relief depends on that thin branch.');
+    const [low, high] = shareRange(CODEINE.fork.branches.find((branch) => branch.display === 'highlight')!.share_pct)!;
+    expect(CODEINE.thesis.headline).toContain(`about ${low} to ${high}%`);
+    // As the panel shows it: the sentence, and each source under its short name.
+    expect(thesisOf(CODEINE)).toEqual({
+      headline: CODEINE.thesis.headline,
+      sources: [
+        { title: 'NCBI summary', url: CODEINE.sources.ncbi_codeine.url },
+        { title: 'FDA label', url: CODEINE.sources.fda_codeine_solution.url },
+      ],
+    });
+    // A source named twice is linked once, and one the file does not hold is no source.
+    const twice = copy();
+    twice.thesis.src = ['fda_codeine_solution', 'ncbi_codeine', 'fda_codeine_solution'];
+    expect(thesisOf(twice).sources.map((source) => source.title)).toEqual(['FDA label', 'NCBI summary']);
+    const unknown = copy();
+    unknown.thesis.src = ['no_such_source'];
+    expect(() => thesisOf(unknown)).toThrow('the thesis cites "no_such_source", which is not in the sources');
+    expect(validateJourney(unknown, partIds)).toEqual(['thesis.src: unknown source "no_such_source"']);
+
+    // It heads the panel, so a journey without the sentence, or without a source for it, is not fit to show.
+    const silent = copy();
+    silent.thesis.headline = '';
+    expect(validateJourney(silent, partIds)).toEqual(['thesis: needs its sentence and a source for it']);
+    const unsourced = copy();
+    unsourced.thesis.src = [];
+    expect(validateJourney(unsourced, partIds)).toEqual(['thesis.src: empty source list', 'thesis: needs its sentence and a source for it']);
+    const bare = copy();
+    delete (bare.thesis as Partial<Journey['thesis']>).src;
+    expect(validateJourney(bare, partIds)).toEqual(['thesis: needs its sentence and a source for it']);
+    const pointless = copy();
+    delete (pointless as Partial<Journey>).thesis;
+    expect(validateJourney(pointless, partIds)).toEqual(['thesis: needs its sentence and a source for it']);
   });
 
   it('flags a claim that rests on "basis"', () => {

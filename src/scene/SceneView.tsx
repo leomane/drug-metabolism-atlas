@@ -1,7 +1,7 @@
 import { type Component, createEffect, createMemo, createSignal, For, on, onCleanup, onMount, Show, untrack } from 'solid-js';
 import { Dynamic } from 'solid-js/web';
 import type { Backend, FrameStats, GlassScene, JourneyState, PartSummary } from './GlassScene';
-import type { Journey } from '../journey/journey';
+import { type Journey, thesisOf } from '../journey/journey';
 import type { JourneyPath } from '../journey/path';
 import { PACE_NOTE, journeySteps } from '../journey/steps';
 import type { WayDownProps } from '../waydown/WayDownView';
@@ -77,6 +77,14 @@ function statsLines(stats: FrameStats): string[] {
  * whatever a screen-reader user was doing. It speaks when the journey stops
  * (a pause, the fork, the end) and when a step is chosen by hand.
  *
+ * Over the step's words stands the journey's point, in the one sentence
+ * its file gives it, with what that sentence leans on: a reader has it
+ * before pressing Play. Where the panel has the height, it stays there at
+ * every step. In a short window and on a phone, where its lines would be
+ * taken from a step's own words or from the model, it is there on the first
+ * screen and, on a phone, whenever the sheet is opened. That too is the
+ * stylesheet's doing: it reads data-start and data-open.
+ *
  * On a phone the panel is a sheet of fixed height under the model, so the
  * organ a step lights is never behind its own caption. A step's notes, and
  * the fork's figure, are its extra matter: the sheet opens over the model
@@ -126,6 +134,8 @@ export default function SceneView(props: { journey: Journey; path: JourneyPath }
   /** The step where the dose splits. The way down to the enzyme leaves from it, and comes back to it. */
   const forkStep = steps.find((candidate) => candidate.fork)!;
   const way = wayDownOf(journeyShown);
+  /** The journey's point, in its one sentence: it heads the panel from the first screen. */
+  const thesis = thesisOf(journeyShown);
   let stage!: HTMLDivElement;
   let host!: HTMLDivElement;
   let listToggle!: HTMLButtonElement;
@@ -461,7 +471,12 @@ export default function SceneView(props: { journey: Journey; path: JourneyPath }
       </Show>
       <Show when={inside() ? undefined : step()}>
         {(current) => (
-          <aside class="journey" aria-label="The journey, step by step" data-open={open() ? '' : undefined}>
+          <aside
+            class="journey"
+            aria-label="The journey, step by step"
+            data-open={open() ? '' : undefined}
+            data-start={current().step === steps[0].step ? '' : undefined}
+          >
             <ol class="journey-rail" style={{ '--spent': spent() }}>
               <For each={steps}>
                 {(entry, index) => (
@@ -478,6 +493,10 @@ export default function SceneView(props: { journey: Journey; path: JourneyPath }
                 )}
               </For>
             </ol>
+            <div class="journey-thesis">
+              <p>{thesis.headline}</p>
+              <Sources of={thesis.sources} />
+            </div>
             <div class="journey-body">
               <p class="journey-count">
                 Step {current().step} of {steps.length}

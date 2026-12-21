@@ -76,8 +76,9 @@ export function accentsOf(journey: Journey): Record<string, AccentName> {
   return accents;
 }
 
-function readingSeconds(step: RouteStep): number {
-  const words = [step.title, step.caption, step.part_note, step.agent_note]
+/** How long a step's words take to read, with whatever else stands over them (`also`) and is read in the step's time. */
+function readingSeconds(step: RouteStep, also?: string): number {
+  const words = [also, step.title, step.caption, step.part_note, step.agent_note]
     .filter((text) => text !== undefined)
     .join(' ')
     .split(/\s+/).length;
@@ -86,7 +87,7 @@ function readingSeconds(step: RouteStep): number {
 
 /** The steps of a journey in travel order, each tied to its stretch of the path drawn for it. */
 export function journeySteps(journey: Journey, path: JourneyPath): JourneyStep[] {
-  return journey.route.map((step) => {
+  return journey.route.map((step, index) => {
     const travelled = path.paths.find((candidate) => legFor(candidate, step.step)?.id === step.id);
     const leg = travelled && legFor(travelled, step.step);
     if (!leg) throw new Error(`step ${step.step} (${step.id}) has no stretch of path`);
@@ -99,6 +100,9 @@ export function journeySteps(journey: Journey, path: JourneyPath): JourneyStep[]
       }
     }
     const holds = step.fork === true;
+    // The journey's point stands over the first step, and on a phone or in a short window it leaves
+    // the screen with that step. So the first step stays up long enough for both to be read.
+    const lead = index === 0 ? journey.thesis.headline : undefined;
     return {
       step: step.step,
       id: step.id,
@@ -115,7 +119,7 @@ export function journeySteps(journey: Journey, path: JourneyPath): JourneyStep[]
       first: leg.first,
       last: leg.last,
       holds,
-      seconds: holds ? TRAVEL_SECONDS : readingSeconds(step),
+      seconds: holds ? TRAVEL_SECONDS : readingSeconds(step, lead),
     };
   });
 }

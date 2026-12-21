@@ -25,7 +25,7 @@
     "structure": "See `molecules`: the structures come from ChEBI and are checked at build time."
   },
   "thesis": {
-    "headline": "Only 5 to 10% of a codeine dose becomes morphine, and the pain relief depends on that thin branch.",
+    "headline": "Only about 5 to 10% of a codeine dose becomes morphine, and the pain relief depends on that thin branch.",
     "src": [
       "ncbi_codeine",
       "fda_codeine_solution"
@@ -966,7 +966,7 @@
   ],
   "revised": "2026-12-12",
   "revised_by": "Claude Opus 5, Step 2 task 1 (route sourced and tied to the hero body)",
-  "reviewed_by": "Claude Fable 5.2, 2026-12-11 (route captions, fork wording, clearance terms; then a full review of Step 2 tasks 1 to 6 against the sources; then fork.applies_to, checked against NCBI NBK100662, which gives its shares as approximate figures with no group named); then enzyme_closeup on 2026-12-12, against PDB entry 3TBG's own file and its paper, before Step 3 shows any of it",
+  "reviewed_by": "Claude Fable 5.2, 2026-12-11 (route captions, fork wording, clearance terms; then a full review of Step 2 tasks 1 to 6 against the sources; then fork.applies_to, checked against NCBI NBK100662, which gives its shares as approximate figures with no group named); then enzyme_closeup on 2026-12-12, against PDB entry 3TBG's own file and its paper, before Step 3 shows any of it; then thesis.headline on 2026-12-21, before it heads the journey's panel: NCBI NBK100662 (\"Only approximately 5–10% of codeine is metabolized in this pathway\") and the FDA label (about 5 to 10%, as read on 2026-12-11) both give the share as approximate, so the sentence now says \"about\"; its second half is the NCBI summary's own (\"Its analgesic properties depend upon its conversion to morphine\")",
   "clearance_note": "Metabolism changes the molecule; excretion removes it from the body. Both are clearance.",
   "variation": {
     "gene": "CYP2D6",

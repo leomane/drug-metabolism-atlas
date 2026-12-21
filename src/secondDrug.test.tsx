@@ -224,7 +224,9 @@ describe('a second drug, shown through the same views', () => {
     // The stand-in has codeine's shape, so a view that kept "of 9", "step 5" or a title of its own would say the same
     // of both. This one has lost its first step, and calls its fork and its way down something else.
     const route = STAND_IN.route.slice(1).map((step, index) => ({ ...step, step: index + 1, ...(step.fork ? { title: 'The split' } : {}) }));
-    const other: Journey = { ...STAND_IN, route, way_down: { ...STAND_IN.way_down, title: 'The way in' } };
+    // Its point is another sentence, resting on one source where the stand-in's rests on two.
+    const thesis = { headline: 'Most of a dose goes another way.', src: STAND_IN.thesis.src.slice(1) };
+    const other: Journey = { ...STAND_IN, route, thesis, way_down: { ...STAND_IN.way_down, title: 'The way in' } };
     const paths = STAND_IN_PATH.paths.map((path) => ({
       ...path,
       legs: path.legs.filter((leg) => leg.step > 1).map((leg) => ({ ...leg, step: leg.step - 1 })),
@@ -238,6 +240,16 @@ describe('a second drug, shown through the same views', () => {
     const fork = route.find((step) => step.fork)!;
     expect(fork.step).toBe(CODEINE.route.find((step) => step.fork)!.step - 1);
     expect(seen.map(({ state }) => state).filter((state) => state.startsWith('step'))).toHaveLength(CODEINE.route.length - 1);
+
+    // The first screen is this journey's first step, under this journey's point and that point's one source.
+    const first = page('step 1');
+    expect(first.querySelector('.journey')?.hasAttribute('data-start')).toBe(true);
+    expect(first.querySelector('.journey-head h2')?.textContent).toBe(route[0].title);
+    expect(first.querySelector('.journey-thesis p')?.textContent).toBe('Most of a dose goes another way.');
+    expect([...first.querySelectorAll('.journey-thesis a')].map((link) => link.getAttribute('href'))).toEqual([
+      STAND_IN.sources[STAND_IN.thesis.src[1]].url,
+    ]);
+    expect(page('step 2').querySelector('.journey')?.hasAttribute('data-start')).toBe(false);
 
     const atFork = page(`step ${fork.step}`);
     expect(atFork.querySelectorAll('.journey-rail button')).toHaveLength(route.length);
