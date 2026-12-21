@@ -922,6 +922,8 @@ interface Colours {
   coralAtHead: number;
   /** Teal to blue pixels anywhere: an organ wearing the clearance accent. */
   cool: number;
+  /** Teal pixels too dim to be an organ's own glass, and too many to be its edge: the soft glow round a lit one. */
+  glow: number;
   /** Warm white pixels: the lit line and the dose. */
   line: number;
 }
@@ -942,7 +944,7 @@ async function colours(page: Page): Promise<Colours> {
     const context = new OffscreenCanvas(bitmap.width, bitmap.height).getContext('2d', { willReadFrequently: true })!;
     context.drawImage(bitmap, 0, 0);
     const { data, width, height } = context.getImageData(0, 0, bitmap.width, bitmap.height);
-    const count = { coralAtHead: 0, cool: 0, line: 0 };
+    const count = { coralAtHead: 0, cool: 0, glow: 0, line: 0 };
     for (let y = 0; y < height; y += 1) {
       for (let x = 0; x < width; x += 1) {
         const at = 4 * (y * width + x);
@@ -960,6 +962,7 @@ async function colours(page: Page): Promise<Colours> {
         }
         if (value > 0.55 && saturation > 0.35 && (hue < 20 || hue > 340) && y < height / 3) count.coralAtHead += 1;
         if (value > 0.35 && saturation > 0.3 && hue >= 150 && hue < 240) count.cool += 1;
+        if (value >= 0.1 && value < 0.2 && saturation > 0.3 && hue >= 150 && hue < 200) count.glow += 1;
         if (r > 235 && g > 215 && b > 170 && b < 240 && r - b > 20) count.line += 1;
       }
     }
@@ -989,13 +992,17 @@ test('lights the organ each step is about, and grows the line as the dose travel
   expect(first.coralAtHead).toBeLessThan(20);
   expect(first.cool).toBeLessThan(20);
 
-  // The fork: the liver wears teal, the colour of clearance.
+  // The fork: the liver wears teal, the colour of clearance, and a soft glow of it stands round the organ.
+  // (About 370 dim teal pixels at this size. Without the glow there is one: the liver's own edge is bright.)
   const fork = await at(FORK.step, 'cool', 150);
   expect(fork.coralAtHead).toBeLessThan(20);
+  expect(first.glow, 'no organ wears teal at the stomach, so nothing glows teal').toBeLessThan(20);
+  expect(fork.glow, 'the lit liver has a soft glow round it').toBeGreaterThan(150);
 
-  // Site of action: the brain wears coral, and nothing wears teal.
+  // Site of action: the brain wears coral, and nothing wears teal. The liver's glow has gone with its light.
   const action = await at(ACTION.step, 'coralAtHead', 400);
   expect(action.cool).toBeLessThan(20);
+  expect(action.glow, "the liver's glow went out with the liver").toBeLessThan(20);
 
   // Excretion: the kidneys wear teal, the brain has let go of its coral, and the whole route is lit.
   const last = await at(LAST.step, 'cool', 80);

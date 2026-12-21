@@ -1,9 +1,9 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { Color, SRGBColorSpace } from 'three/webgpu';
+import { BackSide, Color, NormalBlending, SRGBColorSpace } from 'three/webgpu';
 import { describe, expect, it } from 'vitest';
 import { ACCENTS } from './accents';
-import { AFTER_PARTS, DRAW_ORDER, FADED, HIGHLIGHT, HUES, JOURNEY_FADE, type View, drawOrder, glassMaterial, partLook } from './bodyLook';
+import { AFTER_PARTS, DRAW_ORDER, FADED, GLOW, HIGHLIGHT, HUES, JOURNEY_FADE, LIFT, type View, drawOrder, glassMaterial, glowShows, partLook } from './bodyLook';
 
 const groups = (
   JSON.parse(readFileSync(resolve(__dirname, '../../pipeline/anatomy_parts.json'), 'utf8')) as {
@@ -73,6 +73,48 @@ describe('body look', () => {
     expect(material.depthWrite).toBe(false);
     expect(material.opacityNode).not.toBeNull();
     material.dispose();
+  });
+
+  it('gives every organ and vessel a glow to wear while it is lit, and the skeleton and the skin none', () => {
+    for (const { id, kind } of groups) {
+      const { material, glow } = glassMaterial(id, kind);
+      if (kind === 'shell') {
+        expect(glow, id).toBeNull();
+      } else {
+        // The part's shape again, a little larger and seen from behind. Like the glass it is see-through and writes no depth.
+        expect(glow!.name, id).toBe(`${id} glow`);
+        expect(glow!.side, id).toBe(BackSide);
+        expect(glow!.transparent, id).toBe(true);
+        expect(glow!.depthWrite, id).toBe(false);
+        expect(glow!.positionNode, id).not.toBeNull();
+        expect(glow!.opacityNode, id).not.toBeNull();
+        // Laid on like paint, not added like light: layers of it over a folded organ settle on its colour and go no brighter.
+        expect(glow!.blending, id).toBe(NormalBlending);
+        glow!.dispose();
+      }
+      material.dispose();
+    }
+  });
+
+  it('keeps the glow soft: a centimetre or so round an organ, less round a vessel, and faint', () => {
+    // The kidney is about 5 cm across and the portal vein about 1: the glow is a fringe on either, not a second organ.
+    expect(GLOW.reach.organ).toBeGreaterThan(0.005);
+    expect(GLOW.reach.organ).toBeLessThanOrEqual(0.015);
+    expect(GLOW.reach.vessel).toBeLessThan(GLOW.reach.organ / 2);
+    expect(GLOW.strength).toBeGreaterThan(0);
+    expect(GLOW.strength).toBeLessThan(0.1);
+    // The lit glass itself stays glass: mostly see-through where it faces the camera.
+    expect(LIFT.face).toBeLessThanOrEqual(0.3);
+    expect(LIFT.fill).toBeLessThanOrEqual(0.5);
+  });
+
+  it('draws the glow only while the part has light for it to show', () => {
+    expect(glowShows(HIGHLIGHT.none)).toBe(false);
+    expect(glowShows(HIGHLIGHT.hover)).toBe(true);
+    expect(glowShows(HIGHLIGHT.step)).toBe(true);
+    // On the way out it is drawn until it is too faint to see, and not for ever after.
+    expect(glowShows(0.01)).toBe(true);
+    expect(glowShows(0.001)).toBe(false);
   });
 
   it('starts each part at rest, with its own highlight and fade', () => {
