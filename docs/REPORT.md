@@ -1,3 +1,237 @@
+# After the retro
+
+Drug Metabolism Atlas, between the retro after Step 3 and Step 4. Branch
+`claude/project-thread-moqpn3`, 20 and 21 December 2026.
+
+Step 3 and the changes before Step 4 were merged into `main` on 20 December,
+on Tony's word (pull request 3, `efee511`). He then answered the retro's
+five decisions, one at a time. The answers are recorded in the retro's tab
+of the plan document
+(<https://claude.ai/artifact/TYTXweXVXeN8hkYXEuxAo5#6d26661d-dabc>). Two of
+them call for a change to the page, and this is the report of those two.
+
+| Decision | His answer | What follows |
+| --- | --- | --- |
+| A date and three people for Gate A | No formal showing | Nothing to build. Step 4 waits on his word and on nothing else |
+| The journey's one sentence on screen | "From the start, heading the journey" | Built, below |
+| Two thioridazine molecules in the close-up, or one | "Keep both, as built" | Nothing |
+| The reading pace | "Keep the pace as it is" | Nothing. (The first step is longer by the sentence's own words: below) |
+| The lit organ | "A little stronger still" | Built, below, for his eyes to decide on a preview |
+| The scene file's licence | "Keep CC BY 4.0" | Nothing. The line in Step 3's report that left it open is corrected |
+| Stops between tasks | "Run on through Step 4 only" | Through Step 4, a task with nothing to look at or choose runs into the next. Every preview, choice, deploy and merge still stops |
+
+Nothing here is deployed. The preview of these two changes waits for his
+"Deploy".
+
+## The journey's point heads its panel
+
+- **What was asked.** The data file has had a one-sentence point since
+  Step 2 (`thesis.headline`), and no screen showed it. Tony chose to put
+  it at the head of the journey, from the first screen, so that a visitor
+  reads the point before pressing Play.
+- **The sentence was checked again before it went on screen, and one word
+  was added.** It read "Only 5 to 10% of a codeine dose becomes morphine".
+  Both of its sources give that share as approximate: the NCBI summary
+  (NBK100662, read again on 21 December) says "Only approximately 5–10% of
+  codeine is metabolized in this pathway", and the FDA label says about 5
+  to 10% (as read on 11 December). So the sentence now says "Only about 5
+  to 10%". Its second half, that the pain relief depends on that branch,
+  is the NCBI summary's own claim ("Its analgesic properties depend upon
+  its conversion to morphine"). The file's `reviewed_by` line records this.
+- **Where it shows.** Under the row of step marks and over the step's own
+  words, in the title's typeface so that it is not read as a caption, with
+  its two sources under it.
+  - In a window 800 px tall or more, and wider than 720 px, it stays there
+    at every step.
+  - In a shorter window, and on a phone held sideways, it is on the first
+    screen only, and gives its lines back to the steps after that.
+  - On a phone held upright it is on the first screen, and at the head of
+    any opened sheet (the fork's figure, a step's notes).
+- **Why not at every step everywhere.** It was built that way first and
+  measured. Pinned, it takes 98 px of the panel. At 1280 by 720 the eighth
+  step's words then no longer fit and the panel scrolls, at 1366 by 650
+  four steps scroll, and a phone's sheet is left 45 px for a step's words.
+  The first step has the fewest words of any, so the first screen has the
+  room. Tony can ask for it at every step: the cost is those lines.
+- **The phone's first screen.** The sheet is as much taller as the sentence
+  needs, up to 3 rem, and rises over the foot of the model's area, where
+  the picture is already fading out. The model's area keeps its size, so
+  nothing in the picture moves when the second step takes the sentence's
+  place. The organ list stays clear of the taller sheet.
+- **The first step stays up six seconds longer.** The journey plays by
+  itself from the moment the body is in, so the first screen used to last
+  5.5 seconds. The sentence's twenty words are now counted into the first
+  step's time at the same 200 words a minute as everything else: 11.5
+  seconds. The whole journey plays in 103.9 seconds where it took 97.9, and
+  the fork is reached 42.0 seconds after the start where it was 36.0. The
+  pace itself is unchanged, as Tony chose.
+- **A journey must now have its sentence.** `validateJourney` refuses a
+  file whose thesis has no words or no source, so the build does too. The
+  view is handed the sentence like everything else it shows
+  (`thesisOf(journey)`); the made-up second drug of the tests has its own.
+
+Room for a step's words, in px, measured in the Chrome that GitHub's
+runners use (the first number is what the longest step needs, the second
+what the panel has):
+
+| Window | First screen | The other steps |
+| --- | --- | --- |
+| 1280 by 720 | 116 of 228 | as before the change (330 to give) |
+| 1280 by 800, sentence at every step | fits | longest 246 of 302 |
+| 1440 by 900, sentence at every step | fits | 336 to give |
+| 768 by 1024, sentence at every step | fits | all fit |
+| 390 by 844, 390 by 664, 360 by 640, 430 by 932 | 99 of 105 | as before (143 to give) |
+| 320 by 568 | 99 of 105 | as before (159 to give) |
+| 844 by 390, a phone on its side | 99 of 179 | as before |
+| 568 by 320, the smallest phone on its side | 116 of 92: it scrolls | as before (four steps already scroll there) |
+
+## The lit organ, one notch stronger
+
+- **What was asked.** On 12 December Tony asked for the lit organ to be a
+  little more obvious without spoiling the look, and it was made so. At the
+  retro he chose "a little stronger still": one more notch, shown to him
+  before and after, and his eyes decide.
+- **What changed.** Two things, both small.
+  - The lit glass is a little fuller: its face 0.25 where it was 0.2, its
+    even fill 0.45 where it was 0.35 (`LIFT` in `src/scene/bodyLook.ts`).
+  - A soft glow stands round the lit organ or vessel. It is the part's own
+    shape again, pushed out along its surface by 12 mm (4 mm for a vessel)
+    and drawn from behind in the colour the part is showing. It is clear
+    at the outline and where it faces the camera and strongest between, so
+    what is seen is a soft band that begins at the organ's edge and fades
+    away from it.
+- **What was tried and put aside.** Seven variants were drawn side by side
+  at four steps. A glow added like light, at a strength that showed round
+  the liver, bleached the small intestine's coils and the brain's folds,
+  because a folded organ lays many layers of it over one another. The glow
+  kept is laid on like paint, so the layers settle on the organ's colour
+  and go no brighter. Its strength is 0.0375 at most.
+- **It comes and goes with the light.** The glow reads the part's own
+  highlight, fade and accent, so it eases in and out with them, wears teal
+  on the liver at the fork and coral on the brain, and needs no new entry
+  in the list the picture is drawn from. A glow is drawn only while its
+  part is lit. A hovered organ gets it at about half strength. The skin
+  and the skeleton have none. A pointer picks the organ and never its glow.
+- **WebGPU and WebGL 2 draw it alike.** The cloud machine has no graphics
+  card, so the page was run once on WebGPU drawn in software (a trial
+  build that let a software adapter through; the product still refuses
+  one). The glow came out the same as on WebGL 2, with no errors.
+- **The pictures.** Before and after at steps 3, 5, 8 and 9, whole body and
+  close, are in the project's files
+  (`atlas/retro/lit-organ-before-after.png` and
+  `lit-organ-before-after-close.png`). Whether the notch is right is
+  Tony's to say on a preview.
+
+## Checks
+
+- **Unit tests: 310, where there were 303.** New: the sentence as the file
+  has it and its two sources; the rule that a journey has its sentence and
+  a source; the first step's time, and only the first step's; the panel
+  showing the sentence over the step's words and marking its first screen;
+  the second drug showing its own sentence; every organ and vessel having a
+  glow material and the shells none; the bounds of the glow and the lift;
+  a glow's mesh being unseen until its part is lit and never found by a
+  pointer.
+- **Browser checks: 46, where there were 45**, all passing in the Chrome
+  GitHub's runners use, in 7.5 minutes here where the suite took 5.8.
+  - New: "heads the journey with its point". At 1280 by 720 the sentence
+    is on the first screen and gone at the second step and at the longest;
+    the row of marks and the buttons do not move. At 1280 by 800 it is
+    there at every step, and no step but the fork scrolls. At 1280 by 799
+    it is first-screen again. A tablet upright keeps it at every step, and
+    a tall phone (430 by 932) has it on the first screen only.
+  - The phone checks hold the first screen to its allowance: the sheet
+    rises by no more than 3 rem, the model's area has one size at every
+    step, and the lit oesophagus is in the picture above the sheet. An
+    opened sheet shows the sentence and a closed one after the first step
+    does not. A phone on its side shows it on the first step only.
+  - "lights the organ each step is about" now also counts dim teal: about
+    370 such pixels round the lit liver at the fork, where there was one
+    before the glow, and none at the stomach or at the brain.
+  - "draws the body when its picture changes" now also reads how many
+    draws a frame took: lighting the brain adds its glow's draw, and the
+    frame is rid of it when the light goes.
+  - Where the extra time goes: the first step is six seconds longer in two
+    checks, the phone checks read one more picture each, the new check
+    takes five seconds, and the liver's close view is three to nine
+    seconds slower in each check that goes there, because the glow is more
+    to draw in software.
+- **Deliberate faults: 63, of which 59 were caught.** Each was put in
+  alone, run against the checks that should notice, and taken out again.
+  - *Unit tests, 37 faults, 35 caught.* The view writing the sentence
+    itself (the old one, or codeine's word for word), not showing it,
+    showing no source or one of the two, and marking no step, every step or
+    the second step as the first screen. The first step given no time for
+    the sentence, every step given it, its words not counted. Each part of
+    the rule dropped. The file's sentence losing its "about", citing a
+    source the file does not have, citing nothing. A glow for the skin and
+    the skeleton, a glow for no part, a glow added like light, writing
+    depth, drawn from the front, not see-through, not pushed out, with no
+    opacity set, eight times as strong, with no strength, three centimetres
+    off an organ, as wide round a vessel as round an organ, drawn for every
+    part at rest, not drawn for a hovered part, found by a pointer, drawn
+    from the start. A lit organ twice as full.
+  - Not caught, as expected: the lift put back as it was (the range it is
+    held to takes in the old values, since the notch is for the eye), and
+    a glow that does not dim with a part the view is not about (no test
+    lights and dims a part at once).
+  - *Browser checks, 26 faults, each in a build of its own, 24 caught.* A
+    short window keeping the sentence at every step, a window needing 900
+    px to keep it, a tall phone keeping it, an opened phone sheet not
+    showing it. The phone's first screen not rising for it, rising without
+    a cap under a sentence set large, the same with the cap kept, and
+    taking its room from the model instead. The organ list not making way
+    for the taller first screen. The sentence above the row of marks, or
+    among the step's words, or in a caption's face and size. No step or
+    every step marked as the first screen. The first step given no time
+    for it. A glow never drawn, in the part's own hue whatever it is
+    showing, a tenth as strong, not pushed out, worn by every part at full
+    strength, left lit on a part whose light has gone, drawn unseen for
+    every part, never put away after a hover. The overlay's count of draws
+    reading nought.
+  - Not caught: the lift put back as it was, as above, and a glow that a
+    pointer can pick, which no browser check points at and a unit test now
+    holds.
+- **What the faults found.** Three gaps, all closed.
+  - No check ran a phone 800 px tall or more, so the half of the rule that
+    knows a phone by its width was not held by anything. The new check now
+    runs a tablet and a tall phone.
+  - A glow left on round every part, lit or not, passed every check: only
+    teal was counted, and an unlit organ's glow is not teal. The check that
+    watches what is drawn now counts the draws a frame takes, with a light
+    on and off.
+  - That count could not be read, and this was a fault of 19 December. The
+    `?stats` overlay took the renderer's own counts, which start again with
+    every frame whether or not the body is drawn in it. Since the body is
+    drawn only when its picture changes, the overlay has said "0 draw calls
+    0k triangles" whenever the body rests. It now keeps the counts of the
+    frame last drawn: 38 draws and 574k triangles at the first step, 39 and
+    648k with the brain lit. The difference is the brain's glow: its 74k
+    triangles drawn a second time.
+
+## Limits
+
+- **Whether the notch is right is not something a check can say.** The
+  checks hold that the glow is there, in the right colour, and gone when
+  the light goes. The lift's two numbers are held to a range only.
+- **The glow draws the lit part a second time.** That is 74k triangles
+  more for the brain, on a body of 574k. In software drawing it costs three
+  to nine seconds in a check at the liver's close view. On a real graphics
+  card it has not been measured: `npm run frames` at the deploy says
+  whether the way down is as smooth as it was.
+- **The smallest phone on its side (568 by 320) scrolls on the first
+  screen.** Four later steps already scroll there.
+- **The first screen's taller sheet covers 3 rem of the model's foot.**
+  Codeine's first step lights the oesophagus, well above it, and the check
+  holds that. Another drug whose first step lit something low in the body
+  would need a look.
+- **The sentence stays at every step only in a window 800 px tall or
+  more.** Most laptops' browser windows are shorter than that, so most
+  visitors on a laptop see it on the first screen only, for 11.5 seconds
+  unless they pause.
+- **Still open, as before:** a look on a real phone, and the 133 ms gap the
+  first time the way down is taken.
+
 # Before Step 4
 
 Drug Metabolism Atlas, between Step 3 and Step 4. Branch
@@ -735,7 +969,8 @@ Emulated, not on a phone.
   built.** It would save most of the download, and would mean writing what
   Mol\* already does well: finding helices and sheets, and drawing ribbons.
 - **The scene file is CC BY 4.0**, like the drawings beside it, since it is
-  the atlas's own work. The atoms stay CC0. Say if it should be otherwise.
+  the atlas's own work. The atoms stay CC0. Tony confirmed CC BY 4.0 on 20
+  December 2026, at the retro.
 - **`firebase.json` now serves `.cif` as text and `.mvsj` as JSON**, so that
   Hosting compresses them. This takes effect at the next deploy.
 
@@ -2419,8 +2654,9 @@ measured width (11.4rem), which a longer title would have to change.
   arrived (`data-dose` on the stage) before it reads the picture, and
   reports how many frames were drawn if it never does, so a second failure
   would say whether the page stopped drawing or the journey stopped moving.
-- **Two things are still Tony's call:** the reading pace, and that the
-  thesis sentence in the data file appears nowhere on screen.
+- **Two things were Tony's call, and he made both on 20 December 2026:**
+  the reading pace stays as it is, and the thesis sentence now heads the
+  journey's panel. See "After the retro" at the top of this report.
 - **The sex-differences block is not shown.** Liu 2021 was read in full.
   Park 2021, Trenaman 2021 and Niesters 2010 were read as abstracts and
   must be read in full first.
