@@ -49,7 +49,7 @@ import {
   WebGPURenderer,
 } from 'three/webgpu';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { type Glass, HUES, drawOrder, glassMaterial, glowMesh, glowShows, partLook } from './bodyLook';
+import { type Glass, HUES, drawOrder, glassMaterial, partLook } from './bodyLook';
 import type { Journey } from '../journey/journey';
 import type { JourneyPath } from '../journey/path';
 import { JourneyPlayer, type JourneyState } from '../journey/player';
@@ -177,8 +177,6 @@ interface Part {
   glass: Glass;
   /** True while the part is drawn in front of the parts the view is not about: see partLook(). */
   front: boolean;
-  /** The part's shape again, for the glow round it while it is lit: one for each of its meshes, none for a shell. */
-  glows: Mesh[];
   /** World-space bounds, after the body is centred. */
   bounds: Box3;
 }
@@ -552,21 +550,17 @@ export class GlassScene {
     const accents = accentsOf(this.options.journey);
     for (const { id, label, kind, object } of body.parts) {
       const glass = glassMaterial(id, kind, accents[id]);
-      const part: Part = { id, label, kind, object, glass, front: false, glows: [], bounds: new Box3() };
+      const part: Part = { id, label, kind, object, glass, front: false, bounds: new Box3() };
+      const order = drawOrder(id);
       part.bounds.setFromObject(object);
-      const meshes: Mesh[] = [];
       object.traverse((child) => {
         if (child instanceof Mesh) {
           (child.material as Material).dispose(); // GLTFLoader's default material
           child.material = glass.material;
+          child.renderOrder = order;
           this.partOfMesh.set(child, part);
-          meshes.push(child);
         }
       });
-      if (glass.glow) {
-        for (const mesh of meshes) part.glows.push(glowMesh(mesh, glass.glow));
-      }
-      drawInOrder(part);
       this.parts.set(id, part);
       if (kind !== 'shell') this.pickable.push(object);
       if (kind === 'organ') this.torso.union(part.bounds);
@@ -815,7 +809,8 @@ export class GlassScene {
       const { glass } = part;
       if (front !== part.front) {
         part.front = front;
-        drawInOrder(part);
+        const order = drawOrder(part.id, front);
+        part.object.traverse((child) => (child.renderOrder = order));
       }
       if (this.reducedMotion) {
         glass.highlight.value = highlight;
@@ -826,9 +821,6 @@ export class GlassScene {
         glass.fade.value = approach(glass.fade.value, fade, dt, LOOK_SECONDS);
         glass.mark.value = approach(glass.mark.value, mark, dt, LOOK_SECONDS);
       }
-      // The glow is drawn only while there is light for it to show. (It follows the highlight, which pictureState() lists.)
-      const lit = glowShows(glass.highlight.value);
-      for (const glow of part.glows) glow.visible = lit;
     }
   }
 
@@ -904,18 +896,6 @@ function movedFrom(start: { x: number; y: number }, event: PointerEvent): number
 function cssHex(hex: number | undefined): string {
   if (hex === undefined) throw new Error('part has no hue');
   return `#${hex.toString(16).padStart(6, '0')}`;
-}
-
-/**
- * Give a part's meshes their place in the fixed draw order, in front or not.
- * The glow round it is drawn straight after the part itself, before any
- * other part: left to the renderer, two meshes at one place would be sorted
- * by which was made first.
- */
-function drawInOrder(part: Part): void {
-  const order = drawOrder(part.id, part.front);
-  part.object.traverse((child) => (child.renderOrder = order));
-  for (const glow of part.glows) glow.renderOrder = order + 0.5;
 }
 
 /** Move `root` so the centre of `bounds` sits at the origin. */

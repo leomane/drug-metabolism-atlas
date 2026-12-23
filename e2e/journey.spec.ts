@@ -939,8 +939,6 @@ interface Colours {
   coralAtHead: number;
   /** Teal to blue pixels anywhere: an organ wearing the clearance accent. */
   cool: number;
-  /** Teal pixels too dim to be an organ's own glass, and too many to be its edge: the soft glow round a lit one. */
-  glow: number;
   /** Warm white pixels: the lit line and the dose. */
   line: number;
 }
@@ -961,7 +959,7 @@ async function colours(page: Page): Promise<Colours> {
     const context = new OffscreenCanvas(bitmap.width, bitmap.height).getContext('2d', { willReadFrequently: true })!;
     context.drawImage(bitmap, 0, 0);
     const { data, width, height } = context.getImageData(0, 0, bitmap.width, bitmap.height);
-    const count = { coralAtHead: 0, cool: 0, glow: 0, line: 0 };
+    const count = { coralAtHead: 0, cool: 0, line: 0 };
     for (let y = 0; y < height; y += 1) {
       for (let x = 0; x < width; x += 1) {
         const at = 4 * (y * width + x);
@@ -979,7 +977,6 @@ async function colours(page: Page): Promise<Colours> {
         }
         if (value > 0.55 && saturation > 0.35 && (hue < 20 || hue > 340) && y < height / 3) count.coralAtHead += 1;
         if (value > 0.35 && saturation > 0.3 && hue >= 150 && hue < 240) count.cool += 1;
-        if (value >= 0.1 && value < 0.2 && saturation > 0.3 && hue >= 150 && hue < 200) count.glow += 1;
         if (r > 235 && g > 215 && b > 170 && b < 240 && r - b > 20) count.line += 1;
       }
     }
@@ -1009,17 +1006,13 @@ test('lights the organ each step is about, and grows the line as the dose travel
   expect(first.coralAtHead).toBeLessThan(20);
   expect(first.cool).toBeLessThan(20);
 
-  // The fork: the liver wears teal, the colour of clearance, and a soft glow of it stands round the organ.
-  // (About 370 dim teal pixels at this size. Without the glow there is one: the liver's own edge is bright.)
+  // The fork: the liver wears teal, the colour of clearance.
   const fork = await at(FORK.step, 'cool', 150);
   expect(fork.coralAtHead).toBeLessThan(20);
-  expect(first.glow, 'no organ wears teal at the stomach, so nothing glows teal').toBeLessThan(20);
-  expect(fork.glow, 'the lit liver has a soft glow round it').toBeGreaterThan(150);
 
-  // Site of action: the brain wears coral, and nothing wears teal. The liver's glow has gone with its light.
+  // Site of action: the brain wears coral, and nothing wears teal.
   const action = await at(ACTION.step, 'coralAtHead', 400);
   expect(action.cool).toBeLessThan(20);
-  expect(action.glow, "the liver's glow went out with the liver").toBeLessThan(20);
 
   // Excretion: the kidneys wear teal, the brain has let go of its coral, and the whole route is lit.
   const last = await at(LAST.step, 'cool', 80);
@@ -1119,20 +1112,23 @@ test('draws the body when its picture changes and not while it rests, and again 
     return page.screenshot({ clip: { x: canvas.x + canvas.width * 0.3, y: canvas.y, width: canvas.width * 0.4, height: canvas.height / 3 } });
   };
   const unlit = await head();
-  // The overlay also says how many draws the frame last drawn took. The glow round a lit part is a draw for each
-  // of the part's meshes, made only while the part is lit: the brain's light adds its glow to the frame, and the
-  // frame is rid of it when the light goes. A glow left on round every part would cost every frame, unseen.
-  const draws = async (): Promise<number> => Number(/(\d+) draw calls/.exec((await stats.textContent()) ?? '')?.[1]);
-  const drawsUnlit = await draws();
-  expect(drawsUnlit, 'the overlay says how many draws the frame took').toBeGreaterThan(0);
+  // The overlay also says what the frame last drawn took, and goes on saying it while the body rests: the renderer's
+  // own counts start again with every frame, drawn or not, and would read nought here.
+  const took = async () => {
+    const said = (await stats.textContent()) ?? '';
+    return { draws: Number(/(\d+) draw calls/.exec(said)?.[1]), thousands: Number(/(\d+)k triangles/.exec(said)?.[1]) };
+  };
+  const atTheFork = await took();
+  expect(atTheFork.draws, 'the overlay says how many draws the frame last drawn took').toBeGreaterThan(20);
+  expect(atTheFork.thousands, 'and how many thousand triangles').toBeGreaterThan(100);
   await page.locator('.parts [data-part="brain"]').hover();
   await expect.poll(async () => differing(page, unlit, await head()), { ...SLOW, message: 'pixels of the head that change when the brain is lit' }).toBeGreaterThan(300);
   await drawnAndAtRest('with the brain lit');
-  expect(await draws(), 'the lit brain’s glow is drawn with it').toBeGreaterThan(drawsUnlit);
+  // A light is not a thing to draw: the frame with the brain lit takes what the frame without it took.
+  expect(await took(), 'a lit part costs the frame no more than an unlit one').toEqual(atTheFork);
   await rail(FORK.step).hover();
   await expect.poll(async () => differing(page, unlit, await head()), { ...SLOW, message: 'pixels of the head that differ once the light is off again' }).toBe(0);
   await drawnAndAtRest('with the light off again');
-  expect(await draws(), 'and no longer drawn once its light has gone').toBe(drawsUnlit);
 
   // The page comes back into view, as the browser tells it when a tab is shown again. Nothing has changed, and it
   // is drawn once all the same: see the note where GlassScene listens for it.

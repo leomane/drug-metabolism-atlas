@@ -18,13 +18,10 @@
  * `highlight` brightens a part that is hovered, selected or lit by the
  * journey, `fade` dims the parts the view is not about, and `mark` swaps a
  * part to its journey accent. partLook() says where each should be.
- *
- * A lit organ or vessel also has a soft glow around it: see glowMaterial().
- * It reads the same three uniforms, so it comes and goes with the light.
  */
 
-import { BackSide, Mesh, MeshBasicNodeMaterial, MeshPhysicalNodeMaterial, type Node } from 'three/webgpu';
-import { color, float, mix, modelScale, normalLocal, normalView, positionLocal, positionViewDirection, uniform } from 'three/tsl';
+import { MeshPhysicalNodeMaterial } from 'three/webgpu';
+import { color, float, mix, normalView, positionViewDirection, uniform } from 'three/tsl';
 import { ACCENTS, type AccentName } from './accents';
 import type { PartKind } from './heroBody';
 
@@ -123,18 +120,7 @@ export const FADED = 0.3;
 export const JOURNEY_FADE = 0.3;
 
 /** At full highlight: added face opacity, an even glow over the surface, and extra rim glow. */
-export const LIFT = { face: 0.25, fill: 0.45, rim: 0.8 } as const;
-
-/**
- * The glow around a lit part. `reach` is how far it stands off the part's
- * surface, in metres: a centimetre or so round an organ, less round a
- * vessel, which is not much wider than that itself. `strength` is its
- * opacity where it is strongest, at full highlight. It is kept low: a
- * folded organ lays many layers of it over one another.
- */
-export const GLOW = { reach: { organ: 0.012, vessel: 0.004 }, strength: 0.0375 } as const;
-/** Below this highlight the glow is too faint to see, and is not drawn. */
-const GLOW_FLOOR = 0.004;
+const LIFT = { face: 0.2, fill: 0.35, rim: 0.8 } as const;
 
 /** A part's material and the uniforms that change its look at run time. */
 export interface Glass {
@@ -145,8 +131,6 @@ export interface Glass {
   fade: { value: number };
   /** 0 for the part's own hue, 1 for its journey accent; 0 for a part with no accent. */
   mark: { value: number };
-  /** The glow round the part while it is lit, for a second mesh of the same shape. The skeleton and the skin have none. */
-  glow: MeshBasicNodeMaterial | null;
 }
 
 /**
@@ -179,52 +163,7 @@ export function glassMaterial(id: string, kind: PartKind, accent?: AccentName): 
   const glow = fresnel.mul(float(settings.glow).add(highlight.mul(LIFT.rim))).add(highlight.mul(LIFT.fill));
   const shown = accent ? mix(color(hue), color(ACCENTS[accent]), mark) : color(hue);
   material.emissiveNode = shown.mul(glow);
-  return { material, highlight, fade, mark, glow: kind === 'shell' ? null : glowMaterial(id, kind, shown, highlight.mul(fade)) };
-}
-
-/**
- * The glow round a lit part: the part's own shape again, pushed out along
- * its normals by GLOW.reach and drawn from behind, in the colour the part
- * is showing. It is clear where it faces the camera and clear again at its
- * own outline, and strongest between the two, so what is seen is a soft
- * band that begins at the part's edge and fades away from it.
- *
- * It is laid on like paint, not added like light: where a folded organ puts
- * many layers of it over one another they settle on the part's colour and
- * go no brighter, so the brain's folds and the gut's coils stay readable.
- * Like the glass it writes no depth.
- */
-function glowMaterial(id: string, kind: Exclude<PartKind, 'shell'>, shown: Node<'vec3'> | Node<'color'>, lit: Node<'float'>): MeshBasicNodeMaterial {
-  const material = new MeshBasicNodeMaterial({ transparent: true, depthWrite: false, side: BackSide });
-  material.name = `${id} glow`;
-  // The model's coordinates are quantised, so a metre in the world is not a unit in the mesh: the node's scale says how many.
-  material.positionNode = positionLocal.add(normalLocal.normalize().mul(float(GLOW.reach[kind]).div(modelScale.x)));
-  const facing = normalView.dot(positionViewDirection).abs().clamp(0, 1);
-  // 0 at the outline and where the skin faces the camera, 1 halfway between.
-  const band = facing.mul(float(1).sub(facing)).mul(4).pow(1.5);
-  material.colorNode = shown;
-  material.opacityNode = lit.mul(GLOW.strength).mul(band);
-  return material;
-}
-
-/**
- * A mesh to wear a part's glow: the geometry of one of the part's meshes
- * again, hung on that mesh so that it goes where the mesh goes. It is not
- * drawn until the part is lit (see glowShows), and a pointer never finds
- * it: what is picked is the part itself, or whatever lies behind the glow's
- * rim.
- */
-export function glowMesh(of: Mesh, glow: MeshBasicNodeMaterial): Mesh {
-  const mesh = new Mesh(of.geometry, glow);
-  mesh.visible = false;
-  mesh.raycast = () => {};
-  of.add(mesh);
-  return mesh;
-}
-
-/** Whether a part's glow is worth drawing at this highlight: not at rest, when it would be drawn for nothing. */
-export function glowShows(highlight: number): boolean {
-  return highlight > GLOW_FLOOR;
+  return { material, highlight, fade, mark };
 }
 
 /** What the look of every part depends on, beyond the part itself. */
