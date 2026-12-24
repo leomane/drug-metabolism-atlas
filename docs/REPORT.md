@@ -1,3 +1,296 @@
+# After the retro
+
+Drug Metabolism Atlas, between the retro after Step 3 and Step 4. Branch
+`claude/project-thread-moqpn3`, 20 to 23 December 2026.
+
+Step 3 and the changes before Step 4 were merged into `main` on 20 December,
+on Tony's word (pull request 3, `efee511`). He then answered the retro's
+five decisions, one at a time. The answers are recorded in the retro's tab
+of the plan document
+(<https://claude.ai/artifact/TYTXweXVXeN8hkYXEuxAo5#6d26661d-dabc>). Two of
+them called for a change to the page. One is kept. The other was built,
+shown to him before and after, and taken out again on his word. This is the
+report of both.
+
+| Decision | His answer | What follows |
+| --- | --- | --- |
+| A date and three people for Gate A | No formal showing | Nothing to build. Step 4 waits on his word and on nothing else |
+| The journey's one sentence on screen | "From the start, heading the journey" | Built, below |
+| Two thioridazine molecules in the close-up, or one | "Keep both, as built" | Nothing |
+| The reading pace | "Keep the pace as it is" | Nothing. (The first step is longer by the sentence's own words: below) |
+| The lit organ | "A little stronger still", and on seeing it, "Go back to how it was" | One more notch was built and shown on two previews. It is out again, and the lit organ is as it was |
+| The scene file's licence | "Keep CC BY 4.0" | Nothing. The line in Step 3's report that left it open is corrected |
+| Stops between tasks | "Run on through Step 4 only" | Through Step 4, a task with nothing to look at or choose runs into the next. Every preview, choice, deploy and merge still stops |
+
+The live site is untouched (last released on 10 December). Two previews
+were deployed from Tony's PC on 22 December, on his tap, and both expire on
+29 December:
+
+- The sentence, with the lit organ as it was (`f7259b2`):
+  <https://drug-metabolism-atlas--retro-before-eu9xff2h.web.app>. This is
+  the page as this pull request leaves it. The one difference is a line of
+  the `?stats` overlay, below.
+- The sentence, with the lit organ one notch stronger (`68736e1`):
+  <https://drug-metabolism-atlas--retro-after-ts5iaabx.web.app>.
+
+## The journey's point heads its panel
+
+- **What was asked.** The data file has had a one-sentence point since
+  Step 2 (`thesis.headline`), and no screen showed it. Tony chose to put
+  it at the head of the journey, from the first screen, so that a visitor
+  reads the point before pressing Play.
+- **The sentence was checked again before it went on screen, and one word
+  was added.** It read "Only 5 to 10% of a codeine dose becomes morphine".
+  Both of its sources give that share as approximate: the NCBI summary
+  (NBK100662, read again on 21 December) says "Only approximately 5–10% of
+  codeine is metabolized in this pathway", and the FDA label says about 5
+  to 10% (as read on 11 December). So the sentence now says "Only about 5
+  to 10%". Its second half, that the pain relief depends on that branch,
+  is the NCBI summary's own claim ("Its analgesic properties depend upon
+  its conversion to morphine"). The file's `reviewed_by` line records this.
+- **Where it shows.** Under the row of step marks and over the step's own
+  words, in the title's typeface so that it is not read as a caption, with
+  its two sources under it.
+  - In a window 800 px tall or more, and wider than 720 px, it stays there
+    at every step.
+  - In a shorter window, and on a phone held sideways, it is on the first
+    screen only, and gives its lines back to the steps after that.
+  - On a phone held upright it is on the first screen, and at the head of
+    any opened sheet (the fork's figure, a step's notes).
+- **Why not at every step everywhere.** It was built that way first and
+  measured. Pinned, it takes 98 px of the panel. At 1280 by 720 the eighth
+  step's words then no longer fit and the panel scrolls, at 1366 by 650
+  four steps scroll, and a phone's sheet is left 45 px for a step's words.
+  The first step has the fewest words of any, so the first screen has the
+  room. Tony can ask for it at every step: the cost is those lines.
+- **The phone's first screen.** The sheet is as much taller as the sentence
+  needs, up to 3 rem, and rises over the foot of the model's area, where
+  the picture is already fading out. The model's area keeps its size, so
+  nothing in the picture moves when the second step takes the sentence's
+  place. The organ list stays clear of the taller sheet.
+- **The first step stays up six seconds longer.** The journey plays by
+  itself from the moment the body is in, so the first screen used to last
+  5.5 seconds. The sentence's twenty words are now counted into the first
+  step's time at the same 200 words a minute as everything else: 11.5
+  seconds. The whole journey plays in 103.9 seconds where it took 97.9, and
+  the fork is reached 42.0 seconds after the start where it was 36.0. The
+  pace itself is unchanged, as Tony chose.
+- **A journey must now have its sentence.** `validateJourney` refuses a
+  file whose thesis has no words or no source, so the build does too. The
+  view is handed the sentence like everything else it shows
+  (`thesisOf(journey)`); the made-up second drug of the tests has its own.
+
+Room for a step's words, in px, measured in the Chrome that GitHub's
+runners use (the first number is what the longest step needs, the second
+what the panel has):
+
+| Window | First screen | The other steps |
+| --- | --- | --- |
+| 1280 by 720 | 116 of 228 | as before the change (330 to give) |
+| 1280 by 800, sentence at every step | fits | longest 246 of 302 |
+| 1440 by 900, sentence at every step | fits | 336 to give |
+| 768 by 1024, sentence at every step | fits | all fit |
+| 390 by 844, 390 by 664, 360 by 640, 430 by 932 | 99 of 105 | as before (143 to give) |
+| 320 by 568 | 99 of 105 | as before (159 to give) |
+| 844 by 390, a phone on its side | 99 of 179 | as before |
+| 568 by 320, the smallest phone on its side | 116 of 92: it scrolls | as before (four steps already scroll there) |
+
+## The lit organ: one more notch, tried and taken out
+
+- **What was asked.** On 12 December Tony asked for the lit organ to be a
+  little more obvious without spoiling the look, and it was made so. At the
+  retro he chose "a little stronger still": one more notch, shown to him
+  before and after, and his eyes decide.
+- **What was built.** Two things, both small.
+  - The lit glass a little fuller: its face 0.25 where it is 0.2, its even
+    fill 0.45 where it is 0.35.
+  - A soft glow round the lit organ or vessel: the part's own shape again,
+    pushed out along its surface by 12 mm (4 mm for a vessel) and drawn
+    from behind in the colour the part was showing. It was laid on like
+    paint and not added like light, because a glow added like light
+    bleached the small intestine's coils and the brain's folds. It was
+    drawn only while its part was lit, and a pointer never picked it.
+- **What he saw.** The two previews above, and before and after at steps 3,
+  5, 8 and 9 in the project's files
+  (`atlas/retro/lit-organ-before-after.png` and
+  `lit-organ-before-after-close.png`).
+- **His answer, on 23 December: "Go back to how it was".** The glow and the
+  fuller glass are out of the page, its unit tests and its browser checks.
+  `src/scene/bodyLook.ts` and its tests are as they were before the trial,
+  to the letter. `src/scene/GlassScene.ts` differs only by the stats line
+  below. The lit organ is as it has been since 12 December.
+- **It was not taken out for what it cost.** `npm run frames` on Tony's PC
+  timed both previews, and the glow cost nothing that ruler could see
+  (below). The choice was his, on seeing the two pages.
+- **Where the trial is, if it is wanted again.** In this pull request's
+  history: `4bfdb46` (the fuller glass and the glow) and `4e8a06c` (the
+  glow held to its part, and its checks).
+
+## What stays from the trial
+
+Two things the trial's checks turned up. Neither is about the glow.
+
+- **The `?stats` overlay's count of draws was wrong, a fault of 19
+  December.** The overlay took the renderer's own counts, which start again
+  with every frame whether or not the body is drawn in it. Since the body
+  is drawn only when its picture changes, the overlay has said "0 draw
+  calls 0k triangles" whenever the body rests. It now keeps the counts of
+  the frame last drawn: 37 draws and 574k triangles at the first step, with
+  a part lit or with none. The check "draws the body when its picture
+  changes" reads them and holds two things: that they are not nought while
+  the body rests, and that a frame with the brain lit takes just what the
+  frame before it took. A light is a change to a material and never one
+  more thing to draw.
+- **No check ran a phone 800 px tall or more.** The sentence's rule knows a
+  phone by its width and a tall window by its height, and every phone in
+  the checks was shorter than 800 px, so nothing held the half of the rule
+  that keeps the sentence off a tall phone's later steps. "heads the
+  journey with its point" now runs a tablet upright (768 by 1024, where the
+  sentence stays at every step) and a tall phone (430 by 932, where it is
+  on the first screen only).
+
+## On Tony's PC: the timings, and one stall
+
+Everything measured there is in the project's files
+(`atlas/retro/frames-enceladus-68736e1.txt`).
+
+- **The glow cost nothing the ruler could see.** `npm run frames` (a
+  Qualcomm Adreno X1-85, WebGPU, Chrome 159, 1920 by 1080) against both
+  previews. On the second pass down the way and back, where nothing is
+  being set up for the first time, both pages drew 56 to 57 frames a second
+  with a middle gap of 17.6 to 17.9 ms on every leg.
+- **Every leg has a middle gap of 17.7 ms where it had 16.7 on 14
+  December, and that is not explained.** It is so on both pages, and on the
+  legs where the body is not drawn at all, so it is not this pull request's
+  and not the glow's. The PC was on mains with Battery saver off, on the
+  Balanced plan, its display at 60 Hz.
+- **The first pass.** Between the stops, the page with the glow had one
+  long gap, 123 ms on the first move from the liver to the cell: the
+  first-time gap already reported (133 ms on 14 December). The other page's first pass, in a later
+  run, was rougher on every leg (its longest gap 316 ms). Its second pass
+  was as smooth as the other page's.
+- **Checks against the deployed page with the glow, from the PC.** The
+  budget check passed (2.24 MB of the 5.00 MB budget, in 10 requests), and
+  so did "heads the journey with its point".
+- **One stall, and its cause is not found.** The first `npm run frames`
+  against the "as it was" preview failed. The first move down the way,
+  from the liver to one liver cell, never ended: the picture stood part-way
+  for the 120 seconds the ruler waits (a span of 8.47e-5 m, where the cell
+  rests at 4.17e-5 m, about 2.2 seconds into a move of 2.97), and the page
+  was still answering.
+  - It was seen once in 19 runs on the PC: three runs of the ruler, and
+    sixteen of a diagnostic that goes down the way and back twice over (192
+    moves, all of which ended). It has never been seen in the cloud's
+    software drawing.
+  - The code of that move is the same in both previews and in `main`, so
+    the stall is not something this pull request brought.
+  - What is known: a move is a chain of animation frames, each asking for
+    the next once it has set where the picture stands
+    (`go()` in `src/waydown/WayDownView.tsx`). It can stop early only if
+    something throws while the picture is being set, or if the browser
+    stops handing out frames.
+  - Ruled out: the scale bar changing its length at that moment (in that
+    window it changes at spans of 7.23e-5 and 1.45e-4 m), and the scale
+    bar's arithmetic failing (it cannot, for a finite span).
+  - A reader who met it could press Next or Back again: a move starts from
+    where the picture stands.
+  - Offered to Tony and not started: the ruler printing the page's errors
+    and whether frames still come when a move never ends, and a move that
+    asks for its next frame even if one frame's work fails.
+
+## Checks
+
+- **Unit tests: 306, where there were 303.** Three new tests: the sentence
+  as the file has it, as hedged as its sources, with the two it leans on;
+  the first step's time, and only the first step's; the panel showing the
+  sentence over the step's words and marking its first screen. Added to
+  tests that were there: the rule that a journey has its sentence and a
+  source, and the second drug showing its own sentence. (The trial had four
+  more, for the glow. They went with it.)
+- **Browser checks: 46, where there were 45**, all passing in the Chrome
+  GitHub's runners use, in 8.1 minutes here.
+  - New: "heads the journey with its point". At 1280 by 720 the sentence
+    is on the first screen and gone at the second step and at the longest;
+    the row of marks and the buttons do not move. At 1280 by 800 it is
+    there at every step, and no step but the fork scrolls. At 1280 by 799
+    it is first-screen again. A tablet upright keeps it at every step, and
+    a tall phone (430 by 932) has it on the first screen only.
+  - The phone checks hold the first screen to its allowance: the sheet
+    rises by no more than 3 rem, the model's area has one size at every
+    step, and the lit oesophagus is in the picture above the sheet. An
+    opened sheet shows the sentence and a closed one after the first step
+    does not. A phone on its side shows it on the first step only.
+  - "draws the body when its picture changes" now also reads what the
+    overlay says a frame took, as above.
+  - "lights the organ each step is about" is as it was before the trial.
+- **The suite is no slower for the page, and this report's first word on
+  that was wrong.** The suite took 5.8 minutes on 19 December and 7.5 with
+  the glow on 21 December, and the first version of this section put three
+  to nine seconds a check at the liver's close view down to the glow being
+  more to draw in software. Taking the glow out did not give the time back.
+  So two checks of the way down were run on 23 December against the page
+  as it is in `main`: 14.9 and 45.4 seconds, where the same two took 9.2
+  and 35.1 on 19 December, and 13.0 and 41.6 against this pull request's
+  page the same day. The machine the checks run on here is slower than it
+  was on 19 December. The page is not. On GitHub the browser job took 7.1
+  minutes with the glow, inside the 6.4 to 8.4 it took before.
+  - What the pull request does add to the suite: the first step is six
+    seconds longer in the two checks that play through it, each of the
+    three phone checks now waits for the body and reads a picture of it
+    (about five seconds each), and the new check takes about four seconds.
+- **Deliberate faults.** Each was put in alone, run against the checks
+  that should notice, and taken out again.
+  - *The sentence, 33 faults on 21 December, all caught.* The sentence's
+    code and checks have not changed since, so these stand.
+    - Eighteen against the unit tests. The view writing the sentence itself
+      (the old one, or codeine's word for word), not showing it, showing no
+      source or one of the two, and marking no step, every step or the
+      second step as the first screen. The first step given no time for the
+      sentence, every step given it, its words not counted. Each part of
+      the rule dropped, and the sentence's sources cut to one. The file's
+      sentence losing its "about", citing a source the file does not have,
+      citing nothing.
+    - Fifteen against the browser checks, each in a build of its own. A
+      short window keeping the sentence at every step, a window needing 900
+      px to keep it, a tall phone keeping it, an opened phone sheet not
+      showing it. The phone's first screen not rising for it, rising
+      without a cap under a sentence set large, the same with the cap kept,
+      and taking its room from the model instead. The organ list not making
+      way for the taller first screen. The sentence above the row of marks,
+      or among the step's words, or in a caption's face and size. No step
+      or every step marked as the first screen. The first step given no
+      time for it.
+  - *The check of what a frame takes, 2 faults on 23 December, each in a
+    build of its own, both caught.* The overlay giving the renderer's
+    counts as they stand: the check fails at "the overlay says how many
+    draws the frame last drawn took", reading nought. The glow put back,
+    so that a lit part is one more thing to draw: the check fails at "a
+    lit part costs the frame no more than an unlit one", with 39 draws and
+    670k triangles against 38 and 596k.
+  - *The glow, 29 faults on 21 December, 25 caught.* They went with the
+    glow. What they found is under "What stays from the trial".
+
+## Limits
+
+- **The lit organ is as it was, so what Tony asked for on 12 December has
+  had one notch and no more.** A second was tried, and he chose to go
+  back.
+- **The stall on the way down is open.** Seen once, on a real graphics
+  card, with no cause found. It is in `main` as much as here.
+- **The 17.7 ms between frames on Tony's PC is not explained.**
+- **The smallest phone on its side (568 by 320) scrolls on the first
+  screen.** Four later steps already scroll there.
+- **The first screen's taller sheet covers 3 rem of the model's foot.**
+  Codeine's first step lights the oesophagus, well above it, and the check
+  holds that. Another drug whose first step lit something low in the body
+  would need a look.
+- **The sentence stays at every step only in a window 800 px tall or
+  more.** Most laptops' browser windows are shorter than that, so most
+  visitors on a laptop see it on the first screen only, for 11.5 seconds
+  unless they pause.
+- **Still open, as before:** a look on a real phone, and the 133 ms gap the
+  first time the way down is taken.
+
 # Before Step 4
 
 Drug Metabolism Atlas, between Step 3 and Step 4. Branch
@@ -735,7 +1028,8 @@ Emulated, not on a phone.
   built.** It would save most of the download, and would mean writing what
   Mol\* already does well: finding helices and sheets, and drawing ribbons.
 - **The scene file is CC BY 4.0**, like the drawings beside it, since it is
-  the atlas's own work. The atoms stay CC0. Say if it should be otherwise.
+  the atlas's own work. The atoms stay CC0. Tony confirmed CC BY 4.0 on 20
+  December 2026, at the retro.
 - **`firebase.json` now serves `.cif` as text and `.mvsj` as JSON**, so that
   Hosting compresses them. This takes effect at the next deploy.
 
@@ -2419,8 +2713,9 @@ measured width (11.4rem), which a longer title would have to change.
   arrived (`data-dose` on the stage) before it reads the picture, and
   reports how many frames were drawn if it never does, so a second failure
   would say whether the page stopped drawing or the journey stopped moving.
-- **Two things are still Tony's call:** the reading pace, and that the
-  thesis sentence in the data file appears nowhere on screen.
+- **Two things were Tony's call, and he made both on 20 December 2026:**
+  the reading pace stays as it is, and the thesis sentence now heads the
+  journey's panel. See "After the retro" at the top of this report.
 - **The sex-differences block is not shown.** Liu 2021 was read in full.
   Park 2021, Trenaman 2021 and Niesters 2010 were read as abstracts and
   must be read in full first.

@@ -106,6 +106,22 @@ describe('the journey as a sequence to play', () => {
     expect(action.seconds).toBeGreaterThan(stomach.seconds * 2);
   });
 
+  it('leaves the first step up long enough for the journey’s point to be read with it, at the same pace', () => {
+    // The sentence stands over the first step and, on a phone or in a short window, leaves the screen with it.
+    const wordsOf = (...texts: (string | undefined)[]) => texts.filter(Boolean).join(' ').split(/\s+/).length;
+    const [first, second] = steps;
+    const point = wordsOf(CODEINE.thesis.headline);
+    expect(point).toBe(20);
+    // 200 words a minute, and the second every step gets to find its caption.
+    expect(first.seconds).toBeCloseTo(1 + (point + wordsOf(first.title, first.caption, first.partNote, first.agentNote)) / (200 / 60), 6);
+    // No other step waits for it: the second is timed by its own words alone.
+    expect(second.seconds).toBeCloseTo(1 + wordsOf(second.title, second.caption, second.partNote, second.agentNote) / (200 / 60), 6);
+    // A journey with more to say at its head waits longer on its first step, and only there.
+    const wordier = journeySteps({ ...CODEINE, thesis: { ...CODEINE.thesis, headline: `${CODEINE.thesis.headline} And eleven more words to read before the dose sets off.` } }, CODEINE_PATH);
+    expect(wordier[0].seconds - first.seconds).toBeCloseTo(11 / (200 / 60), 6);
+    expect(wordier.slice(1).map((step) => step.seconds)).toEqual(steps.slice(1).map((step) => step.seconds));
+  });
+
   it('holds the journey at the fork and nowhere else, for only as long as the dose takes to arrive', () => {
     const held = steps.filter((step) => step.holds);
     expect(held.map((step) => step.id)).toEqual(['fork']);

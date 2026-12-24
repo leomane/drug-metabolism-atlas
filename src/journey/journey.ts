@@ -229,7 +229,8 @@ export interface WayDown {
 
 export interface Journey {
   drug: { id: string; name: string; class: string; role: string; role_src: SourceKey[] };
-  thesis: { headline: string; src: SourceKey | SourceKey[] };
+  /** The journey's point in one sentence. It heads the journey's panel, so it is a claim like any other and carries its sources. */
+  thesis: { headline: string; src: SourceKey[] };
   route: RouteStep[];
   /** What the moving dose stands for, as the panel names it: each route step's `agent` is a key here. */
   agents: Record<string, string>;
@@ -294,6 +295,11 @@ export function citationsOf(journey: Journey, keys: readonly SourceKey[], citedB
     if (!cited.some((seen) => seen.url === citation.url)) cited.push(citation);
   }
   return cited;
+}
+
+/** A journey's point as its panel shows it: the one sentence, and what it leans on. */
+export function thesisOf(journey: Journey): { headline: string; sources: Citation[] } {
+  return { headline: journey.thesis.headline, sources: citationsOf(journey, journey.thesis.src, 'the thesis') };
 }
 
 /** The [low, high] bounds of a share, or null when it has none. */

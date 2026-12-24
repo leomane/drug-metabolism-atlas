@@ -405,7 +405,8 @@ describe('the fork, on screen', () => {
 
   it('cites the sources for the shares, the enzymes and the aside, each once', async () => {
     const root = await atStep(5);
-    const links = [...root.querySelectorAll<HTMLAnchorElement>('.journey-sources a')];
+    // The step's own row: the journey's point, over it, has a row of its own.
+    const links = [...root.querySelectorAll<HTMLAnchorElement>('.journey-body .journey-sources a')];
     expect(links.length).toBeGreaterThanOrEqual(2);
     for (const link of links) expect(link.href).toMatch(/^https:\/\//);
     expect(links.map((link) => link.textContent).join(' ')).toMatch(/WikiPathways/i);
@@ -457,6 +458,40 @@ describe('the journey panel', () => {
     expect(passed()).toEqual(['1', '2']);
     report({ step: 1, playing: true });
     expect(passed()).toEqual([]);
+  });
+
+  it('puts the journey’s point over the step’s words, with what it leans on, and marks the first screen', async () => {
+    const { root, report } = await mountJourney();
+    report({ step: 1 });
+    const panel = () => root.querySelector('.journey')!;
+    const thesis = () => panel().querySelector('.journey-thesis')!;
+    // The sentence is the data file's, word for word, and so are its sources: each under its short name, in a tab of its own.
+    expect(thesis().querySelector('p')?.textContent).toBe(CODEINE.thesis.headline);
+    const links = [...thesis().querySelectorAll<HTMLAnchorElement>('.journey-sources a')];
+    expect(links.map((link) => [link.textContent, link.getAttribute('href')])).toEqual([
+      ['NCBI summary', CODEINE.sources.ncbi_codeine.url],
+      ['FDA label', CODEINE.sources.fda_codeine_solution.url],
+    ]);
+    for (const link of links) {
+      expect(link.target).toBe('_blank');
+      expect(link.rel).toBe('noopener');
+    }
+    // Under the rail, which stays where it is pressed, and over what the step says.
+    expect([...panel().children].slice(0, 3).map((child) => child.className)).toEqual(['journey-rail', 'journey-thesis', 'journey-body']);
+    // The step keeps its own row of sources, and the first step's are not the sentence's.
+    const own = [...panel().querySelectorAll('.journey-body .journey-sources a')].map((link) => link.textContent);
+    expect(own).toEqual(['SEER: oesophagus']);
+
+    // The stylesheet shows the sentence at every step where the panel has the height, and on the first screen
+    // where it has not. So the panel says which screen is the first, and holds the sentence at every step.
+    expect(panel().hasAttribute('data-start')).toBe(true);
+    for (const step of CODEINE.route.slice(1)) {
+      report({ step: step.step, ended: step.step === CODEINE.route.length });
+      expect(panel().hasAttribute('data-start'), `step ${step.step}`).toBe(false);
+      expect(thesis().querySelector('p')?.textContent, `step ${step.step}`).toBe(CODEINE.thesis.headline);
+    }
+    report({ step: 1 });
+    expect(panel().hasAttribute('data-start')).toBe(true);
   });
 
   it("keeps a step's notes behind a button for the phone sheet, and starts every new step closed", async () => {

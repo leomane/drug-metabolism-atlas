@@ -321,6 +321,38 @@ button {
   flex-basis: auto;
 }
 
+/* The journey's point, in one sentence, over whatever the step says: there
+   from the first screen, and where the panel has the height it stays there.
+   It is set in the title's face so that it is not read as a step's caption. */
+.journey-thesis {
+  flex: none;
+  margin: 4px 0 14px;
+}
+
+.journey-thesis p:first-child {
+  color: var(--ink);
+  font-family: var(--font-head);
+  font-size: 0.95rem;
+  font-weight: 500;
+  letter-spacing: -0.005em;
+  line-height: 1.35;
+  text-wrap: pretty;
+}
+
+.journey-thesis .journey-sources {
+  margin-top: 6px;
+}
+
+/* A panel with no height to spare: a window too short for the sentence and
+   the longest step together, or any phone. There the sentence is on the
+   first screen, whose few words leave it the room, and gives its lines back
+   to the steps after that. */
+@media (max-height: 799.98px), (max-width: 720px) {
+  .journey:not([data-start]) .journey-thesis {
+    display: none;
+  }
+}
+
 /* The words of a step wear the accent of its role, as its organ does. */
 .journey [data-accent='coral'] {
   color: var(--coral);
@@ -1173,6 +1205,19 @@ button {
     background: var(--sheet-bg);
   }
 
+  .journey-thesis {
+    margin: 6px 0 9px;
+  }
+
+  .journey-thesis p:first-child {
+    font-size: 0.82rem;
+    line-height: 1.3;
+  }
+
+  .journey-thesis .journey-sources {
+    margin-top: 3px;
+  }
+
   .journey h2 {
     margin: 0;
     font-size: 1.1rem;
@@ -1239,7 +1284,7 @@ button {
 
   /* The list stays inside the model's area, clear of the step's words and buttons. */
   .parts {
-    max-height: calc(100% - var(--sheet) - var(--strip) - 8px);
+    max-height: calc(100% - var(--sheet) - var(--rise, 0px) - var(--strip) - 8px);
   }
 
   /* The scale bar stays over the foot of the picture, which now ends where the sheet begins. */
@@ -1254,6 +1299,21 @@ button {
     bottom: var(--strip);
     width: auto;
     height: var(--sheet);
+  }
+
+  /* The first screen. The sentence stands over the first step's words, and
+     the sheet is as much taller as the two need together, up to --rise. It
+     rises over the foot of the model's area, where the picture is fading
+     out, and the model keeps its size: nothing in it moves when the next
+     step takes the sentence's place. */
+  .shell:has(.journey[data-start]) {
+    --rise: 3rem;
+  }
+
+  .journey[data-start] {
+    height: auto;
+    min-height: var(--sheet);
+    max-height: calc(var(--sheet) + var(--rise));
   }
 
   /* Opened, the sheet grows up over the model, as far as its words need. */
@@ -1285,6 +1345,11 @@ button {
   }
 
   .journey-toggle {
+    display: block;
+  }
+
+  /* The sentence comes back at the head of an opened sheet, which has the stage's height to give it. */
+  .journey[data-open] .journey-thesis {
     display: block;
   }
 }
